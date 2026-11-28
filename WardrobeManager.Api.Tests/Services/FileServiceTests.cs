@@ -77,6 +77,29 @@ public class FileServiceTests
 
     #endregion
 
+    #region ImageExists
+
+    [Test]
+    public async Task ImageExists_FileOnDisk_ReturnsTrue()
+    {
+        var guid = Guid.NewGuid();
+        File.WriteAllBytes(Path.Combine(_tempDir, _service.ParseGuid(guid)), new byte[] { 1, 2, 3 });
+
+        var result = await _service.ImageExists(guid);
+
+        result.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ImageExists_NoFileOnDisk_ReturnsFalse()
+    {
+        var result = await _service.ImageExists(Guid.NewGuid());
+
+        result.Should().BeFalse();
+    }
+
+    #endregion
+
     #region SaveImage
 
     [Test]

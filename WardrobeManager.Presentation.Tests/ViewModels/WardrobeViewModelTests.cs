@@ -776,4 +776,79 @@ public class WardrobeViewModelTests
     }
 
     #endregion
+
+    #region ExportWardrobeAsync
+
+    [Test]
+    public async Task ExportWardrobeAsync_JsonNoFilter_ReturnsZipDownloadAndPassesNullSeason()
+    {
+        // Arrange
+        var bytes = new byte[] { 1, 2, 3 };
+        _mockApiService
+            .Setup(s => s.GetWardrobeExportAsync("json", null))
+            .ReturnsAsync(bytes);
+
+        // Act
+        var result = await _viewModel.ExportWardrobeAsync("json");
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().NotBeNull();
+            result!.Content.Should().Equal(bytes);
+            result.ContentType.Should().Be("application/zip");
+            result.FileName.Should().Match($"wardrobe-export-{DateTime.UtcNow:yyyy-MM-dd}.zip");
+            _viewModel.IsExporting.Should().BeFalse();
+        }
+        _mockApiService.Verify(s => s.GetWardrobeExportAsync("json", null), Times.Once);
+    }
+
+    [Test]
+    public async Task ExportWardrobeAsync_CsvWithSeasonFilter_PassesSeasonAndReturnsCsvDownload()
+    {
+        // Arrange
+        var bytes = new byte[] { 4, 5 };
+        _viewModel.SeasonFilter = Season.Fall;
+        _mockApiService
+            .Setup(s => s.GetWardrobeExportAsync("csv", Season.Fall))
+            .ReturnsAsync(bytes);
+
+        // Act
+        var result = await _viewModel.ExportWardrobeAsync("csv");
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().NotBeNull();
+            result!.Content.Should().Equal(bytes);
+            result.ContentType.Should().Be("text/csv");
+            result.FileName.Should().Match($"wardrobe-export-{DateTime.UtcNow:yyyy-MM-dd}.csv");
+            _viewModel.IsExporting.Should().BeFalse();
+        }
+        _mockApiService.Verify(s => s.GetWardrobeExportAsync("csv", Season.Fall), Times.Once);
+    }
+
+    [Test]
+    public async Task ExportWardrobeAsync_ApiThrows_NotifiesErrorReturnsNullAndClearsBusyFlag()
+    {
+        // Arrange
+        _mockApiService
+            .Setup(s => s.GetWardrobeExportAsync(It.IsAny<string>(), It.IsAny<Season?>()))
+            .ThrowsAsync(new HttpRequestException("boom"));
+
+        // Act
+        var result = await _viewModel.ExportWardrobeAsync("json");
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeNull();
+            _viewModel.IsExporting.Should().BeFalse();
+        }
+        _mockNotificationService.Verify(
+            s => s.AddNotification(It.IsAny<string>(), NotificationType.Error),
+            Times.Once);
+    }
+
+    #endregion
 }
