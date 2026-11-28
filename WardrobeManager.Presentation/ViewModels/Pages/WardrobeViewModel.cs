@@ -51,12 +51,21 @@ public partial class WardrobeViewModel(
     public async Task FetchItemAndUpdate()
     {
         ClothingItems = await apiService.GetAllClothingItemsAsync();
-        // Reset dialogs states (in case items are removed, they wont exist in this anymore)
-        ActionDialogStates = new Dictionary<int, ShowActionDialog>();
+        // Rebuild the dialog states, preserving the state of items that are
+        // still present and dropping states for removed items. The states
+        // must NOT be reset here: the edit dialog's content component
+        // (NewOrEditItemSection) shares this ViewModel, so opening the
+        // dialog initialises it, which re-runs OnInitializedAsync, which
+        // calls this method — resetting the states here closed the edit
+        // dialog the moment it opened.
+        var states = new Dictionary<int, ShowActionDialog>();
         foreach (var item in ClothingItems)
         {
-            ActionDialogStates.Add(item.Id, new ShowActionDialog());
+            states.Add(item.Id, ActionDialogStates.TryGetValue(item.Id, out var existing)
+                ? existing
+                : new ShowActionDialog());
         }
+        ActionDialogStates = states;
     }
 
     public async Task RemoveItem(int itemId)

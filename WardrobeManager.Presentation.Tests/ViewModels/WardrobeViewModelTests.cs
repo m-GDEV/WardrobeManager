@@ -81,21 +81,76 @@ public class WardrobeViewModelTests
     }
 
     [Test]
-    public async Task FetchItemAndUpdate_WhenCalled_ResetsDialogStates()
+    public async Task FetchItemAndUpdate_WhenCalled_PreservesOpenDialogStatesForSurvivingItems()
     {
         // Arrange - first fetch sets up states
         var items = new List<ClothingItemDTO> { new ClothingItemDTO { Id = 1, Name = "T-Shirt" } };
         _mockApiService.Setup(s => s.GetAllClothingItemsAsync()).ReturnsAsync(items);
         await _viewModel.FetchItemAndUpdate();
 
-        // Manually set a dialog state
+        // Manually open both dialogs for the item
         _viewModel.ActionDialogStates[1].ShowDelete = true;
+        _viewModel.ActionDialogStates[1].ShowEdit = true;
 
-        // Act - second fetch should reset
+        // Act - second fetch must not close the open dialogs
         await _viewModel.FetchItemAndUpdate();
 
-        // Assert - state was reset
-        _viewModel.ActionDialogStates[1].ShowDelete.Should().BeFalse();
+        // Assert - states were preserved
+        using (new AssertionScope())
+        {
+            _viewModel.ActionDialogStates[1].ShowDelete.Should().BeTrue();
+            _viewModel.ActionDialogStates[1].ShowEdit.Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task FetchItemAndUpdate_WhenCalled_DropsDialogStatesForRemovedItems()
+    {
+        // Arrange - first fetch sets up states for two items
+        var items = new List<ClothingItemDTO>
+        {
+            new ClothingItemDTO { Id = 1, Name = "T-Shirt" },
+            new ClothingItemDTO { Id = 2, Name = "Jeans" }
+        };
+        _mockApiService.Setup(s => s.GetAllClothingItemsAsync()).ReturnsAsync(items);
+        await _viewModel.FetchItemAndUpdate();
+        _viewModel.ActionDialogStates[2].ShowDelete = true;
+
+        // Act - second fetch returns only item 1 (item 2 was removed)
+        _mockApiService.Setup(s => s.GetAllClothingItemsAsync())
+            .ReturnsAsync(new List<ClothingItemDTO> { new ClothingItemDTO { Id = 1, Name = "T-Shirt" } });
+        await _viewModel.FetchItemAndUpdate();
+
+        // Assert - removed item's state is gone, surviving item keeps a state entry
+        using (new AssertionScope())
+        {
+            _viewModel.ActionDialogStates.Should().HaveCount(1);
+            _viewModel.ActionDialogStates.Keys.Should().Contain(1);
+        }
+    }
+
+    [Test]
+    public async Task BeginEdit_WhenViewModelReinitialises_EditDialogStaysOpen()
+    {
+        // Regression test (US-004): the edit dialog's content component
+        // (NewOrEditItemSection) shares this ViewModel, so opening the
+        // dialog initialises it, which re-runs OnInitializedAsync, which
+        // calls FetchItemAndUpdate. That used to reset the dialog states
+        // and close the edit dialog the moment it opened.
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+
+        // Act - simulate the edit dialog's content component initialising
+        await _viewModel.OnInitializedAsync();
+
+        // Assert - the dialog is still open and the draft is intact
+        using (new AssertionScope())
+        {
+            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeTrue();
+            _viewModel.EditedItem.Name.Should().Be("T-Shirt");
+            _viewModel.EditedItem.Notes.Should().Be("Original notes");
+        }
     }
 
     #endregion
