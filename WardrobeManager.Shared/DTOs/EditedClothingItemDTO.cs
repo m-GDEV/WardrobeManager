@@ -7,7 +7,7 @@ using WardrobeManager.Shared.Enums;
 namespace WardrobeManager.Shared.DTOs;
 
 /// <summary>
-/// Data sent when editing an existing clothing item (US-004).
+/// Data sent when editing an existing clothing item.
 /// ImageBase64 is only supplied when the user replaces the image;
 /// when it is null the existing image is kept.
 /// </summary>

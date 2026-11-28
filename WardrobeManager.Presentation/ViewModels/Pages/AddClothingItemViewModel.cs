@@ -79,7 +79,7 @@ public partial class AddClothingItemViewModel(
     }
 
     /// <summary>
-    /// Retake the photo (US-039): clear the captured image so the form
+    /// Retake the photo: clear the captured image so the form
     /// goes back to the upload state; tapping upload again re-opens the
     /// camera. All other fields are left untouched.
     /// </summary>

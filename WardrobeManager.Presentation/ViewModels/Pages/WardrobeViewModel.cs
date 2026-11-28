@@ -25,7 +25,7 @@ public partial class WardrobeViewModel(
     [ObservableProperty]
     private Dictionary<int, ShowActionDialog> _actionDialogStates = new Dictionary<int, ShowActionDialog>();
 
-    // The item currently being edited (US-004). Only one edit dialog is
+    // The item currently being edited. Only one edit dialog is
     // open at a time, so a single shared draft is enough. It is a copy of
     // the item's values — cancelling discards it without touching the
     // saved item.
@@ -167,7 +167,7 @@ public partial class WardrobeViewModel(
     }
 
     /// <summary>
-    /// Retake the replacement photo while editing (US-039): clears the
+    /// Retake the replacement photo while editing: clears the
     /// newly captured image so the form shows the current image again.
     /// All other draft fields are left untouched; a null ImageBase64
     /// means "keep the current image".
