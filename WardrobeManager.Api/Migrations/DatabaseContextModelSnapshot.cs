@@ -216,6 +216,19 @@ namespace WardrobeManager.Api.Migrations
                     b.ToTable("ClothingItems");
                 });
 
+            modelBuilder.Entity("WardrobeManager.Api.Database.Entities.ItemSeason", b =>
+                {
+                    b.Property<int>("ClothingItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Season")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ClothingItemId", "Season");
+
+                    b.ToTable("ItemSeasons");
+                });
+
             modelBuilder.Entity("WardrobeManager.Api.Database.Entities.Log", b =>
                 {
                     b.Property<int>("Id")
@@ -383,6 +396,22 @@ namespace WardrobeManager.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WardrobeManager.Api.Database.Entities.ItemSeason", b =>
+                {
+                    b.HasOne("WardrobeManager.Api.Database.Entities.ClothingItem", "ClothingItem")
+                        .WithMany("ItemSeasons")
+                        .HasForeignKey("ClothingItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClothingItem");
+                });
+
+            modelBuilder.Entity("WardrobeManager.Api.Database.Entities.ClothingItem", b =>
+                {
+                    b.Navigation("ItemSeasons");
                 });
 
             modelBuilder.Entity("WardrobeManager.Api.Database.Entities.User", b =>

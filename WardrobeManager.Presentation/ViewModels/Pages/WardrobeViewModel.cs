@@ -43,6 +43,50 @@ public partial class WardrobeViewModel(
     public ICollection<ClothingSize> ClothingSizes { get; set; } =
         miscMethods.ConvertEnumToCollection<ClothingSize>();
 
+    public ICollection<Season> Seasons { get; set; } = SeasonValues.BaseSeasons;
+
+    /// <summary>
+    /// Season to show only items tagged with. None shows everything.
+    /// </summary>
+    [ObservableProperty] private Season _seasonFilter = Season.None;
+
+    public List<Season> SeasonFilterOptions { get; } =
+        new() { Season.None, Season.Fall, Season.Winter, Season.Spring, Season.Summer };
+
+    /// <summary>
+    /// Display name for a season in the filter dropdown. None means no
+    /// filter, so it reads as "All seasons" instead of "None".
+    /// </summary>
+    public string GetSeasonFilterDisplay(Season season) =>
+        season == Season.None ? "All seasons" : GetNameWithSpacesAndEmoji(season);
+
+    /// <summary>
+    /// The wardrobe list with the season filter applied. An item tagged
+    /// with several seasons shows up under each of them.
+    /// </summary>
+    public List<ClothingItemDTO> FilteredClothingItems =>
+        ClothingItems == null
+            ? new List<ClothingItemDTO>()
+            : SeasonFilter == Season.None
+                ? ClothingItems
+                : ClothingItems.Where(item => item.Seasons.Contains(SeasonFilter)).ToList();
+
+    /// <summary>
+    /// Toggles a season on the item being edited: checking adds it,
+    /// unchecking removes it.
+    /// </summary>
+    public void ToggleSeason(Season season)
+    {
+        if (EditedItem.Seasons.Contains(season))
+        {
+            EditedItem.Seasons.Remove(season);
+        }
+        else
+        {
+            EditedItem.Seasons.Add(season);
+        }
+    }
+
     public override async Task OnInitializedAsync()
     {
         await FetchItemAndUpdate();
@@ -88,6 +132,7 @@ public partial class WardrobeViewModel(
             Colour = item.Colour,
             Size = item.Size,
             Notes = item.Notes,
+            Seasons = new List<Season>(item.Seasons),
             ImageBase64 = null // only set when the user replaces the image
         };
         UpdateActionDialogState(item.Id, ActionType.Edit, true);

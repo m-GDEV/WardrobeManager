@@ -423,6 +423,210 @@ public class ClothingServiceTests
 
     #endregion
 
+    #region Seasons
+
+    [Test]
+    public async Task AddNewClothingItem_WithTwoSeasons_StoresBothSeasonRows()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem();
+        var newClothingItem = CreateSampleNewClothingItem();
+        newClothingItem.Seasons = new List<Season> { Season.Winter, Season.Spring };
+        _mockMapper.Setup(m => m.Map<ClothingItem>(newClothingItem)).Returns(clothingItem);
+        _mockMiscMethods
+            .Setup(x => x.IsValidBase64(newClothingItem.ImageBase64))
+            .Returns(false);
+
+        // Act
+        await _serviceToTest.AddNewClothingItem(clothingItem.UserId, newClothingItem);
+
+        // Assert
+        _mockRepo.Verify(x => x.CreateAsync(It.Is<ClothingItem>(ci =>
+            ci.ItemSeasons.Select(s => s.Season).SequenceEqual(new[] { Season.Winter, Season.Spring })
+        )), Times.Once);
+    }
+
+    [Test]
+    public async Task AddNewClothingItem_WithNoSeasons_StoresNoSeasonRows()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem();
+        var newClothingItem = CreateSampleNewClothingItem();
+        newClothingItem.Seasons = new List<Season>();
+        _mockMapper.Setup(m => m.Map<ClothingItem>(newClothingItem)).Returns(clothingItem);
+        _mockMiscMethods
+            .Setup(x => x.IsValidBase64(newClothingItem.ImageBase64))
+            .Returns(false);
+
+        // Act
+        await _serviceToTest.AddNewClothingItem(clothingItem.UserId, newClothingItem);
+
+        // Assert
+        _mockRepo.Verify(x => x.CreateAsync(It.Is<ClothingItem>(ci =>
+            ci.ItemSeasons.Count == 0
+        )), Times.Once);
+    }
+
+    [Test]
+    public async Task AddNewClothingItem_WithDuplicateAndCombinedSeasons_NormalizesRows()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem();
+        var newClothingItem = CreateSampleNewClothingItem();
+        newClothingItem.Seasons = new List<Season> { Season.Fall, Season.Fall, Season.FallAndWinter };
+        _mockMapper.Setup(m => m.Map<ClothingItem>(newClothingItem)).Returns(clothingItem);
+        _mockMiscMethods
+            .Setup(x => x.IsValidBase64(newClothingItem.ImageBase64))
+            .Returns(false);
+
+        // Act
+        await _serviceToTest.AddNewClothingItem(clothingItem.UserId, newClothingItem);
+
+        // Assert
+        _mockRepo.Verify(x => x.CreateAsync(It.Is<ClothingItem>(ci =>
+            ci.ItemSeasons.Select(s => s.Season).SequenceEqual(new[] { Season.Fall, Season.Winter })
+        )), Times.Once);
+    }
+
+    [Test]
+    public async Task EditClothingItem_ReplacesSeasonSet()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.ItemSeasons = new List<ItemSeason> { new() { Season = Season.Fall } };
+        var editedItem = CreateSampleEditedClothingItem();
+        editedItem.Seasons = new List<Season> { Season.Spring, Season.Summer };
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        SetupEditMapping();
+        _mockMiscMethods
+            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
+            .Returns(false);
+
+        // Act
+        var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeTrue();
+            clothingItem.ItemSeasons.Select(s => s.Season)
+                .Should().Equal(Season.Spring, Season.Summer);
+        }
+    }
+
+    [Test]
+    public async Task EditClothingItem_WithNoSeasons_ClearsSeasonRows()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.ItemSeasons = new List<ItemSeason>
+        {
+            new() { Season = Season.Fall },
+            new() { Season = Season.Winter }
+        };
+        var editedItem = CreateSampleEditedClothingItem();
+        editedItem.Seasons = new List<Season>();
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        SetupEditMapping();
+        _mockMiscMethods
+            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
+            .Returns(false);
+
+        // Act
+        var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeTrue();
+            clothingItem.ItemSeasons.Should().BeEmpty();
+        }
+    }
+
+    [Test]
+    public void ClothingItemToDTO_AutoMapperConfig_MapsSeasonRowsToList()
+    {
+        // Arrange - same mapping configuration as Program.cs, built the
+        // same way (AddAutoMapper) so the config itself is exercised
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAutoMapper(cfg =>
+        {
+            cfg.CreateMap<ClothingItem, ClothingItemDTO>()
+                .ForMember(dest => dest.Seasons,
+                    opt => opt.MapFrom(src => src.ItemSeasons.Select(s => s.Season)));
+        });
+        var mapper = services.BuildServiceProvider().GetRequiredService<IMapper>();
+        var item = CreateSampleClothingItem();
+        item.ItemSeasons = new List<ItemSeason>
+        {
+            new() { Season = Season.Winter },
+            new() { Season = Season.Spring }
+        };
+
+        // Act
+        var dto = mapper.Map<ClothingItemDTO>(item);
+
+        // Assert
+        dto.Seasons.Should().Equal(Season.Winter, Season.Spring);
+    }
+
+    [Test]
+    public void NewDTOToEntity_AutoMapperConfig_IgnoresSeasons()
+    {
+        // Arrange - same mapping configuration as Program.cs
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAutoMapper(cfg =>
+        {
+            cfg.CreateMap<NewClothingItemDTO, ClothingItem>()
+                .ForMember(dest => dest.ItemSeasons, opt => opt.Ignore());
+        });
+        var mapper = services.BuildServiceProvider().GetRequiredService<IMapper>();
+        var dto = CreateSampleNewClothingItem();
+        dto.Seasons = new List<Season> { Season.Fall, Season.Winter };
+
+        // Act
+        var entity = mapper.Map<ClothingItem>(dto);
+
+        // Assert - the service fills the rows; the map itself leaves them alone
+        entity.ItemSeasons.Should().BeEmpty();
+    }
+
+    [Test]
+    public void EditDTOToEntity_AutoMapperConfig_KeepsExistingSeasonRows()
+    {
+        // Arrange - same mapping configuration as Program.cs
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAutoMapper(cfg =>
+        {
+            cfg.CreateMap<EditedClothingItemDTO, ClothingItem>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.UserId, opt => opt.Ignore())
+                .ForMember(dest => dest.User, opt => opt.Ignore())
+                .ForMember(dest => dest.ImageGuid, opt => opt.Ignore())
+                .ForMember(dest => dest.ItemSeasons, opt => opt.Ignore());
+        });
+        var mapper = services.BuildServiceProvider().GetRequiredService<IMapper>();
+        var existing = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        existing.ItemSeasons = new List<ItemSeason> { new() { Season = Season.Fall } };
+        var edited = CreateSampleEditedClothingItem();
+        edited.Seasons = new List<Season> { Season.Spring, Season.Summer };
+
+        // Act
+        mapper.Map(edited, existing);
+
+        // Assert - the map leaves the rows alone; the service replaces them
+        existing.ItemSeasons.Select(s => s.Season).Should().Equal(Season.Fall);
+    }
+
+    #endregion
+
     #region RemoveClothingItem
 
     [Test]

@@ -15,5 +15,6 @@ public class NewClothingItemDTO
     public string? Notes { get; set; } = null;
     public string? ImageBase64 { get; set; } = null;
     public ClothingSize Size { get; set; }  = ClothingSize.NotSpecified;
+    public List<Season> Seasons { get; set; } = new();
 }
 

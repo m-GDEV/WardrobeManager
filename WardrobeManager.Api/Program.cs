@@ -88,13 +88,19 @@ builder.Services.AddAutoMapper(cfg =>
     
     // Add your maps here directly
     cfg.CreateMap<Log, LogDTO>().ReverseMap();
-    cfg.CreateMap<NewClothingItemDTO, ClothingItem>();
+    cfg.CreateMap<NewClothingItemDTO, ClothingItem>()
+        .ForMember(dest => dest.ItemSeasons, opt => opt.Ignore());
     cfg.CreateMap<EditedClothingItemDTO, ClothingItem>()
         .ForMember(dest => dest.Id, opt => opt.Ignore())
         .ForMember(dest => dest.UserId, opt => opt.Ignore())
         .ForMember(dest => dest.User, opt => opt.Ignore())
-        .ForMember(dest => dest.ImageGuid, opt => opt.Ignore());
-    cfg.CreateMap<ClothingItemDTO, ClothingItem>().ReverseMap();
+        .ForMember(dest => dest.ImageGuid, opt => opt.Ignore())
+        .ForMember(dest => dest.ItemSeasons, opt => opt.Ignore());
+    cfg.CreateMap<ClothingItem, ClothingItemDTO>()
+        .ForMember(dest => dest.Seasons,
+            opt => opt.MapFrom(src => src.ItemSeasons.Select(s => s.Season)));
+    cfg.CreateMap<ClothingItemDTO, ClothingItem>()
+        .ForMember(dest => dest.ItemSeasons, opt => opt.Ignore());
 });
 
 // Entity Services
