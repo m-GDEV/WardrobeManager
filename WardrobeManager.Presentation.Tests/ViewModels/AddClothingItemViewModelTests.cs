@@ -7,6 +7,7 @@ using WardrobeManager.Shared.DTOs;
 using WardrobeManager.Shared.Enums;
 using WardrobeManager.Shared.StaticResources;
 using Blazing.Mvvm.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.Configuration;
 using WardrobeManager.Presentation.ViewModels.Pages;
 using WardrobeManager.Shared.Services;
@@ -180,7 +181,7 @@ public class AddClothingItemViewModelTests
         {
             Name = "My Jeans", Category = ClothingCategory.Jeans,
             Colour = ClothingColour.Blue, Notes = "Bought on sale",
-            Size = ClothingSize.Medium, ImageBase64 = "iVBORw0KGgoAAAANSUhEUg=="
+            Size = ClothingSize.Medium, ImageBase64s = new List<string> { "iVBORw0KGgoAAAANSUhEUg==" }
         };
 
         // Act
@@ -189,7 +190,7 @@ public class AddClothingItemViewModelTests
         // Assert - only the image is cleared
         using (new AssertionScope())
         {
-            _viewModel.NewClothingItem.ImageBase64.Should().BeNull();
+            _viewModel.NewClothingItem.ImageBase64s.Should().BeEmpty();
             _viewModel.NewClothingItem.Name.Should().Be("My Jeans");
             _viewModel.NewClothingItem.Category.Should().Be(ClothingCategory.Jeans);
             _viewModel.NewClothingItem.Colour.Should().Be(ClothingColour.Blue);
@@ -204,7 +205,7 @@ public class AddClothingItemViewModelTests
         // Arrange
         _viewModel.NewClothingItem = new NewClothingItemDTO
         {
-            Name = "My Jeans", Category = ClothingCategory.Jeans, ImageBase64 = null
+            Name = "My Jeans", Category = ClothingCategory.Jeans
         };
 
         // Act
@@ -213,7 +214,7 @@ public class AddClothingItemViewModelTests
         // Assert - no-op, nothing else touched
         using (new AssertionScope())
         {
-            _viewModel.NewClothingItem.ImageBase64.Should().BeNull();
+            _viewModel.NewClothingItem.ImageBase64s.Should().BeEmpty();
             _viewModel.NewClothingItem.Name.Should().Be("My Jeans");
             _viewModel.NewClothingItem.Category.Should().Be(ClothingCategory.Jeans);
         }
@@ -227,7 +228,7 @@ public class AddClothingItemViewModelTests
         _viewModel.NewClothingItem = new NewClothingItemDTO
         {
             Name = "My Jeans", Category = ClothingCategory.Jeans,
-            Colour = ClothingColour.Blue, ImageBase64 = "iVBORw0KGgoAAAANSUhEUg=="
+            Colour = ClothingColour.Blue, ImageBase64s = new List<string> { "iVBORw0KGgoAAAANSUhEUg==" }
         };
         _mockApiService.Setup(s => s.AddNewClothingItemAsync(It.IsAny<NewClothingItemDTO>()))
             .Returns(Task.CompletedTask);
@@ -239,7 +240,7 @@ public class AddClothingItemViewModelTests
         // Assert
         _mockApiService.Verify(s => s.AddNewClothingItemAsync(It.Is<NewClothingItemDTO>(d =>
             d.Name == "My Jeans" && d.Colour == ClothingColour.Blue &&
-            d.ImageBase64 == null)), Times.Once);
+            d.ImageBase64s.Count == 0)), Times.Once);
     }
 
     #endregion
@@ -295,4 +296,113 @@ public class AddClothingItemViewModelTests
     }
 
     #endregion
+
+    #region UploadImage
+
+    [Test]
+    public async Task UploadImage_TwoFiles_AddsBothInOrderFirstIsPrimary()
+    {
+        // Arrange
+        var files = new List<IBrowserFile>
+        {
+            MockBrowserFile(new byte[] { 1, 2, 3, 4 }),
+            MockBrowserFile(new byte[] { 5, 6 }),
+        };
+
+        // Act
+        await _viewModel.UploadImage(new InputFileChangeEventArgs(files));
+
+        // Assert
+        _viewModel.NewClothingItem.ImageBase64s.Should().Equal("AQIDBA==", "BQY=");
+    }
+
+    [Test]
+    public async Task UploadImage_WhenAlreadyAtFourImages_OnlyOneMoreIsAdded()
+    {
+        // Arrange
+        _viewModel.NewClothingItem.ImageBase64s = new List<string> { "a", "b", "c", "d" };
+        var files = new List<IBrowserFile>
+        {
+            MockBrowserFile(new byte[] { 1 }),
+            MockBrowserFile(new byte[] { 2 }),
+        };
+
+        // Act
+        await _viewModel.UploadImage(new InputFileChangeEventArgs(files));
+
+        // Assert
+        using (new AssertionScope())
+        {
+            _viewModel.NewClothingItem.ImageBase64s.Should().HaveCount(5);
+            _mockNotificationService.Verify(
+                n => n.AddNotification(It.IsAny<string>(), NotificationType.Warning), Times.Once);
+        }
+    }
+
+    [Test]
+    public async Task UploadImage_WhenAlreadyAtFiveImages_AddsNothing()
+    {
+        // Arrange
+        _viewModel.NewClothingItem.ImageBase64s = new List<string> { "a", "b", "c", "d", "e" };
+        var files = new List<IBrowserFile> { MockBrowserFile(new byte[] { 1 }) };
+
+        // Act
+        await _viewModel.UploadImage(new InputFileChangeEventArgs(files));
+
+        // Assert
+        _viewModel.NewClothingItem.ImageBase64s.Should().HaveCount(5);
+    }
+
+    #endregion
+
+    #region RemoveImage / MakePrimaryImage
+
+    [Test]
+    public void RemoveImage_RemovesOnlyThatImage()
+    {
+        // Arrange
+        _viewModel.NewClothingItem.ImageBase64s = new List<string> { "a", "b", "c" };
+
+        // Act
+        _viewModel.RemoveImage("b");
+
+        // Assert
+        _viewModel.NewClothingItem.ImageBase64s.Should().Equal("a", "c");
+    }
+
+    [Test]
+    public void MakePrimaryImage_MovesImageToFront()
+    {
+        // Arrange
+        _viewModel.NewClothingItem.ImageBase64s = new List<string> { "a", "b", "c" };
+
+        // Act
+        _viewModel.MakePrimaryImage("c");
+
+        // Assert
+        _viewModel.NewClothingItem.ImageBase64s.Should().Equal("c", "a", "b");
+    }
+
+    [Test]
+    public void MakePrimaryImage_WhenImageIsAlreadyPrimary_LeavesOrderUnchanged()
+    {
+        // Arrange
+        _viewModel.NewClothingItem.ImageBase64s = new List<string> { "a", "b", "c" };
+
+        // Act
+        _viewModel.MakePrimaryImage("a");
+
+        // Assert
+        _viewModel.NewClothingItem.ImageBase64s.Should().Equal("a", "b", "c");
+    }
+
+    #endregion
+
+    private static IBrowserFile MockBrowserFile(byte[] content)
+    {
+        var file = new Mock<IBrowserFile>();
+        file.SetupGet(f => f.Size).Returns(content.Length);
+        file.Setup(f => f.OpenReadStream(It.IsAny<long>())).Returns(new MemoryStream(content));
+        return file.Object;
+    }
 }

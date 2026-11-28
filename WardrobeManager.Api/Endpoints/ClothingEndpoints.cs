@@ -28,6 +28,9 @@ public static class ClothingEndpoints
         group.MapGet("/deleted", GetDeletedClothingAsync);
         group.MapPost("/restore", RestoreClothingItemAsync);
         group.MapPost("/purge", PurgeClothingItemAsync);
+        group.MapPost("/add-images", AddImagesToItemAsync);
+        group.MapPost("/set-primary-image", SetPrimaryImageAsync);
+        group.MapPost("/delete-image", DeleteImageAsync);
         // maybe should get a GET request, idc rn
     }
 
@@ -152,5 +155,72 @@ public static class ClothingEndpoints
                 $"Clothing item {itemId} is not deleted. Delete it before permanently removing it."),
             _ => Results.BadRequest("Unknown purge result.")
         };
+    }
+
+    // ---------------------
+    // 404 when the item does not exist; 400 when adding the images would
+    // put the item over the per-item image limit.
+    // ---------------------
+    public static async Task<IResult> AddImagesToItemAsync(
+        [FromBody] AddImagesDTO addImages,
+        HttpContext context, IClothingService clothingService, IMapper mapper
+    )
+    {
+        User? user = context.Items["user"] as User;
+        Debug.Assert(user != null, "Cannot get user");
+
+        var res = StaticValidators.Validate(addImages);
+        if (!res.Success)
+        {
+            return Results.BadRequest(res.Message);
+        }
+
+        var result = await clothingService.AddImagesToItem(user.Id, addImages.ItemId, addImages.ImageBase64s);
+
+        return result switch
+        {
+            AddImagesResult.Added => Results.Ok(),
+            AddImagesResult.NotFound => Results.NotFound($"Clothing item {addImages.ItemId} not found."),
+            AddImagesResult.TooMany => Results.BadRequest(
+                $"Clothing item {addImages.ItemId} can have at most {ProjectConstants.MaxImagesPerItem} images."),
+            _ => Results.BadRequest("Unknown add-images result.")
+        };
+    }
+
+    // ---------------------
+    // 404 when the item or the image does not exist.
+    // ---------------------
+    public static async Task<IResult> SetPrimaryImageAsync(
+        [FromBody] SetPrimaryImageDTO setPrimary,
+        HttpContext context, IClothingService clothingService, IMapper mapper
+    )
+    {
+        User? user = context.Items["user"] as User;
+        Debug.Assert(user != null, "Cannot get user");
+
+        var updated = await clothingService.SetPrimaryImage(user.Id, setPrimary.ItemId, setPrimary.ImageGuid);
+        if (!updated)
+        {
+            return Results.NotFound($"Clothing item {setPrimary.ItemId} or image {setPrimary.ImageGuid} not found.");
+        }
+
+        return Results.Ok();
+    }
+
+    public static async Task<IResult> DeleteImageAsync(
+        [FromBody] DeleteImageDTO deleteImage,
+        HttpContext context, IClothingService clothingService, IMapper mapper
+    )
+    {
+        User? user = context.Items["user"] as User;
+        Debug.Assert(user != null, "Cannot get user");
+
+        var deleted = await clothingService.DeleteImage(user.Id, deleteImage.ItemId, deleteImage.ImageGuid);
+        if (!deleted)
+        {
+            return Results.NotFound($"Clothing item {deleteImage.ItemId} or image {deleteImage.ImageGuid} not found.");
+        }
+
+        return Results.Ok();
     }
 }

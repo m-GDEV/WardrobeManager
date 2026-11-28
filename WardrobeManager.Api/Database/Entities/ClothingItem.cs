@@ -59,7 +59,12 @@ public class ClothingItem : IDatabaseEntity
     public WearLocation WearLocation { get; set; } = WearLocation.None;
 
     // modified in spirit by the user, they change the image. program assigns guid
+    // Kept in sync with the primary row of the Images table so list views
+    // and older reads keep working; the Images table is the source of
+    // truth for an item's images. Only ever written by image operations,
+    // never read for the gallery itself.
     public Guid? ImageGuid { get; set; } = null;
+    public List<ClothingItemImage> Images { get; set; } = new();
     public bool Favourited { get; set; } = false;
 
     // # of times the user wants to wear a piece of clothing before washing it

@@ -18,5 +18,6 @@ public class ClothingItemDTO
     // Null = active item; otherwise the UTC time it was soft-deleted.
     public DateTime? DeletedAt { get; set; } = null;
     public List<Season> Seasons { get; set; } = new();
+    public List<ClothingItemImageDTO> Images { get; set; } = new();
 }
 
