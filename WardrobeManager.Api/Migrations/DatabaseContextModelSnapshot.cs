@@ -216,6 +216,25 @@ namespace WardrobeManager.Api.Migrations
                     b.ToTable("ClothingItems");
                 });
 
+            modelBuilder.Entity("WardrobeManager.Api.Database.Entities.ClothingItemImage", b =>
+                {
+                    b.Property<int>("ClothingItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ImageGuid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ClothingItemId", "ImageGuid");
+
+                    b.ToTable("ClothingItemImages");
+                });
+
             modelBuilder.Entity("WardrobeManager.Api.Database.Entities.ItemSeason", b =>
                 {
                     b.Property<int>("ClothingItemId")
@@ -398,6 +417,17 @@ namespace WardrobeManager.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("WardrobeManager.Api.Database.Entities.ClothingItemImage", b =>
+                {
+                    b.HasOne("WardrobeManager.Api.Database.Entities.ClothingItem", "ClothingItem")
+                        .WithMany("Images")
+                        .HasForeignKey("ClothingItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClothingItem");
+                });
+
             modelBuilder.Entity("WardrobeManager.Api.Database.Entities.ItemSeason", b =>
                 {
                     b.HasOne("WardrobeManager.Api.Database.Entities.ClothingItem", "ClothingItem")
@@ -411,6 +441,8 @@ namespace WardrobeManager.Api.Migrations
 
             modelBuilder.Entity("WardrobeManager.Api.Database.Entities.ClothingItem", b =>
                 {
+                    b.Navigation("Images");
+
                     b.Navigation("ItemSeasons");
                 });
 
