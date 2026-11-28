@@ -1,6 +1,7 @@
 ﻿#region
 
 using WardrobeManager.Shared.DTOs;
+using WardrobeManager.Shared.Enums;
 using WardrobeManager.Shared.Models;
 
 #endregion
@@ -22,6 +23,10 @@ public interface IApiService
     Task AddImagesToItemAsync(int itemId, List<string> imageBase64s);
     Task SetPrimaryImageAsync(int itemId, Guid imageGuid);
     Task DeleteImageAsync(int itemId, Guid imageGuid);
+
+    // Downloads the wardrobe export (ZIP for json, flat file for csv),
+    // limited to the given season when one is passed.
+    Task<byte[]> GetWardrobeExportAsync(string format, Season? season);
     
     // Misc 
     Task<bool> CheckApiConnection();

@@ -23,6 +23,12 @@
                     OnItemSelect="@((val) => ViewModel.SeasonFilter = val)"
                     Width="100%"/>
         </label>
+        <Button Type="ButtonType.Secondary" Text="Export JSON" Disabled="@ViewModel.IsExporting" OnClick="() => DownloadExportAsync(ExportFormat.Json)"/>
+        <Button Type="ButtonType.Secondary" Text="Export CSV" Disabled="@ViewModel.IsExporting" OnClick="() => DownloadExportAsync(ExportFormat.Csv)"/>
+        @if (ViewModel.IsExporting)
+        {
+            <span class="muted">Exporting…</span>
+        }
     </div>
 
     @if (ViewModel.ClothingItems != null)
@@ -77,3 +83,17 @@
     }
 
 </div>
+
+@code {
+    // Fetches the export through the authenticated API client, then
+    // hands the bytes to the browser as a file download.
+    private async Task DownloadExportAsync(ExportFormat format)
+    {
+        var download = await ViewModel.ExportWardrobeAsync(format.ToString());
+        if (download != null)
+        {
+            await JsRuntime.InvokeVoidAsync("downloadFile",
+                download.FileName, download.ContentType, Convert.ToBase64String(download.Content));
+        }
+    }
+}

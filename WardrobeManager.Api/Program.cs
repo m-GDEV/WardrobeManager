@@ -76,6 +76,7 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddScoped<IClothingService, ClothingService>();
 builder.Services.AddScoped<IFileService, FileService>();
+builder.Services.AddScoped<IWardrobeExportService, WardrobeExportService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ILoggingService, LoggingService>();
 builder.Services.AddSingleton<IDataDirectoryService, DataDirectoryService>();
