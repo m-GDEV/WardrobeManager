@@ -352,5 +352,26 @@ public class ClothingEndpointsTests
         result.Should().BeOfType<BadRequest<string>>();
     }
 
+    [Test]
+    public async Task PurgeClothingItem_WhenServiceReturnsUnknownResult_ReturnsBadRequest()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var itemId = 42;
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.PurgeClothingItem(user.Id, itemId))
+            .ReturnsAsync((PurgeResult)99);
+
+        // Act
+        var result = await ClothingEndpoints.PurgeClothingItemAsync(itemId, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<BadRequest<string>>();
+    }
+
     #endregion
 }
