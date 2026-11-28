@@ -1,10 +1,14 @@
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.Extensions.Configuration;
 using Moq;
 using WardrobeManager.Presentation.Services.Interfaces;
 using WardrobeManager.Presentation.ViewModels;
 using WardrobeManager.Presentation.Tests.Helpers;
 using WardrobeManager.Shared.DTOs;
+using WardrobeManager.Shared.Enums;
+using WardrobeManager.Shared.Services;
+using ActionType = WardrobeManager.Presentation.ViewModels.Pages.ActionType;
 using Blazing.Mvvm.Components;
 using WardrobeManager.Presentation.ViewModels.Pages;
 
@@ -14,6 +18,8 @@ public class WardrobeViewModelTests
 {
     private Mock<IApiService> _mockApiService;
     private Mock<INotificationService> _mockNotificationService;
+    private Mock<IMiscMethods> _mockMiscMethods;
+    private Mock<IConfiguration> _mockConfiguration;
     private WardrobeViewModel _viewModel;
 
     [SetUp]
@@ -21,10 +27,24 @@ public class WardrobeViewModelTests
     {
         _mockApiService = new Mock<IApiService>();
         _mockNotificationService = new Mock<INotificationService>();
+        _mockMiscMethods = new Mock<IMiscMethods>();
+        _mockConfiguration = new Mock<IConfiguration>();
+
+        _mockMiscMethods
+            .Setup(m => m.ConvertEnumToCollection<ClothingCategory>())
+            .Returns(new List<ClothingCategory> { ClothingCategory.TShirt, ClothingCategory.Jeans });
+        _mockMiscMethods
+            .Setup(m => m.ConvertEnumToCollection<ClothingColour>())
+            .Returns(new List<ClothingColour> { ClothingColour.Red, ClothingColour.Blue });
+        _mockMiscMethods
+            .Setup(m => m.ConvertEnumToCollection<ClothingSize>())
+            .Returns(new List<ClothingSize> { ClothingSize.Small, ClothingSize.Medium });
 
         _viewModel = new WardrobeViewModel(
             _mockApiService.Object,
-            _mockNotificationService.Object
+            _mockNotificationService.Object,
+            _mockMiscMethods.Object,
+            _mockConfiguration.Object
         );
     }
 

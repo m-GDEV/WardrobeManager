@@ -1,4 +1,85 @@
-﻿@namespace WardrobeManager.Presentation.Components.Clothing
+﻿@using WardrobeManager.Presentation.Components.FormItems
+@using WardrobeManager.Shared.StaticResources
+@namespace WardrobeManager.Presentation.Components.Clothing
+@inherits MvvmComponentBase<WardrobeManager.Presentation.ViewModels.Pages.WardrobeViewModel>
 
+@* Edit form for a clothing item (US-004). Shares the Wardrobe page's
+   ViewModel, so it edits ViewModel.EditedItem — a draft copy of the
+   item. Saving calls SubmitEditAsync, cancelling discards the draft. *@
 
-<h1 class="text-4xl">New or Edit Item Section!</h1>
+<div class="flex flex-col gap-4 w-full">
+    <h1 class="subheading-text text-center">Edit clothing item</h1>
+
+    <EditForm class="flex flex-col gap-4 w-full" Model="@ViewModel.EditedItem">
+        <Label Text="Name" Info="Choose a descriptive name for this item"/>
+        <Input TItem="string"
+               Value="@ViewModel.EditedItem.Name"
+               ValueChanged="@((newValue) => ViewModel.EditedItem.Name = newValue ?? "")"
+               Placeholder="Familiar name for clothing item"/>
+
+        <Label Text="Category" Info="What type of clothing is this?"/>
+        <Select TItem="ClothingCategory"
+                Items="@ViewModel.ClothingCategories"
+                Display="x => ViewModel.GetNameWithSpacesAndEmoji(x)"
+                SelectedItem="@ViewModel.EditedItem.Category"
+                OnItemSelect="@((val) => ViewModel.EditedItem.Category = val)"
+                Width="100%"/>
+
+        <Label Text="Colour" Info="What colour is this item?"/>
+        <Select TItem="ClothingColour"
+                Items="@ViewModel.ClothingColours"
+                Display="x => ViewModel.GetNameWithSpacesAndEmoji(x)"
+                SelectedItem="@ViewModel.EditedItem.Colour"
+                OnItemSelect="@((val) => ViewModel.EditedItem.Colour = val)"
+                Width="100%"/>
+
+        <Label Text="Size"/>
+        <Select TItem="ClothingSize"
+                Items="@ViewModel.ClothingSizes"
+                Display="x => ViewModel.GetNameWithSpacesAndEmoji(x)"
+                SelectedItem="@ViewModel.EditedItem.Size"
+                OnItemSelect="@((val) => ViewModel.EditedItem.Size = val)"
+                Width="100%"/>
+
+        <Label Text="Notes" Info="Anything else about this item (optional, max 500 characters)"/>
+        <Input TItem="string"
+               Value="@(ViewModel.EditedItem.Notes ?? "")"
+               ValueChanged="@((newValue) => ViewModel.EditedItem.Notes = newValue)"
+               Placeholder="e.g. bought on sale, goes well with the blue jeans"/>
+
+        <div class="flex flex-col gap-2 w-full">
+            <Label Text="Replace image" Info="Leave empty to keep the current image"/>
+            <Button Type="ButtonType.Secondary" Width="100%">
+                <InputFile accept="image/*" capture OnChange="@ViewModel.UploadEditImage" class=""/>
+            </Button>
+        </div>
+
+        @if (!string.IsNullOrEmpty(ViewModel.EditedItem.ImageBase64))
+        {
+            <div class="flex flex-col items-center">
+                <h3 class="subheading-text">New Image</h3>
+                @{
+                    string src = $"data:image/png;base64, {ViewModel.EditedItem.ImageBase64}";
+                    <img src="@src" class="w-5/6 object-contain rounded-xl"/>
+                }
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(CurrentImageGuid))
+        {
+            <div class="flex flex-col items-center">
+                <h3 class="subheading-text">Current Image</h3>
+                <Image ImageGuid="@CurrentImageGuid" Css="w-5/6 object-contain rounded-xl"/>
+            </div>
+        }
+    </EditForm>
+
+    <div class="flex gap-4 justify-center mt-2">
+        <Button Type="ButtonType.Primary" Text="Save Changes" OnClick="@ViewModel.SubmitEditAsync"/>
+        <Button Type="ButtonType.Secondary" Text="Cancel" OnClick="@(() => ViewModel.CancelEdit(ViewModel.EditedItem.Id))"/>
+    </div>
+</div>
+
+@code {
+    /// <summary>Guid of the item's current image, shown until a replacement is uploaded.</summary>
+    [Parameter] public string? CurrentImageGuid { get; set; }
+}

@@ -1,6 +1,7 @@
 ﻿@page "/wardrobe"
 @attribute [Authorize]
 @using WardrobeManager.Shared.DTOs
+@using WardrobeManager.Presentation.Components.Clothing
 @using ActionType = WardrobeManager.Presentation.ViewModels.Pages.ActionType
 @inherits MvvmComponentBase<WardrobeManager.Presentation.ViewModels.Pages.WardrobeViewModel>
 
@@ -15,6 +16,15 @@
             <DataColumns>
                 <DataTableColumn Property="x => x.Id" Header="Actions">
                     <Template>
+                        <Button Type="ButtonType.Secondary" Text="Edit" OnClick="() => ViewModel.BeginEdit(context)"/>
+                        <Dialog Show="ViewModel.GetActionStateSafely(context.Id, ActionType.Edit)" OnClose="() => ViewModel.CancelEdit(context.Id)">
+                            <Header>
+                                <p class="large">Edit clothing item</p>
+                            </Header>
+                            <Content>
+                                <NewOrEditItemSection CurrentImageGuid="@context.ImageGuid.ToString()"/>
+                            </Content>
+                        </Dialog>
                         <Button Type="ButtonType.Destructive" Text="Delete" OnClick="() => ViewModel.UpdateActionDialogState(context.Id, ActionType.Delete, true)"/>
                         <Dialog Show="ViewModel.GetActionStateSafely(context.Id, ActionType.Delete)" OnClose="() => ViewModel.UpdateActionDialogState(context.Id, ActionType.Delete, false)">
                             <Header>
@@ -39,7 +49,9 @@
                 </DataTableColumn>
                 <DataTableColumn Property="x => x.Name"/>
                 <DataTableColumn Property="x => x.Category"/>
+                <DataTableColumn Property="x => x.Colour"/>
                 <DataTableColumn Property="x => x.Size"/>
+                <DataTableColumn Property="x => x.Notes"/>
             </DataColumns>
         </DataTable>
     }

@@ -27,6 +27,9 @@ public partial class AddClothingItemViewModel(
     public ICollection<ClothingCategory> ClothingCategories { get; set; } =
         miscMethods.ConvertEnumToCollection<ClothingCategory>();
 
+    public ICollection<ClothingColour> ClothingColours { get; set; } =
+        miscMethods.ConvertEnumToCollection<ClothingColour>();
+
     public ICollection<ClothingSize> ClothingSizes { get; set; } = miscMethods.ConvertEnumToCollection<ClothingSize>();
 
     public async Task SubmitAsync()

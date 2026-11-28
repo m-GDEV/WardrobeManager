@@ -33,6 +33,9 @@ public class AddClothingItemViewModelTests
             .Setup(m => m.ConvertEnumToCollection<ClothingCategory>())
             .Returns(new List<ClothingCategory> { ClothingCategory.TShirt, ClothingCategory.Jeans });
         _mockMiscMethods
+            .Setup(m => m.ConvertEnumToCollection<ClothingColour>())
+            .Returns(new List<ClothingColour> { ClothingColour.Red, ClothingColour.Blue });
+        _mockMiscMethods
             .Setup(m => m.ConvertEnumToCollection<ClothingSize>())
             .Returns(new List<ClothingSize> { ClothingSize.Small, ClothingSize.Medium });
 
