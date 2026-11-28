@@ -47,6 +47,8 @@ public class ClothingItem : IDatabaseEntity
     // ---- User modifies -----
     public string Name { get; set; }
     public ClothingCategory Category { get; set; } = ClothingCategory.None;
+    public ClothingColour Colour { get; set; } = ClothingColour.None;
+    public string? Notes { get; set; } = null;
     public Season Season { get; set; } = Season.None;
     public ClothingSize Size { get; set; } = ClothingSize.NotSpecified;
 
