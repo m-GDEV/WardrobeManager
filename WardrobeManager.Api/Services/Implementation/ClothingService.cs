@@ -89,21 +89,79 @@ public class ClothingService(
         return true;
     }
 
+    public async Task<List<ClothingItemDTO>?> GetDeletedClothingAsync(string userId)
+    {
+        var res = await clothingRepository.GetDeletedAsync(userId);
+        return mapper.Map<List<ClothingItemDTO>>(res);
+    }
+
     public async Task DeleteClothingItem(string userId, int itemId)
     {
-        var res = await clothingRepository.GetAsync(userId, itemId);
-        if (res != null)
-        {
-            clothingRepository.Remove(res);
-            await clothingRepository.SaveAsync();
-            if (res.ImageGuid != null)
-            {
-                await fileService.DeleteImage((Guid)res.ImageGuid);
-            }
-        }
-        else
+        // Soft delete. The row and its image stay in place so the item can
+        // be restored; only an explicit purge removes them.
+        var res = await clothingRepository.GetAsyncIncludingDeleted(userId, itemId);
+        if (res == null)
         {
             logger.LogInformation($"Clothing item {itemId} not found");
+            return;
         }
+
+        if (res.DeletedAt != null)
+        {
+            logger.LogInformation($"Clothing item {itemId} is already deleted");
+            return;
+        }
+
+        res.DeletedAt = DateTime.UtcNow;
+        res.DateUpdated = DateTime.UtcNow;
+        await clothingRepository.SaveAsync();
+    }
+
+    public async Task<bool> RestoreClothingItem(string userId, int itemId)
+    {
+        var res = await clothingRepository.GetAsyncIncludingDeleted(userId, itemId);
+        if (res == null)
+        {
+            logger.LogInformation($"Clothing item {itemId} not found");
+            return false;
+        }
+
+        if (res.DeletedAt == null)
+        {
+            logger.LogInformation($"Clothing item {itemId} is not deleted");
+            return false;
+        }
+
+        res.DeletedAt = null;
+        res.DateUpdated = DateTime.UtcNow;
+        await clothingRepository.SaveAsync();
+        return true;
+    }
+
+    public async Task<PurgeResult> PurgeClothingItem(string userId, int itemId)
+    {
+        var res = await clothingRepository.GetAsyncIncludingDeleted(userId, itemId);
+        if (res == null)
+        {
+            logger.LogInformation($"Clothing item {itemId} not found");
+            return PurgeResult.NotFound;
+        }
+
+        if (res.DeletedAt == null)
+        {
+            // Refuse: purging an active item would silently destroy data
+            // the user never chose to delete.
+            logger.LogInformation($"Clothing item {itemId} is not deleted, refusing to purge");
+            return PurgeResult.NotDeleted;
+        }
+
+        clothingRepository.Remove(res);
+        await clothingRepository.SaveAsync();
+        if (res.ImageGuid != null)
+        {
+            await fileService.DeleteImage((Guid)res.ImageGuid);
+        }
+
+        return PurgeResult.Purged;
     }
 }

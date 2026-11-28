@@ -15,5 +15,7 @@ public class ClothingItemDTO
     public ClothingSize Size { get; set; }
     public string? Notes { get; set; } = null;
     public Guid? ImageGuid { get; set; }
+    // Null = active item; otherwise the UTC time it was soft-deleted.
+    public DateTime? DeletedAt { get; set; } = null;
 }
 

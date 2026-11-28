@@ -1,0 +1,67 @@
+﻿@page "/deleted"
+@attribute [Authorize]
+@using WardrobeManager.Shared.DTOs
+@using WardrobeManager.Presentation.Components.Clothing
+@inherits MvvmComponentBase<WardrobeManager.Presentation.ViewModels.Pages.DeletedItemsViewModel>
+
+<PageTitle>Recently deleted</PageTitle>
+
+<div class="max-w-[80%] mx-auto w-full text-center">
+    <h1 class="sm:heading-text subheading-text">Recently deleted</h1>
+    <p class="muted">Items you deleted. Restore them, or delete them forever.</p>
+
+    <div class="flex justify-start py-4">
+        <a href="/wardrobe">
+            <Button Type="ButtonType.Secondary" Text="Back to wardrobe"/>
+        </a>
+    </div>
+
+    @if (ViewModel.DeletedItems != null)
+    {
+        @if (ViewModel.DeletedItems.Count == 0)
+        {
+            <p class="muted">No recently deleted items.</p>
+        }
+        else
+        {
+            <DataTable Items="@ViewModel.DeletedItems" TItem="ClothingItemDTO">
+                <DataColumns>
+                    <DataTableColumn Property="x => x.Id" Header="Actions">
+                        <Template>
+                            <Button Type="ButtonType.Primary" Text="Restore" OnClick="() => ViewModel.RestoreItem(context.Id)"/>
+                            <Button Type="ButtonType.Destructive" Text="Delete forever" OnClick="() => ViewModel.RequestPurge(context.Id)"/>
+                            <Dialog Show="ViewModel.ItemPendingPurge == context.Id" OnClose="() => ViewModel.CancelPurge()">
+                                <Header>
+                                    <div class="flex-col flex g4">
+                                        <p class="large">Are you sure you want to permanently delete this item?</p>
+                                        <p class="muted">This action is permanent and cannot be undone.</p>
+                                    </div>
+                                </Header>
+                                <Content>
+                                    <p>Item Name: @context.Name</p>
+                                </Content>
+                                <Footer>
+                                    <Button Type="ButtonType.Destructive" Text="Delete forever" OnClick="() => ViewModel.ConfirmPurge(context.Id)"/>
+                                </Footer>
+                            </Dialog>
+                        </Template>
+                    </DataTableColumn>
+                    <DataTableColumn Property="@(x => x.ImageGuid ?? Guid.NewGuid() )">
+                        <Template>
+                            <Image ImageGuid="@context.ImageGuid.ToString()" Css="h-full object-contain rounded-xl max-w-[3rem] min-w-[2rem] w-full"/>
+                        </Template>
+                    </DataTableColumn>
+                    <DataTableColumn Property="x => x.Name"/>
+                    <DataTableColumn Property="x => x.Category"/>
+                    <DataTableColumn Property="x => x.Colour"/>
+                    <DataTableColumn Property="x => x.DeletedAt" Header="Deleted">
+                        <Template>
+                            @context.DeletedAt?.ToLocalTime().ToString("MMM d, yyyy")
+                        </Template>
+                    </DataTableColumn>
+                </DataColumns>
+            </DataTable>
+        }
+    }
+
+</div>

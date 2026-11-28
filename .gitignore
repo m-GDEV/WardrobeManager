@@ -377,3 +377,7 @@ FodyWeavers.xsd
 data/
 
 /WardrobeManager.Presentation/wwwroot/css/tailwind.css
+
+# dotnet-ef design-time build drops BuildHost output into a literally-named
+# "bin\Debug" directory (Windows-style path); keep it out of git.
+**/bin\\Debug/

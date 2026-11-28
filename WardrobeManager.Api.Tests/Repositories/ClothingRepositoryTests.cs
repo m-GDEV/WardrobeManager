@@ -95,6 +95,21 @@ public class ClothingRepositoryTests
         result.Should().BeNull();
     }
 
+    [Test]
+    public async Task GetAsync_ByUserIdAndItemId_WhenItemIsDeleted_ReturnsNull()
+    {
+        // Arrange
+        var item = await AddSampleItemAsync();
+        item.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repo.GetAsync(DefaultUserId, item.Id);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
     #endregion
 
     #region GetAllAsync(userId)
@@ -128,6 +143,107 @@ public class ClothingRepositoryTests
 
         // Assert
         result.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetAllAsync_ByUserId_WhenAnItemIsDeleted_ExcludesIt()
+    {
+        // Arrange
+        await AddSampleItemAsync(DefaultUserId, "T-Shirt 1");
+        var deleted = await AddSampleItemAsync(DefaultUserId, "T-Shirt 2");
+        deleted.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repo.GetAllAsync(DefaultUserId);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().HaveCount(1);
+            result.Should().OnlyContain(i => i.Name == "T-Shirt 1");
+        }
+    }
+
+    #endregion
+
+    #region GetDeletedAsync(userId)
+
+    [Test]
+    public async Task GetDeletedAsync_ByUserId_ReturnsOnlyDeletedItemsMostRecentFirst()
+    {
+        // Arrange
+        await AddSampleItemAsync(DefaultUserId, "T-Shirt 1");
+        var older = await AddSampleItemAsync(DefaultUserId, "T-Shirt 2");
+        older.DeletedAt = DateTime.UtcNow.AddDays(-2);
+        var newer = await AddSampleItemAsync(DefaultUserId, "T-Shirt 3");
+        newer.DeletedAt = DateTime.UtcNow.AddDays(-1);
+        await AddSampleItemAsync("other-user-id", "Other T-Shirt");
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repo.GetDeletedAsync(DefaultUserId);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().HaveCount(2);
+            result.Should().OnlyContain(i => i.UserId == DefaultUserId && i.DeletedAt != null);
+            result[0].Name.Should().Be("T-Shirt 3");
+            result[1].Name.Should().Be("T-Shirt 2");
+        }
+    }
+
+    [Test]
+    public async Task GetDeletedAsync_ByUserId_WhenNothingDeleted_ReturnsEmptyList()
+    {
+        // Arrange
+        await AddSampleItemAsync(DefaultUserId, "T-Shirt 1");
+
+        // Act
+        var result = await _repo.GetDeletedAsync(DefaultUserId);
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    #endregion
+
+    #region GetAsyncIncludingDeleted(userId, itemId)
+
+    [Test]
+    public async Task GetAsyncIncludingDeleted_WhenItemIsDeleted_ReturnsIt()
+    {
+        // Arrange
+        var item = await AddSampleItemAsync();
+        item.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repo.GetAsyncIncludingDeleted(DefaultUserId, item.Id);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().NotBeNull();
+            result!.Id.Should().Be(item.Id);
+            result.DeletedAt.Should().NotBeNull();
+        }
+    }
+
+    [Test]
+    public async Task GetAsyncIncludingDeleted_WhenItemBelongsToDifferentUser_ReturnsNull()
+    {
+        // Arrange
+        var item = await AddSampleItemAsync("different-user-id");
+        item.DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _repo.GetAsyncIncludingDeleted(DefaultUserId, item.Id);
+
+        // Assert
+        result.Should().BeNull();
     }
 
     #endregion

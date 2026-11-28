@@ -168,6 +168,9 @@ namespace WardrobeManager.Api.Migrations
                     b.Property<DateTime>("DateUpdated")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("DesiredTimesWornBeforeWash")
                         .HasColumnType("INTEGER");
 

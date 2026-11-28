@@ -15,6 +15,10 @@ public interface IApiService
     Task AddNewClothingItemAsync(NewClothingItemDTO newNewClothingItem);
     Task EditClothingItemAsync(EditedClothingItemDTO editedClothingItem);
     Task DeleteClothingItemAsync( int itemId);
+
+    Task<List<ClothingItemDTO>> GetDeletedClothingItemsAsync();
+    Task RestoreClothingItemAsync(int itemId);
+    Task PurgeClothingItemAsync(int itemId);
     
     // Misc 
     Task<bool> CheckApiConnection();

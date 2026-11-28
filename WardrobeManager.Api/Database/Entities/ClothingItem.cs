@@ -72,6 +72,11 @@ public class ClothingItem : IDatabaseEntity
     public int TimesWornTotal { get; set; } = 0;
     public DateTime LastWorn { get; set; }
 
+    // Soft delete. Null = active item; set to the UTC time the item was
+    // deleted. The row (and its image) stay in place so the item can be
+    // restored; only an explicit purge removes it.
+    public DateTime? DeletedAt { get; set; } = null;
+
     public DateTime DateAdded { get; set; } = DateTime.UtcNow;
 
     // will be updated directly. at init this is fine for default

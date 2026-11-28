@@ -431,7 +431,7 @@ public class ClothingServiceTests
         // Arrange
         var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
         _mockRepo
-            .Setup(r => r.GetAsync(clothingItem.UserId, clothingItem.Id))
+            .Setup(r => r.GetAsyncIncludingDeleted(clothingItem.UserId, clothingItem.Id))
             .ReturnsAsync(null as ClothingItem);
         // Act
         await _serviceToTest.DeleteClothingItem(clothingItem.UserId, clothingItem.Id);
@@ -440,39 +440,211 @@ public class ClothingServiceTests
         latestLog.Should().NotBeNull();
         latestLog.Level.Should().Be(LogLevel.Information);
         latestLog.Message.Should().Contain("not found"); // or whatever your message is
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
     }
 
     [Test]
-    public async Task RemoveClothingItem_ItemExistsAndImageGuidNull_FileNotDeleted()
+    public async Task RemoveClothingItem_ItemExistsAndImageGuidNull_SoftDeletesWithoutTouchingFile()
     {
         // Arrange
         var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
         _mockRepo
-            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
         // Act
         await _serviceToTest.DeleteClothingItem(DefaultUserId, DefaultItemId);
-        // Assert
-        _mockRepo.Verify(x => x.Remove(clothingItem), Times.Once);
+        // Assert: row stays, DeletedAt is set, nothing is removed or moved
+        _mockRepo.Verify(x => x.Remove(It.IsAny<ClothingItem>()), Times.Never);
         _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
-        _mockFileService.Verify(x => x.DeleteImage(It.Is<Guid>(s => s == clothingItem.ImageGuid)), Times.Never);
+        _mockFileService.Verify(x => x.DeleteImage(It.IsAny<Guid>()), Times.Never);
+        clothingItem.DeletedAt.Should().NotBeNull();
+        clothingItem.DeletedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
     }
 
     [Test]
-    public async Task RemoveClothingItem_ItemExistsAndImageGuidExists_FileDeleted()
+    public async Task RemoveClothingItem_ItemExistsAndImageGuidExists_SoftDeletesWithoutTouchingFile()
     {
         // Arrange
         var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
         clothingItem.ImageGuid = Guid.NewGuid();
         _mockRepo
-            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
         // Act
         await _serviceToTest.DeleteClothingItem(DefaultUserId, DefaultItemId);
+        // Assert: the image stays in uploads/ so a restore is complete
+        _mockRepo.Verify(x => x.Remove(It.IsAny<ClothingItem>()), Times.Never);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
+        _mockFileService.Verify(x => x.DeleteImage(It.Is<Guid>(s => s == clothingItem.ImageGuid)), Times.Never);
+        clothingItem.DeletedAt.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task RemoveClothingItem_AlreadyDeleted_IsNoOp()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        var deletedAt = DateTime.UtcNow.AddDays(-2);
+        clothingItem.DeletedAt = deletedAt;
+        _mockRepo
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        // Act
+        await _serviceToTest.DeleteClothingItem(DefaultUserId, DefaultItemId);
+        // Assert: the original deletion time is kept, nothing is saved
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+        clothingItem.DeletedAt.Should().Be(deletedAt);
+    }
+
+    #endregion
+
+    #region GetDeletedClothingAsync
+
+    [Test]
+    public async Task GetDeletedClothingAsync_DeletedItemsExist_ReturnsThem()
+    {
+        // Arrange
+        var deletedItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        deletedItem.DeletedAt = DateTime.UtcNow;
+        var items = new List<ClothingItem> { deletedItem };
+        var dtos = new List<ClothingItemDTO>
+        {
+            new() { Id = DefaultItemId, Name = "test", DeletedAt = deletedItem.DeletedAt }
+        };
+        _mockRepo
+            .Setup(r => r.GetDeletedAsync(DefaultUserId))
+            .ReturnsAsync(items);
+        _mockMapper
+            .Setup(m => m.Map<List<ClothingItemDTO>>(items))
+            .Returns(dtos);
+        // Act
+        var result = await _serviceToTest.GetDeletedClothingAsync(DefaultUserId);
         // Assert
+        _mockRepo.Verify(r => r.GetDeletedAsync(DefaultUserId), Times.Once);
+        result.Should().BeEquivalentTo(dtos);
+    }
+
+    #endregion
+
+    #region RestoreClothingItem
+
+    [Test]
+    public async Task RestoreClothingItem_DeletedItem_ClearsDeletedAt()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.DeletedAt = DateTime.UtcNow.AddDays(-1);
+        _mockRepo
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        // Act
+        var result = await _serviceToTest.RestoreClothingItem(DefaultUserId, DefaultItemId);
+        // Assert
+        result.Should().BeTrue();
+        clothingItem.DeletedAt.Should().BeNull();
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
+    }
+
+    [Test]
+    public async Task RestoreClothingItem_NotDeletedItem_ReturnsFalseWithoutSaving()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        _mockRepo
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        // Act
+        var result = await _serviceToTest.RestoreClothingItem(DefaultUserId, DefaultItemId);
+        // Assert
+        result.Should().BeFalse();
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+    }
+
+    [Test]
+    public async Task RestoreClothingItem_ItemDoesNotExist_ReturnsFalse()
+    {
+        // Arrange
+        _mockRepo
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(null as ClothingItem);
+        // Act
+        var result = await _serviceToTest.RestoreClothingItem(DefaultUserId, DefaultItemId);
+        // Assert
+        result.Should().BeFalse();
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+    }
+
+    #endregion
+
+    #region PurgeClothingItem
+
+    [Test]
+    public async Task PurgeClothingItem_DeletedItemWithImage_RemovesRowAndMovesImage()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.DeletedAt = DateTime.UtcNow;
+        clothingItem.ImageGuid = Guid.NewGuid();
+        _mockRepo
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        // Act
+        var result = await _serviceToTest.PurgeClothingItem(DefaultUserId, DefaultItemId);
+        // Assert
+        result.Should().Be(PurgeResult.Purged);
         _mockRepo.Verify(x => x.Remove(clothingItem), Times.Once);
         _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
         _mockFileService.Verify(x => x.DeleteImage(It.Is<Guid>(s => s == clothingItem.ImageGuid)), Times.Once);
+    }
+
+    [Test]
+    public async Task PurgeClothingItem_DeletedItemWithoutImage_RemovesRow()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.DeletedAt = DateTime.UtcNow;
+        _mockRepo
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        // Act
+        var result = await _serviceToTest.PurgeClothingItem(DefaultUserId, DefaultItemId);
+        // Assert
+        result.Should().Be(PurgeResult.Purged);
+        _mockRepo.Verify(x => x.Remove(clothingItem), Times.Once);
+        _mockFileService.Verify(x => x.DeleteImage(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Test]
+    public async Task PurgeClothingItem_ActiveItem_RefusesWithoutDeleting()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.ImageGuid = Guid.NewGuid();
+        _mockRepo
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        // Act
+        var result = await _serviceToTest.PurgeClothingItem(DefaultUserId, DefaultItemId);
+        // Assert
+        result.Should().Be(PurgeResult.NotDeleted);
+        _mockRepo.Verify(x => x.Remove(It.IsAny<ClothingItem>()), Times.Never);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+        _mockFileService.Verify(x => x.DeleteImage(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Test]
+    public async Task PurgeClothingItem_ItemDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        _mockRepo
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(null as ClothingItem);
+        // Act
+        var result = await _serviceToTest.PurgeClothingItem(DefaultUserId, DefaultItemId);
+        // Assert
+        result.Should().Be(PurgeResult.NotFound);
+        _mockRepo.Verify(x => x.Remove(It.IsAny<ClothingItem>()), Times.Never);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
     }
 
     #endregion
