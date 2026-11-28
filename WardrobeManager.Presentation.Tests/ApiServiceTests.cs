@@ -373,4 +373,88 @@ public class ApiServiceTests
             ItExpr.Is<HttpRequestMessage>(req => req.RequestUri!.AbsolutePath.Contains("/clothing/delete")),
             ItExpr.IsAny<CancellationToken>());
     }
+
+    [Test]
+    public async Task GetDeletedClothingItemsAsync_WhenCalled_GetsFromClothingDeletedEndpoint()
+    {
+        // Arrange
+        var mockResponse = new HttpResponseMessage
+        {
+            StatusCode = HttpStatusCode.OK,
+            Content = JsonContent.Create(new List<WardrobeManager.Shared.DTOs.ClothingItemDTO>())
+        };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Get &&
+                    req.RequestUri != null &&
+                    req.RequestUri.AbsolutePath.Contains("/clothing/deleted")),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act & Assert (no exception = success)
+        await _apiService.Invoking(s => s.GetDeletedClothingItemsAsync()).Should().NotThrowAsync();
+        _mockHandler.Protected().Verify(
+            "SendAsync",
+            Times.Once(),
+            ItExpr.Is<HttpRequestMessage>(req => req.RequestUri!.AbsolutePath.Contains("/clothing/deleted")),
+            ItExpr.IsAny<CancellationToken>());
+    }
+
+    [Test]
+    public async Task RestoreClothingItemAsync_WhenCalled_PostsToClothingRestoreEndpoint()
+    {
+        // Arrange
+        var itemId = 42;
+        var mockResponse = new HttpResponseMessage { StatusCode = HttpStatusCode.OK };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Post &&
+                    req.RequestUri != null &&
+                    req.RequestUri.AbsolutePath.Contains("/clothing/restore")),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act & Assert (no exception = success)
+        await _apiService.Invoking(s => s.RestoreClothingItemAsync(itemId)).Should().NotThrowAsync();
+        _mockHandler.Protected().Verify(
+            "SendAsync",
+            Times.Once(),
+            ItExpr.Is<HttpRequestMessage>(req => req.RequestUri!.AbsolutePath.Contains("/clothing/restore")),
+            ItExpr.IsAny<CancellationToken>());
+    }
+
+    [Test]
+    public async Task PurgeClothingItemAsync_WhenCalled_PostsToClothingPurgeEndpoint()
+    {
+        // Arrange
+        var itemId = 42;
+        var mockResponse = new HttpResponseMessage { StatusCode = HttpStatusCode.OK };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Post &&
+                    req.RequestUri != null &&
+                    req.RequestUri.AbsolutePath.Contains("/clothing/purge")),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act & Assert (no exception = success)
+        await _apiService.Invoking(s => s.PurgeClothingItemAsync(itemId)).Should().NotThrowAsync();
+        _mockHandler.Protected().Verify(
+            "SendAsync",
+            Times.Once(),
+            ItExpr.Is<HttpRequestMessage>(req => req.RequestUri!.AbsolutePath.Contains("/clothing/purge")),
+            ItExpr.IsAny<CancellationToken>());
+    }
 }
