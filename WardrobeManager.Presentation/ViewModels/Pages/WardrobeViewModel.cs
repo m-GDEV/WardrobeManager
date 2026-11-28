@@ -60,6 +60,10 @@ public partial class WardrobeViewModel(
     /// </summary>
     [ObservableProperty] private Season _seasonFilter = Season.None;
 
+    // True while an export is being built and downloaded. The buttons
+    // are disabled for that time so the same export is not started twice.
+    [ObservableProperty] private bool _isExporting;
+
     public List<Season> SeasonFilterOptions { get; } =
         new() { Season.None, Season.Fall, Season.Winter, Season.Spring, Season.Summer };
 
@@ -332,6 +336,39 @@ public partial class WardrobeViewModel(
         }
     }
 
+    /// <summary>
+    /// Downloads the wardrobe export for the currently filtered set:
+    /// the season filter applies, no filter means everything. Returns
+    /// the file to save, or null (with an error notification) when the
+    /// export failed. The actual save is the page's job — view models
+    /// have no browser download API.
+    /// </summary>
+    public async Task<ExportDownload?> ExportWardrobeAsync(string format)
+    {
+        IsExporting = true;
+        try
+        {
+            var bytes = await apiService.GetWardrobeExportAsync(
+                format, SeasonFilter == Season.None ? null : SeasonFilter);
+            var isCsv = format.Equals("csv", StringComparison.OrdinalIgnoreCase);
+            var download = new ExportDownload(
+                bytes,
+                $"wardrobe-export-{DateTime.UtcNow:yyyy-MM-dd}.{(isCsv ? "csv" : "zip")}",
+                isCsv ? "text/csv" : "application/zip");
+            notificationService.AddNotification("Wardrobe export downloaded.", NotificationType.Success);
+            return download;
+        }
+        catch (Exception ex)
+        {
+            notificationService.AddNotification($"Could not export wardrobe: {ex.Message}", NotificationType.Error);
+            return null;
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
     public void UpdateActionDialogState(int itemId, ActionType actionType, bool value)
     {
         if (ActionDialogStates.TryGetValue(itemId, out ShowActionDialog? actionDialog))
@@ -382,6 +419,11 @@ public record ShowActionDialog
     public bool ShowDelete = false;
     public bool ShowEdit = false;
 }
+
+/// <summary>
+/// A file the page should save to the user's device.
+/// </summary>
+public record ExportDownload(byte[] Content, string FileName, string ContentType);
 
 public enum ActionType
 {
