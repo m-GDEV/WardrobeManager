@@ -84,6 +84,19 @@ public class ApiService : IAsyncDisposable, IApiService
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<byte[]> GetWardrobeExportAsync(string format, Season? season)
+    {
+        var url = $"/clothing/export?format={Uri.EscapeDataString(format)}";
+        if (season != null)
+        {
+            url += $"&season={season}";
+        }
+
+        var response = await _httpClient.GetAsync(url);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsByteArrayAsync();
+    }
+
     #endregion
 
     #region Misc
