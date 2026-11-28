@@ -193,6 +193,58 @@ public class StaticValidatorsTests
 
     #endregion
 
+    #region Image count limits
+
+    [Test]
+    public void Validate_NewClothingItemDTO_MoreThanFiveImages_ReturnsFailure()
+    {
+        // Arrange
+        var dto = new NewClothingItemDTO
+        {
+            Name = "test",
+            ImageBase64s = new List<string> { "a", "b", "c", "d", "e", "f" },
+        };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+        result.Message.Should().Contain("at most 5 images");
+    }
+
+    [Test]
+    public void Validate_NewClothingItemDTO_FiveImages_ReturnsSuccess()
+    {
+        // Arrange
+        var dto = new NewClothingItemDTO
+        {
+            Name = "test",
+            ImageBase64s = new List<string> { "a", "b", "c", "d", "e" },
+        };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        result.Success.Should().BeTrue();
+    }
+
+    [Test]
+    public void Validate_AddImagesDTO_NoImages_ReturnsFailure()
+    {
+        // Arrange
+        var dto = new AddImagesDTO { ItemId = 1, ImageBase64s = new List<string>() };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+    }
+
+    #endregion
+
     #region Type without registered validator
 
     [Test]

@@ -374,4 +374,187 @@ public class ClothingEndpointsTests
     }
 
     #endregion
+
+    #region AddImagesToItem
+
+    [Test]
+    public async Task AddImagesToItem_WhenAdded_ReturnsOk()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var dto = new AddImagesDTO { ItemId = 42, ImageBase64s = new List<string> { "YQ==" } };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.AddImagesToItem(user.Id, dto.ItemId, dto.ImageBase64s))
+            .ReturnsAsync(AddImagesResult.Added);
+
+        // Act
+        var result = await ClothingEndpoints.AddImagesToItemAsync(dto, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<Ok>();
+    }
+
+    [Test]
+    public async Task AddImagesToItem_WhenItemDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var dto = new AddImagesDTO { ItemId = 42, ImageBase64s = new List<string> { "YQ==" } };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.AddImagesToItem(user.Id, dto.ItemId, dto.ImageBase64s))
+            .ReturnsAsync(AddImagesResult.NotFound);
+
+        // Act
+        var result = await ClothingEndpoints.AddImagesToItemAsync(dto, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<NotFound<string>>();
+    }
+
+    [Test]
+    public async Task AddImagesToItem_WhenTooMany_ReturnsBadRequest()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var dto = new AddImagesDTO { ItemId = 42, ImageBase64s = new List<string> { "YQ==" } };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.AddImagesToItem(user.Id, dto.ItemId, dto.ImageBase64s))
+            .ReturnsAsync(AddImagesResult.TooMany);
+
+        // Act
+        var result = await ClothingEndpoints.AddImagesToItemAsync(dto, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<BadRequest<string>>();
+    }
+
+    [Test]
+    public async Task AddImagesToItem_WhenMoreThanFiveImages_ReturnsBadRequestWithoutCallingService()
+    {
+        // Arrange: the validator rejects the request before the service runs
+        var user = new User { Id = "test-user-id" };
+        var dto = new AddImagesDTO
+        {
+            ItemId = 42,
+            ImageBase64s = new List<string> { "YQ==", "Yg==", "Yw==", "ZA==", "ZQ==", "Zg==" },
+        };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        // Act
+        var result = await ClothingEndpoints.AddImagesToItemAsync(dto, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<BadRequest<string>>();
+        _mockClothingService.Verify(
+            s => s.AddImagesToItem(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<List<string>>()),
+            Times.Never);
+    }
+
+    #endregion
+
+    #region SetPrimaryImage
+
+    [Test]
+    public async Task SetPrimaryImage_WhenUpdated_ReturnsOk()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var dto = new SetPrimaryImageDTO { ItemId = 42, ImageGuid = Guid.NewGuid() };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.SetPrimaryImage(user.Id, dto.ItemId, dto.ImageGuid))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await ClothingEndpoints.SetPrimaryImageAsync(dto, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<Ok>();
+    }
+
+    [Test]
+    public async Task SetPrimaryImage_WhenNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var dto = new SetPrimaryImageDTO { ItemId = 42, ImageGuid = Guid.NewGuid() };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.SetPrimaryImage(user.Id, dto.ItemId, dto.ImageGuid))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await ClothingEndpoints.SetPrimaryImageAsync(dto, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<NotFound<string>>();
+    }
+
+    #endregion
+
+    #region DeleteImage
+
+    [Test]
+    public async Task DeleteImage_WhenDeleted_ReturnsOk()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var dto = new DeleteImageDTO { ItemId = 42, ImageGuid = Guid.NewGuid() };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.DeleteImage(user.Id, dto.ItemId, dto.ImageGuid))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await ClothingEndpoints.DeleteImageAsync(dto, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<Ok>();
+    }
+
+    [Test]
+    public async Task DeleteImage_WhenNotFound_ReturnsNotFound()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var dto = new DeleteImageDTO { ItemId = 42, ImageGuid = Guid.NewGuid() };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.DeleteImage(user.Id, dto.ItemId, dto.ImageGuid))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await ClothingEndpoints.DeleteImageAsync(dto, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<NotFound<string>>();
+    }
+
+    #endregion
 }

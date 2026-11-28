@@ -12,6 +12,7 @@ public static class StaticValidators
     {
         { typeof(NewClothingItemDTO), new NewClothingItemDTOValidator() },
         { typeof(EditedClothingItemDTO), new EditedClothingItemDTOValidator() },
+        { typeof(AddImagesDTO), new AddImagesDTOValidator() },
         { typeof(AuthenticationCredentialsModel), new AuthenticationCredentialsModelValidator()}
     };
 
@@ -50,6 +51,19 @@ public class NewClothingItemDTOValidator : AbstractValidator<NewClothingItemDTO>
             .MaximumLength(50).WithMessage("Name is too long.");
         RuleFor(x => x.Notes)
             .MaximumLength(500).WithMessage("Notes are too long.");
+        RuleFor(x => x.ImageBase64s)
+            .Must(images => images.Count <= ProjectConstants.MaxImagesPerItem)
+            .WithMessage($"A clothing item can have at most {ProjectConstants.MaxImagesPerItem} images.");
+    }
+}
+public class AddImagesDTOValidator : AbstractValidator<AddImagesDTO>
+{
+    public AddImagesDTOValidator()
+    {
+        RuleFor(x => x.ImageBase64s)
+            .NotEmpty().WithMessage("No images were supplied.")
+            .Must(images => images.Count <= ProjectConstants.MaxImagesPerItem)
+            .WithMessage($"A clothing item can have at most {ProjectConstants.MaxImagesPerItem} images.");
     }
 }
 public class EditedClothingItemDTOValidator : AbstractValidator<EditedClothingItemDTO>
