@@ -166,6 +166,17 @@ public partial class WardrobeViewModel(
         }
     }
 
+    /// <summary>
+    /// Retake the replacement photo while editing (US-039): clears the
+    /// newly captured image so the form shows the current image again.
+    /// All other draft fields are left untouched; a null ImageBase64
+    /// means "keep the current image".
+    /// </summary>
+    public void RetakeEditPhoto()
+    {
+        EditedItem.ImageBase64 = null;
+    }
+
     public void UpdateActionDialogState(int itemId, ActionType actionType, bool value)
     {
         if (ActionDialogStates.TryGetValue(itemId, out ShowActionDialog? actionDialog))

@@ -77,4 +77,14 @@ public partial class AddClothingItemViewModel(
             notificationService.AddNotification($"Error uploading image: {ex.Message}", NotificationType.Error);
         }
     }
+
+    /// <summary>
+    /// Retake the photo (US-039): clear the captured image so the form
+    /// goes back to the upload state; tapping upload again re-opens the
+    /// camera. All other fields are left untouched.
+    /// </summary>
+    public void RetakePhoto()
+    {
+        NewClothingItem.ImageBase64 = null;
+    }
 }

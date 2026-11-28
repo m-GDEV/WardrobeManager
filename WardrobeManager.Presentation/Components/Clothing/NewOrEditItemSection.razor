@@ -62,6 +62,8 @@
                     string src = $"data:image/png;base64, {ViewModel.EditedItem.ImageBase64}";
                     <img src="@src" class="w-5/6 object-contain rounded-xl"/>
                 }
+                <Button Type="ButtonType.Secondary" Text="Retake photo" OnClick="@ViewModel.RetakeEditPhoto"
+                        Class="mt-4"/>
             </div>
         }
         else if (!string.IsNullOrEmpty(CurrentImageGuid))
