@@ -132,7 +132,7 @@ public class WardrobeViewModelTests
     [Test]
     public async Task BeginEdit_WhenViewModelReinitialises_EditDialogStaysOpen()
     {
-        // Regression test (US-004): the edit dialog's content component
+        // Regression test: the edit dialog's content component
         // (NewOrEditItemSection) shares this ViewModel, so opening the
         // dialog initialises it, which re-runs OnInitializedAsync, which
         // calls FetchItemAndUpdate. That used to reset the dialog states
@@ -225,7 +225,7 @@ public class WardrobeViewModelTests
 
     #endregion
 
-    #region BeginEdit / SubmitEditAsync / CancelEdit (US-004)
+    #region BeginEdit / SubmitEditAsync / CancelEdit
 
     private async Task SetupWardrobeWithOneItem()
     {
@@ -415,7 +415,7 @@ public class WardrobeViewModelTests
 
     #endregion
 
-    #region RetakeEditPhoto (US-039)
+    #region RetakeEditPhoto
 
     [Test]
     public async Task RetakeEditPhoto_WhenReplacementImageIsSet_ClearsItAndKeepsOtherDraftFields()

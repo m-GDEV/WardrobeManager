@@ -6,7 +6,7 @@ using WardrobeManager.Shared.Enums;
 namespace WardrobeManager.Shared.Tests.Models;
 
 /// <summary>
-/// Tests for EditedClothingItemDTO (US-004) and the Colour/Notes fields
+/// Tests for EditedClothingItemDTO and the Colour/Notes fields
 /// added to the clothing DTOs.
 /// </summary>
 public class EditedClothingItemDTOTests

@@ -170,7 +170,7 @@ public class AddClothingItemViewModelTests
 
     #endregion
 
-    #region RetakePhoto (US-039)
+    #region RetakePhoto
 
     [Test]
     public void RetakePhoto_WhenImageIsSet_ClearsImageAndKeepsOtherFields()
