@@ -143,5 +143,30 @@ public class AddClothingItemViewModelTests
         _viewModel.ClothingSizes.Should().NotBeNullOrEmpty();
     }
 
+    [Test]
+    public void ClothingColours_WhenInstantiated_IsPopulated()
+    {
+        _viewModel.ClothingColours.Should().NotBeNullOrEmpty();
+    }
+
+    [Test]
+    public async Task SubmitAsync_WhenItemHasColourAndNotes_PassesThemToApi()
+    {
+        // Arrange
+        _viewModel.NewClothingItem = new NewClothingItemDTO
+        {
+            Name = "My Jeans", Category = ClothingCategory.Jeans,
+            Colour = ClothingColour.Blue, Notes = "Bought on sale", Size = ClothingSize.Medium
+        };
+        _mockApiService.Setup(s => s.AddNewClothingItemAsync(It.IsAny<NewClothingItemDTO>())).Returns(Task.CompletedTask);
+
+        // Act
+        await _viewModel.SubmitAsync();
+
+        // Assert
+        _mockApiService.Verify(s => s.AddNewClothingItemAsync(It.Is<NewClothingItemDTO>(d =>
+            d.Colour == ClothingColour.Blue && d.Notes == "Bought on sale")), Times.Once);
+    }
+
     #endregion
 }

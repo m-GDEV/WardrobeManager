@@ -170,6 +170,164 @@ public class WardrobeViewModelTests
 
     #endregion
 
+    #region BeginEdit / SubmitEditAsync / CancelEdit (US-004)
+
+    private async Task SetupWardrobeWithOneItem()
+    {
+        var items = new List<ClothingItemDTO>
+        {
+            new ClothingItemDTO
+            {
+                Id = 1, Name = "T-Shirt", Category = ClothingCategory.TShirt,
+                Colour = ClothingColour.Red, Size = ClothingSize.Medium, Notes = "Original notes"
+            }
+        };
+        _mockApiService.Setup(s => s.GetAllClothingItemsAsync()).ReturnsAsync(items);
+        await _viewModel.FetchItemAndUpdate();
+    }
+
+    [Test]
+    public async Task BeginEdit_WhenCalled_CopiesItemValuesIntoDraftAndOpensDialog()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        var item = _viewModel.ClothingItems![0];
+
+        // Act
+        _viewModel.BeginEdit(item);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            _viewModel.EditedItem.Id.Should().Be(1);
+            _viewModel.EditedItem.Name.Should().Be("T-Shirt");
+            _viewModel.EditedItem.Category.Should().Be(ClothingCategory.TShirt);
+            _viewModel.EditedItem.Colour.Should().Be(ClothingColour.Red);
+            _viewModel.EditedItem.Size.Should().Be(ClothingSize.Medium);
+            _viewModel.EditedItem.Notes.Should().Be("Original notes");
+            _viewModel.EditedItem.ImageBase64.Should().BeNull();
+            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task SubmitEditAsync_WhenDraftIsValid_CallsApiNotifiesSuccessAndRefreshes()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        _viewModel.EditedItem.Name = "Edited T-Shirt";
+        _viewModel.EditedItem.Colour = ClothingColour.Blue;
+        _viewModel.EditedItem.Notes = "Edited notes";
+        _mockApiService.Setup(s => s.EditClothingItemAsync(It.IsAny<EditedClothingItemDTO>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        var result = await _viewModel.SubmitEditAsync();
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeTrue();
+            _mockApiService.Verify(s => s.EditClothingItemAsync(It.Is<EditedClothingItemDTO>(d =>
+                d.Id == 1 && d.Name == "Edited T-Shirt" && d.Colour == ClothingColour.Blue &&
+                d.Notes == "Edited notes")), Times.Once);
+            _mockNotificationService.Verify(
+                s => s.AddNotification(It.Is<string>(m => m.Contains("Edited T-Shirt")),
+                    WardrobeManager.Shared.Enums.NotificationType.Success),
+                Times.Once);
+            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeFalse();
+            _mockApiService.Verify(s => s.GetAllClothingItemsAsync(), Times.AtLeastOnce);
+        }
+    }
+
+    [Test]
+    public async Task SubmitEditAsync_WhenDraftNameIsEmpty_DoesNotCallApiAndKeepsDialogOpen()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        _viewModel.EditedItem.Name = "";
+
+        // Act
+        var result = await _viewModel.SubmitEditAsync();
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeFalse();
+            _mockApiService.Verify(s => s.EditClothingItemAsync(It.IsAny<EditedClothingItemDTO>()), Times.Never);
+            _mockNotificationService.Verify(
+                s => s.AddNotification(It.IsAny<string>(), WardrobeManager.Shared.Enums.NotificationType.Error),
+                Times.Once);
+            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task SubmitEditAsync_WhenDraftNotesTooLong_DoesNotCallApi()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        _viewModel.EditedItem.Notes = new string('a', 501);
+
+        // Act
+        var result = await _viewModel.SubmitEditAsync();
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeFalse();
+            _mockApiService.Verify(s => s.EditClothingItemAsync(It.IsAny<EditedClothingItemDTO>()), Times.Never);
+        }
+    }
+
+    [Test]
+    public async Task SubmitEditAsync_WhenApiThrows_NotifiesErrorAndKeepsDialogOpen()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        _mockApiService.Setup(s => s.EditClothingItemAsync(It.IsAny<EditedClothingItemDTO>()))
+            .ThrowsAsync(new HttpRequestException("Cannot reach backend"));
+
+        // Act
+        var result = await _viewModel.SubmitEditAsync();
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeFalse();
+            _mockNotificationService.Verify(
+                s => s.AddNotification(It.IsAny<string>(), WardrobeManager.Shared.Enums.NotificationType.Error),
+                Times.Once);
+            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task CancelEdit_WhenCalled_ClosesDialogWithoutCallingApiAndDiscardsDraft()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        _viewModel.EditedItem.Name = "Changed but not saved";
+
+        // Act
+        _viewModel.CancelEdit(1);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeFalse();
+            _viewModel.EditedItem.Name.Should().Be(string.Empty);
+            _mockApiService.Verify(s => s.EditClothingItemAsync(It.IsAny<EditedClothingItemDTO>()), Times.Never);
+        }
+    }
+
+    #endregion
+
     #region GetActionStateSafely
 
     [Test]
