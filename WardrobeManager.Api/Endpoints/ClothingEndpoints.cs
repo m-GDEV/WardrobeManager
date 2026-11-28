@@ -25,6 +25,10 @@ public static class ClothingEndpoints
         group.MapPost("/add", AddNewClothingItemAsync);
         group.MapPost("/edit", EditClothingItemAsync);
         group.MapPost("/delete", DeleteClothingItemAsync);
+        // TS-021: soft-deleted items — list, restore, permanently delete.
+        group.MapGet("/deleted", GetDeletedClothingAsync);
+        group.MapPost("/restore", RestoreClothingItemAsync);
+        group.MapPost("/purge", PurgeClothingItemAsync);
         // maybe should get a GET request, idc rn
     }
 
@@ -95,5 +99,62 @@ public static class ClothingEndpoints
         await clothingService.DeleteClothingItem(user.Id ,itemId);
 
         return Results.Ok();
+    }
+
+    // ---------------------
+    // Get soft-deleted clothing items (TS-021)
+    // ---------------------
+    public static async Task<IResult> GetDeletedClothingAsync(
+        HttpContext context, IClothingService clothingService
+    )
+    {
+        User? user = context.Items["user"] as User;
+        Debug.Assert(user != null, "Cannot get user");
+
+        var clothes = await clothingService.GetDeletedClothingAsync(user.Id);
+
+        return Results.Ok(clothes);
+    }
+
+    // ---------------------
+    // Restore a soft-deleted clothing item (TS-021).
+    // No-op (200) when the item does not exist or was never deleted.
+    // ---------------------
+    public static async Task<IResult> RestoreClothingItemAsync(
+        [FromBody] int itemId,
+        HttpContext context, IClothingService clothingService, IMapper mapper
+    )
+    {
+        User? user = context.Items["user"] as User;
+        Debug.Assert(user != null, "Cannot get user");
+
+        await clothingService.RestoreClothingItem(user.Id, itemId);
+
+        return Results.Ok();
+    }
+
+    // ---------------------
+    // Permanently delete a soft-deleted clothing item (TS-021).
+    // 404 when the item does not exist; 400 when it exists but was never
+    // soft-deleted (purging an active item is refused by design).
+    // ---------------------
+    public static async Task<IResult> PurgeClothingItemAsync(
+        [FromBody] int itemId,
+        HttpContext context, IClothingService clothingService, IMapper mapper
+    )
+    {
+        User? user = context.Items["user"] as User;
+        Debug.Assert(user != null, "Cannot get user");
+
+        var result = await clothingService.PurgeClothingItem(user.Id, itemId);
+
+        return result switch
+        {
+            PurgeResult.Purged => Results.Ok(),
+            PurgeResult.NotFound => Results.NotFound($"Clothing item {itemId} not found."),
+            PurgeResult.NotDeleted => Results.BadRequest(
+                $"Clothing item {itemId} is not deleted. Delete it before permanently removing it."),
+            _ => Results.BadRequest("Unknown purge result.")
+        };
     }
 }
