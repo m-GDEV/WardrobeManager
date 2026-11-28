@@ -228,7 +228,7 @@ public class ClothingEndpointsTests
 
     #endregion
 
-    #region GetDeletedClothing (TS-021)
+    #region GetDeletedClothing
 
     [Test]
     public async Task GetDeletedClothing_WhenCalled_ReturnsOkWithDeletedItems()
@@ -261,7 +261,7 @@ public class ClothingEndpointsTests
 
     #endregion
 
-    #region RestoreClothingItem (TS-021)
+    #region RestoreClothingItem
 
     [Test]
     public async Task RestoreClothingItem_WhenCalled_ReturnsOk()
@@ -287,7 +287,7 @@ public class ClothingEndpointsTests
 
     #endregion
 
-    #region PurgeClothingItem (TS-021)
+    #region PurgeClothingItem
 
     [Test]
     public async Task PurgeClothingItem_WhenPurged_ReturnsOk()

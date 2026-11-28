@@ -7,8 +7,8 @@ namespace WardrobeManager.Api.Repositories.Implementation;
 
 public class ClothingRepository(DatabaseContext context) : GenericRepository<ClothingItem>(context), IClothingRepository
 {
-    // TS-021: soft-deleted items (DeletedAt != null) are excluded from the
-    // normal reads. Only GetDeletedAsync / GetAsyncIncludingDeleted see them.
+    // Soft-deleted items (DeletedAt != null) are excluded from the normal
+    // reads. Only GetDeletedAsync / GetAsyncIncludingDeleted see them.
     public async Task<ClothingItem?> GetAsync(string userId, int itemId)
     {
         return await _dbSet.FirstOrDefaultAsync(item => item.Id == itemId && item.UserId == userId

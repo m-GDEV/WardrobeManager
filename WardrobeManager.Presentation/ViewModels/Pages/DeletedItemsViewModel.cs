@@ -7,7 +7,6 @@ using WardrobeManager.Shared.Enums;
 namespace WardrobeManager.Presentation.ViewModels.Pages;
 
 /// <summary>
-/// TS-021: items the user soft-deleted, with Restore and Delete forever
 /// actions. Only one purge confirmation is open at a time, tracked by
 /// item id — no per-item dialog-state dictionary to keep in sync.
 /// </summary>

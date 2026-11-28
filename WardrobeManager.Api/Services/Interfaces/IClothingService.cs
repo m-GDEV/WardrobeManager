@@ -31,19 +31,18 @@ public interface IClothingService
     Task AddNewClothingItem(string userId, NewClothingItemDTO newNewClothingItem);
     Task<bool> EditClothingItem(string userId, EditedClothingItemDTO editedClothingItem);
 
-    // TS-021: soft delete. Sets DeletedAt; the row and its image stay in
-    // place so the item can be restored. Deleting an already-deleted or
-    // nonexistent item is a no-op.
+    // Soft delete. Sets DeletedAt; the row and its image stay in place so
+    // the item can be restored. Deleting an already-deleted or nonexistent
+    // item is a no-op.
     Task DeleteClothingItem(string userId, int itemId);
 
-    // TS-021: soft-deleted items only, most recently deleted first.
     Task<List<ClothingItemDTO>?> GetDeletedClothingAsync(string userId);
 
-    // TS-021: clears DeletedAt. Restoring a non-deleted or nonexistent
-    // item is a no-op and returns false.
+    // Clears DeletedAt. Restoring a non-deleted or nonexistent item is a
+    // no-op and returns false.
     Task<bool> RestoreClothingItem(string userId, int itemId);
 
-    // TS-021: permanently removes an already soft-deleted item (row +
-    // image). Refuses active items — see PurgeResult.NotDeleted.
+    // Permanently removes an already soft-deleted item (row + image).
+    // Refuses active items — see PurgeResult.NotDeleted.
     Task<PurgeResult> PurgeClothingItem(string userId, int itemId);
 }

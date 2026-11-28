@@ -46,7 +46,6 @@ public class ApiService : IAsyncDisposable, IApiService
         response.EnsureSuccessStatusCode();
     }
 
-    // TS-021: soft-deleted items
     public async Task<List<ClothingItemDTO>> GetDeletedClothingItemsAsync()
     {
         return await _httpClient.GetFromJsonAsync<List<ClothingItemDTO>>("/clothing/deleted") ?? [];

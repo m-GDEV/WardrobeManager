@@ -25,7 +25,6 @@ public static class ClothingEndpoints
         group.MapPost("/add", AddNewClothingItemAsync);
         group.MapPost("/edit", EditClothingItemAsync);
         group.MapPost("/delete", DeleteClothingItemAsync);
-        // TS-021: soft-deleted items — list, restore, permanently delete.
         group.MapGet("/deleted", GetDeletedClothingAsync);
         group.MapPost("/restore", RestoreClothingItemAsync);
         group.MapPost("/purge", PurgeClothingItemAsync);
@@ -102,7 +101,6 @@ public static class ClothingEndpoints
     }
 
     // ---------------------
-    // Get soft-deleted clothing items (TS-021)
     // ---------------------
     public static async Task<IResult> GetDeletedClothingAsync(
         HttpContext context, IClothingService clothingService
@@ -117,7 +115,6 @@ public static class ClothingEndpoints
     }
 
     // ---------------------
-    // Restore a soft-deleted clothing item (TS-021).
     // No-op (200) when the item does not exist or was never deleted.
     // ---------------------
     public static async Task<IResult> RestoreClothingItemAsync(
@@ -134,7 +131,6 @@ public static class ClothingEndpoints
     }
 
     // ---------------------
-    // Permanently delete a soft-deleted clothing item (TS-021).
     // 404 when the item does not exist; 400 when it exists but was never
     // soft-deleted (purging an active item is refused by design).
     // ---------------------

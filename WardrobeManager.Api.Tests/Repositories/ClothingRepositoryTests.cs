@@ -167,7 +167,7 @@ public class ClothingRepositoryTests
 
     #endregion
 
-    #region GetDeletedAsync(userId) (TS-021)
+    #region GetDeletedAsync(userId)
 
     [Test]
     public async Task GetDeletedAsync_ByUserId_ReturnsOnlyDeletedItemsMostRecentFirst()
@@ -209,7 +209,7 @@ public class ClothingRepositoryTests
 
     #endregion
 
-    #region GetAsyncIncludingDeleted(userId, itemId) (TS-021)
+    #region GetAsyncIncludingDeleted(userId, itemId)
 
     [Test]
     public async Task GetAsyncIncludingDeleted_WhenItemIsDeleted_ReturnsIt()

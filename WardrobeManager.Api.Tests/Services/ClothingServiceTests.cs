@@ -423,7 +423,7 @@ public class ClothingServiceTests
 
     #endregion
 
-    #region RemoveClothingItem (TS-021: soft delete)
+    #region RemoveClothingItem
 
     [Test]
     public async Task RemoveClothingItem_ItemDoesNotExist_ErrorLogged()
@@ -498,7 +498,7 @@ public class ClothingServiceTests
 
     #endregion
 
-    #region GetDeletedClothingAsync (TS-021)
+    #region GetDeletedClothingAsync
 
     [Test]
     public async Task GetDeletedClothingAsync_DeletedItemsExist_ReturnsThem()
@@ -526,7 +526,7 @@ public class ClothingServiceTests
 
     #endregion
 
-    #region RestoreClothingItem (TS-021)
+    #region RestoreClothingItem
 
     [Test]
     public async Task RestoreClothingItem_DeletedItem_ClearsDeletedAt()
@@ -576,7 +576,7 @@ public class ClothingServiceTests
 
     #endregion
 
-    #region PurgeClothingItem (TS-021)
+    #region PurgeClothingItem
 
     [Test]
     public async Task PurgeClothingItem_DeletedItemWithImage_RemovesRowAndMovesImage()

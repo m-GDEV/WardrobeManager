@@ -16,7 +16,6 @@ public interface IApiService
     Task EditClothingItemAsync(EditedClothingItemDTO editedClothingItem);
     Task DeleteClothingItemAsync( int itemId);
 
-    // TS-021: soft-deleted items
     Task<List<ClothingItemDTO>> GetDeletedClothingItemsAsync();
     Task RestoreClothingItemAsync(int itemId);
     Task PurgeClothingItemAsync(int itemId);

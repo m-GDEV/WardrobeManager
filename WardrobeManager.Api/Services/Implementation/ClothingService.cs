@@ -97,8 +97,8 @@ public class ClothingService(
 
     public async Task DeleteClothingItem(string userId, int itemId)
     {
-        // TS-021: soft delete. The row and its image stay in place so the
-        // item can be restored; only an explicit purge removes them.
+        // Soft delete. The row and its image stay in place so the item can
+        // be restored; only an explicit purge removes them.
         var res = await clothingRepository.GetAsyncIncludingDeleted(userId, itemId);
         if (res == null)
         {
