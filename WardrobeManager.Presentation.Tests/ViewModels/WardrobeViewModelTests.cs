@@ -485,4 +485,105 @@ public class WardrobeViewModelTests
     }
 
     #endregion
+
+    #region Seasons
+
+    [Test]
+    public void ToggleSeason_WhenNotSelected_AddsSeasonToEditedItem()
+    {
+        // Act
+        _viewModel.ToggleSeason(Season.Spring);
+
+        // Assert
+        _viewModel.EditedItem.Seasons.Should().Equal(Season.Spring);
+    }
+
+    [Test]
+    public void ToggleSeason_WhenSelected_RemovesSeasonFromEditedItem()
+    {
+        // Arrange
+        _viewModel.EditedItem.Seasons = new List<Season> { Season.Spring, Season.Summer };
+
+        // Act
+        _viewModel.ToggleSeason(Season.Spring);
+
+        // Assert
+        _viewModel.EditedItem.Seasons.Should().Equal(Season.Summer);
+    }
+
+    [Test]
+    public void BeginEdit_CopiesSeasonsIntoDraftWithoutSharingTheList()
+    {
+        // Arrange
+        var item = new ClothingItemDTO
+        {
+            Id = 1,
+            Name = "Jacket",
+            Seasons = new List<Season> { Season.Fall, Season.Winter }
+        };
+
+        // Act
+        _viewModel.BeginEdit(item);
+        _viewModel.ToggleSeason(Season.Fall);
+
+        // Assert - the draft changed, the listed item did not
+        using (new AssertionScope())
+        {
+            _viewModel.EditedItem.Seasons.Should().Equal(Season.Winter);
+            item.Seasons.Should().Equal(Season.Fall, Season.Winter);
+        }
+    }
+
+    [Test]
+    public void FilteredClothingItems_WithSeasonFilter_ReturnsOnlyTaggedItems()
+    {
+        // Arrange
+        _viewModel.ClothingItems = new List<ClothingItemDTO>
+        {
+            new() { Id = 1, Name = "Jacket", Seasons = new List<Season> { Season.Fall, Season.Winter } },
+            new() { Id = 2, Name = "Tee", Seasons = new List<Season> { Season.Spring } },
+            new() { Id = 3, Name = "Scarf", Seasons = new List<Season>() },
+        };
+
+        // Act + Assert - a multi-tagged item shows up under each of its seasons
+        using (new AssertionScope())
+        {
+            _viewModel.SeasonFilter = Season.Winter;
+            _viewModel.FilteredClothingItems.Select(i => i.Id).Should().Equal(1);
+
+            _viewModel.SeasonFilter = Season.Fall;
+            _viewModel.FilteredClothingItems.Select(i => i.Id).Should().Equal(1);
+
+            _viewModel.SeasonFilter = Season.Spring;
+            _viewModel.FilteredClothingItems.Select(i => i.Id).Should().Equal(2);
+
+            _viewModel.SeasonFilter = Season.None;
+            _viewModel.FilteredClothingItems.Select(i => i.Id).Should().Equal(1, 2, 3);
+        }
+    }
+
+    [Test]
+    public void GetSeasonFilterDisplay_None_ReturnsAllSeasons()
+    {
+        _viewModel.GetSeasonFilterDisplay(Season.None).Should().Be("All seasons");
+    }
+
+    [Test]
+    public void SeasonFilterOptions_ListsAllSeasonsPlusNone()
+    {
+        _viewModel.SeasonFilterOptions.Should().Equal(
+            Season.None, Season.Fall, Season.Winter, Season.Spring, Season.Summer);
+    }
+
+    [Test]
+    public void GetSeasonFilterDisplay_Season_ReturnsNameWithEmoji()
+    {
+        // Arrange
+        _mockMiscMethods.Setup(m => m.GetNameWithSpacesFromEnum(Season.Fall)).Returns("🍂 Fall");
+
+        // Act + Assert
+        _viewModel.GetSeasonFilterDisplay(Season.Fall).Should().Be("🍂 Fall");
+    }
+
+    #endregion
 }

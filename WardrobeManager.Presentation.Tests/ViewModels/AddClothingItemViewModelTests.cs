@@ -243,4 +243,56 @@ public class AddClothingItemViewModelTests
     }
 
     #endregion
+
+    #region Seasons
+
+    [Test]
+    public void Seasons_OnlyListsBaseSeasons()
+    {
+        _viewModel.Seasons.Should().Equal(
+            Season.Fall, Season.Winter, Season.Spring, Season.Summer);
+    }
+
+    [Test]
+    public void ToggleSeason_WhenNotSelected_AddsSeason()
+    {
+        // Act
+        _viewModel.ToggleSeason(Season.Fall);
+
+        // Assert
+        _viewModel.NewClothingItem.Seasons.Should().Equal(Season.Fall);
+    }
+
+    [Test]
+    public void ToggleSeason_WhenSelected_RemovesSeason()
+    {
+        // Arrange
+        _viewModel.NewClothingItem.Seasons = new List<Season> { Season.Fall, Season.Winter };
+
+        // Act
+        _viewModel.ToggleSeason(Season.Fall);
+
+        // Assert
+        _viewModel.NewClothingItem.Seasons.Should().Equal(Season.Winter);
+    }
+
+    [Test]
+    public async Task SubmitAsync_WithSeasons_SendsSeasonsToApi()
+    {
+        // Arrange
+        _viewModel.NewClothingItem.Name = "My Jeans";
+        _viewModel.ToggleSeason(Season.Fall);
+        _viewModel.ToggleSeason(Season.Winter);
+        _mockApiService.Setup(s => s.AddNewClothingItemAsync(It.IsAny<NewClothingItemDTO>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await _viewModel.SubmitAsync();
+
+        // Assert
+        _mockApiService.Verify(s => s.AddNewClothingItemAsync(It.Is<NewClothingItemDTO>(d =>
+            d.Seasons.SequenceEqual(new[] { Season.Fall, Season.Winter }))), Times.Once);
+    }
+
+    #endregion
 }

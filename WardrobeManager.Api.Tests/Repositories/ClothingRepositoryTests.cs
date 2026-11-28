@@ -296,6 +296,20 @@ public class ClothingRepositoryTests
         (await _context.ClothingItems.ToListAsync()).Should().BeEmpty();
     }
 
+    [Test]
+    public void ItemSeason_Constructor_SetsItemAndSeason()
+    {
+        // Arrange + Act
+        var row = new ItemSeason(7, Season.Winter);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            row.ClothingItemId.Should().Be(7);
+            row.Season.Should().Be(Season.Winter);
+        }
+    }
+
     private async Task<ClothingItem> AddSampleItemWithSeasonsAsync(params Season[] seasons)
     {
         var item = await AddSampleItemAsync();
