@@ -247,4 +247,62 @@ public class ClothingRepositoryTests
     }
 
     #endregion
+
+    #region Seasons
+
+    [Test]
+    public async Task GetAllAsync_ReturnsSeasonsWithItems()
+    {
+        // Arrange
+        await AddSampleItemWithSeasonsAsync(Season.Fall, Season.Winter);
+
+        // Act
+        var result = await _repo.GetAllAsync(DefaultUserId);
+
+        // Assert
+        result.Should().ContainSingle();
+        result[0].ItemSeasons.Select(s => s.Season)
+            .Should().BeEquivalentTo(new[] { Season.Fall, Season.Winter });
+    }
+
+    [Test]
+    public async Task GetAsync_ReturnsSeasonsWithItem()
+    {
+        // Arrange
+        var item = await AddSampleItemWithSeasonsAsync(Season.Spring, Season.Summer);
+
+        // Act
+        var result = await _repo.GetAsync(DefaultUserId, item.Id);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.ItemSeasons.Select(s => s.Season)
+            .Should().BeEquivalentTo(new[] { Season.Spring, Season.Summer });
+    }
+
+    [Test]
+    public async Task Remove_ItemWithSeasons_DeletesSeasonRows()
+    {
+        // Arrange
+        var item = await AddSampleItemWithSeasonsAsync(Season.Fall, Season.Winter);
+        var tracked = await _repo.GetAsync(DefaultUserId, item.Id);
+
+        // Act
+        _repo.Remove(tracked!);
+        await _repo.SaveAsync();
+
+        // Assert
+        (await _context.ItemSeasons.ToListAsync()).Should().BeEmpty();
+        (await _context.ClothingItems.ToListAsync()).Should().BeEmpty();
+    }
+
+    private async Task<ClothingItem> AddSampleItemWithSeasonsAsync(params Season[] seasons)
+    {
+        var item = await AddSampleItemAsync();
+        item.ItemSeasons = seasons.Select(s => new ItemSeason { Season = s }).ToList();
+        await _context.SaveChangesAsync();
+        return item;
+    }
+
+    #endregion
 }
