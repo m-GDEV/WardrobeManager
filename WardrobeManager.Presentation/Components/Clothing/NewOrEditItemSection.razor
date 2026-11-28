@@ -52,6 +52,7 @@
             <Button Type="ButtonType.Secondary" Width="100%">
                 <InputFile accept="image/*" capture OnChange="@ViewModel.UploadEditImage" class=""/>
             </Button>
+            <p class="muted">Your phone will ask for camera permission the first time you take a photo. You can also pick a photo from your gallery instead.</p>
         </div>
 
         @if (!string.IsNullOrEmpty(ViewModel.EditedItem.ImageBase64))
@@ -62,6 +63,8 @@
                     string src = $"data:image/png;base64, {ViewModel.EditedItem.ImageBase64}";
                     <img src="@src" class="w-5/6 object-contain rounded-xl"/>
                 }
+                <Button Type="ButtonType.Secondary" Text="Retake photo" OnClick="@ViewModel.RetakeEditPhoto"
+                        Class="mt-4"/>
             </div>
         }
         else if (!string.IsNullOrEmpty(CurrentImageGuid))

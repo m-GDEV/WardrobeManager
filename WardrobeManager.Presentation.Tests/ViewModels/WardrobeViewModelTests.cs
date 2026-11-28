@@ -414,4 +414,75 @@ public class WardrobeViewModelTests
     }
 
     #endregion
+
+    #region RetakeEditPhoto (US-039)
+
+    [Test]
+    public async Task RetakeEditPhoto_WhenReplacementImageIsSet_ClearsItAndKeepsOtherDraftFields()
+    {
+        // Arrange - editing with a newly captured replacement photo
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        _viewModel.EditedItem.ImageBase64 = "iVBORw0KGgoAAAANSUhEUg==";
+
+        // Act
+        _viewModel.RetakeEditPhoto();
+
+        // Assert - only the replacement image is cleared (null = keep current image)
+        using (new AssertionScope())
+        {
+            _viewModel.EditedItem.ImageBase64.Should().BeNull();
+            _viewModel.EditedItem.Id.Should().Be(1);
+            _viewModel.EditedItem.Name.Should().Be("T-Shirt");
+            _viewModel.EditedItem.Category.Should().Be(ClothingCategory.TShirt);
+            _viewModel.EditedItem.Colour.Should().Be(ClothingColour.Red);
+            _viewModel.EditedItem.Notes.Should().Be("Original notes");
+            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task RetakeEditPhoto_WhenNoReplacementImage_ImageStaysNullAndOtherFieldsUntouched()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+
+        // Act
+        _viewModel.RetakeEditPhoto();
+
+        // Assert - no-op
+        using (new AssertionScope())
+        {
+            _viewModel.EditedItem.ImageBase64.Should().BeNull();
+            _viewModel.EditedItem.Name.Should().Be("T-Shirt");
+            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task SubmitEditAsync_AfterRetake_KeepsCurrentImage()
+    {
+        // Arrange - capture a replacement, retake it, then save: the saved
+        // edit must carry no image so the server keeps the current one
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        _viewModel.EditedItem.ImageBase64 = "iVBORw0KGgoAAAANSUhEUg==";
+        _viewModel.RetakeEditPhoto();
+        _mockApiService.Setup(s => s.EditClothingItemAsync(It.IsAny<EditedClothingItemDTO>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        var result = await _viewModel.SubmitEditAsync();
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeTrue();
+            _mockApiService.Verify(s => s.EditClothingItemAsync(It.Is<EditedClothingItemDTO>(d =>
+                d.Id == 1 && d.Name == "T-Shirt" && d.ImageBase64 == null)), Times.Once);
+        }
+    }
+
+    #endregion
 }

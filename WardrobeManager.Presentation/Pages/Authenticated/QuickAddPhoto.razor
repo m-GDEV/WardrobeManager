@@ -1,0 +1,12 @@
+﻿@page "/photo"
+@using WardrobeManager.Presentation.Components.Clothing
+@namespace WardrobeManager.Presentation.Pages.Authenticated
+@attribute [Authorize]
+@inherits MvvmComponentBase<WardrobeManager.Presentation.ViewModels.Pages.AddClothingItemViewModel>
+
+@* Quick add from camera (US-039): the nav Photo button lands here.
+   Camera-first layout — the photo upload is the first, prominent control.
+   The native picker opens on tap; the camera is not auto-opened on load
+   because browsers ignore file-picker opens without a user gesture. *@
+
+<NewItemSection CameraFirst="true" />

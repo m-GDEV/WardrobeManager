@@ -169,4 +169,78 @@ public class AddClothingItemViewModelTests
     }
 
     #endregion
+
+    #region RetakePhoto (US-039)
+
+    [Test]
+    public void RetakePhoto_WhenImageIsSet_ClearsImageAndKeepsOtherFields()
+    {
+        // Arrange
+        _viewModel.NewClothingItem = new NewClothingItemDTO
+        {
+            Name = "My Jeans", Category = ClothingCategory.Jeans,
+            Colour = ClothingColour.Blue, Notes = "Bought on sale",
+            Size = ClothingSize.Medium, ImageBase64 = "iVBORw0KGgoAAAANSUhEUg=="
+        };
+
+        // Act
+        _viewModel.RetakePhoto();
+
+        // Assert - only the image is cleared
+        using (new AssertionScope())
+        {
+            _viewModel.NewClothingItem.ImageBase64.Should().BeNull();
+            _viewModel.NewClothingItem.Name.Should().Be("My Jeans");
+            _viewModel.NewClothingItem.Category.Should().Be(ClothingCategory.Jeans);
+            _viewModel.NewClothingItem.Colour.Should().Be(ClothingColour.Blue);
+            _viewModel.NewClothingItem.Notes.Should().Be("Bought on sale");
+            _viewModel.NewClothingItem.Size.Should().Be(ClothingSize.Medium);
+        }
+    }
+
+    [Test]
+    public void RetakePhoto_WhenNoImageSet_LeavesOtherFieldsUnchanged()
+    {
+        // Arrange
+        _viewModel.NewClothingItem = new NewClothingItemDTO
+        {
+            Name = "My Jeans", Category = ClothingCategory.Jeans, ImageBase64 = null
+        };
+
+        // Act
+        _viewModel.RetakePhoto();
+
+        // Assert - no-op, nothing else touched
+        using (new AssertionScope())
+        {
+            _viewModel.NewClothingItem.ImageBase64.Should().BeNull();
+            _viewModel.NewClothingItem.Name.Should().Be("My Jeans");
+            _viewModel.NewClothingItem.Category.Should().Be(ClothingCategory.Jeans);
+        }
+    }
+
+    [Test]
+    public async Task SubmitAsync_AfterRetake_PostsItemWithoutImage()
+    {
+        // Arrange - capture a photo, retake it, then save: the saved item
+        // must carry no image, and the other fields must survive the retake
+        _viewModel.NewClothingItem = new NewClothingItemDTO
+        {
+            Name = "My Jeans", Category = ClothingCategory.Jeans,
+            Colour = ClothingColour.Blue, ImageBase64 = "iVBORw0KGgoAAAANSUhEUg=="
+        };
+        _mockApiService.Setup(s => s.AddNewClothingItemAsync(It.IsAny<NewClothingItemDTO>()))
+            .Returns(Task.CompletedTask);
+        _viewModel.RetakePhoto();
+
+        // Act
+        await _viewModel.SubmitAsync();
+
+        // Assert
+        _mockApiService.Verify(s => s.AddNewClothingItemAsync(It.Is<NewClothingItemDTO>(d =>
+            d.Name == "My Jeans" && d.Colour == ClothingColour.Blue &&
+            d.ImageBase64 == null)), Times.Once);
+    }
+
+    #endregion
 }
