@@ -46,14 +46,9 @@ public class ClothingService(
         var res = mapper.Map<ClothingItem>(newClothingItem);
         res.ItemSeasons = BuildItemSeasons(newClothingItem.Seasons);
 
-        // The add form sends the image list; a lone single image is still
-        // honoured so older clients keep working. First stored image is
-        // the primary.
-        var base64s = newClothingItem.ImageBase64s.Count > 0
-            ? newClothingItem.ImageBase64s.Where(b => miscMethods.IsValidBase64(b)).ToList()
-            : (miscMethods.IsValidBase64(newClothingItem.ImageBase64)
-                ? new List<string> { newClothingItem.ImageBase64! }
-                : new List<string>());
+        // The add form sends the image list; the first stored image
+        // becomes the primary.
+        var base64s = newClothingItem.ImageBase64s.Where(b => miscMethods.IsValidBase64(b)).ToList();
         await StoreImages(res, base64s);
 
         res.UserId = userId;

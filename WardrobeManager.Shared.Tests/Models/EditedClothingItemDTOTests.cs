@@ -27,7 +27,7 @@ public class EditedClothingItemDTOTests
             dto.Colour.Should().Be(ClothingColour.None);
             dto.Size.Should().Be(ClothingSize.NotSpecified);
             dto.Notes.Should().BeNull();
-            dto.ImageBase64.Should().BeNull();
+            dto.Seasons.Should().BeEmpty();
         }
     }
 
@@ -43,7 +43,6 @@ public class EditedClothingItemDTOTests
             Colour = ClothingColour.Red,
             Size = ClothingSize.Medium,
             Notes = "Favourite shirt",
-            ImageBase64 = "base64data"
         };
 
         // Assert
@@ -55,7 +54,6 @@ public class EditedClothingItemDTOTests
             dto.Colour.Should().Be(ClothingColour.Red);
             dto.Size.Should().Be(ClothingSize.Medium);
             dto.Notes.Should().Be("Favourite shirt");
-            dto.ImageBase64.Should().Be("base64data");
         }
     }
 

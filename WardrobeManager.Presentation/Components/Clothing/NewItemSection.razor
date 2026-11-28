@@ -24,11 +24,11 @@
             @if (CameraFirst)
             {
                 <div class="flex flex-col gap-2 w-full">
-                    <Label Text="Take a photo" Info="Choose an image you think best represents this item"/>
+                    <Label Text="Take photos" Info="Choose images you think best represent this item — up to 5; the first is the primary shown in list views"/>
                     <Button Type="ButtonType.Secondary" Width="100%">
-                        <InputFile accept="image/*" capture OnChange="@ViewModel.UploadImage" class=""/>
+                        <InputFile accept="image/*" capture multiple OnChange="@ViewModel.UploadImage" class=""/>
                     </Button>
-                    <p class="muted">Your phone will ask for camera permission the first time you take a photo. You can also pick a photo from your gallery instead.</p>
+                    <p class="muted">Your phone will ask for camera permission the first time you take a photo. You can also pick photos from your gallery instead.</p>
                 </div>
             }
 
@@ -82,11 +82,11 @@
             @if (!CameraFirst)
             {
                 <div class="flex flex-col gap-2 w-full">
-                    <Label Text="Upload image" Info="Choose an image you think best represents this item"/>
+                    <Label Text="Upload images" Info="Choose images you think best represent this item — up to 5; the first is the primary shown in list views"/>
                     <Button Type="ButtonType.Secondary" Width="100%">
-                        <InputFile accept="image/*" capture OnChange="@ViewModel.UploadImage" class=""/>
+                        <InputFile accept="image/*" capture multiple OnChange="@ViewModel.UploadImage" class=""/>
                     </Button>
-                    <p class="muted">Your phone will ask for camera permission the first time you take a photo. You can also pick a photo from your gallery instead.</p>
+                    <p class="muted">Your phone will ask for camera permission the first time you take a photo. You can also pick photos from your gallery instead.</p>
                 </div>
             }
 
@@ -94,15 +94,33 @@
                     Class="self-center mt-6"/>
         </EditForm>
 
-        @if (!string.IsNullOrEmpty(ViewModel.NewClothingItem.ImageBase64))
+        @if (ViewModel.NewClothingItem.ImageBase64s.Count > 0)
         {
             <div class="flex flex-col items-center h-full justify-around">
-                <h3 class="subheading-text">Uploaded Image</h3>
-                @{
-                    string src = $"data:image/png;base64, {ViewModel.NewClothingItem.ImageBase64}";
-                    <img src="@src" class="w-5/6 object-contain rounded-xl"/>
-                }
-                <Button Type="ButtonType.Secondary" Text="Retake photo" OnClick="@ViewModel.RetakePhoto"
+                <h3 class="subheading-text">Uploaded Images</h3>
+                <div class="flex flex-wrap gap-2 justify-center">
+                    @for (var i = 0; i < ViewModel.NewClothingItem.ImageBase64s.Count; i++)
+                    {
+                        var imageBase64 = ViewModel.NewClothingItem.ImageBase64s[i];
+                        var isPrimary = i == 0;
+                        <div class="flex flex-col items-center gap-1">
+                            @{
+                                string src = $"data:image/png;base64, {imageBase64}";
+                                <img src="@src" class="w-24 h-24 object-cover rounded-xl"/>
+                            }
+                            @if (isPrimary)
+                            {
+                                <span class="muted">Primary</span>
+                            }
+                            else
+                            {
+                                <Button Type="ButtonType.Secondary" Text="Make primary" OnClick="() => ViewModel.MakePrimaryImage(imageBase64)"/>
+                            }
+                            <Button Type="ButtonType.Secondary" Text="Remove" OnClick="() => ViewModel.RemoveImage(imageBase64)"/>
+                        </div>
+                    }
+                </div>
+                <Button Type="ButtonType.Secondary" Text="Retake photos" OnClick="@ViewModel.RetakePhoto"
                         Class="mt-4"/>
             </div>
         }

@@ -59,32 +59,45 @@
                Placeholder="e.g. bought on sale, goes well with the blue jeans"/>
 
         <div class="flex flex-col gap-2 w-full">
-            <Label Text="Replace image" Info="Leave empty to keep the current image"/>
-            <Button Type="ButtonType.Secondary" Width="100%">
-                <InputFile accept="image/*" capture OnChange="@ViewModel.UploadEditImage" class=""/>
-            </Button>
-            <p class="muted">Your phone will ask for camera permission the first time you take a photo. You can also pick a photo from your gallery instead.</p>
+            <Label Text="Images" Info="Up to 5 images; the first is the primary shown in list views. Changes to images apply immediately — they are not part of the edit draft, so cancelling the edit does not undo them"/>
+            <div class="flex flex-wrap gap-2">
+                @foreach (var image in ViewModel.EditingImages)
+                {
+                    <div class="flex flex-col items-center gap-1">
+                        <Image ImageGuid="@image.ImageGuid.ToString()" Css="w-24 h-24 object-cover rounded-xl"/>
+                        @if (image.IsPrimary)
+                        {
+                            <span class="muted">Primary</span>
+                        }
+                        else
+                        {
+                            <Button Type="ButtonType.Secondary" Text="Make primary" OnClick="() => ViewModel.SetPrimaryImageAsync(image.ImageGuid)"/>
+                        }
+                        <Button Type="ButtonType.Destructive" Text="Delete" OnClick="() => ViewModel.RequestDeleteImage(image.ImageGuid)"/>
+                    </div>
+                }
+            </div>
+            @if (ViewModel.EditingImages.Count < 5)
+            {
+                <Button Type="ButtonType.Secondary" Width="100%">
+                    <InputFile accept="image/*" capture multiple OnChange="@ViewModel.UploadAdditionalImages" class=""/>
+                </Button>
+                <p class="muted">Your phone will ask for camera permission the first time you take a photo. You can also pick photos from your gallery instead.</p>
+            }
         </div>
 
-        @if (!string.IsNullOrEmpty(ViewModel.EditedItem.ImageBase64))
-        {
-            <div class="flex flex-col items-center">
-                <h3 class="subheading-text">New Image</h3>
-                @{
-                    string src = $"data:image/png;base64, {ViewModel.EditedItem.ImageBase64}";
-                    <img src="@src" class="w-5/6 object-contain rounded-xl"/>
-                }
-                <Button Type="ButtonType.Secondary" Text="Retake photo" OnClick="@ViewModel.RetakeEditPhoto"
-                        Class="mt-4"/>
-            </div>
-        }
-        else if (!string.IsNullOrEmpty(CurrentImageGuid))
-        {
-            <div class="flex flex-col items-center">
-                <h3 class="subheading-text">Current Image</h3>
-                <Image ImageGuid="@CurrentImageGuid" Css="w-5/6 object-contain rounded-xl"/>
-            </div>
-        }
+        <Dialog Show="ViewModel.ShowDeleteImageDialog" OnClose="() => ViewModel.CancelDeleteImage()">
+            <Header>
+                <h2 class="subheading-text">Delete this image?</h2>
+            </Header>
+            <Content>
+                <p>This image will be removed from the item. The item itself and its other images stay.</p>
+            </Content>
+            <Footer>
+                <Button Type="ButtonType.Destructive" Text="Delete image" OnClick="@ViewModel.ConfirmDeleteImageAsync"/>
+                <Button Type="ButtonType.Secondary" Text="Cancel" OnClick="() => ViewModel.CancelDeleteImage()"/>
+            </Footer>
+        </Dialog>
     </EditForm>
 
     <div class="flex gap-4 justify-center mt-2">
@@ -92,8 +105,3 @@
         <Button Type="ButtonType.Secondary" Text="Cancel" OnClick="@(() => ViewModel.CancelEdit(ViewModel.EditedItem.Id))"/>
     </div>
 </div>
-
-@code {
-    /// <summary>Guid of the item's current image, shown until a replacement is uploaded.</summary>
-    [Parameter] public string? CurrentImageGuid { get; set; }
-}

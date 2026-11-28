@@ -37,7 +37,7 @@
                                 <p class="large">Edit clothing item</p>
                             </Header>
                             <Content>
-                                <NewOrEditItemSection CurrentImageGuid="@context.ImageGuid.ToString()"/>
+                                <NewOrEditItemSection/>
                             </Content>
                         </Dialog>
                         <Button Type="ButtonType.Destructive" Text="Delete" OnClick="() => ViewModel.UpdateActionDialogState(context.Id, ActionType.Delete, true)"/>
