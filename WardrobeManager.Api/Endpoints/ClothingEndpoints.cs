@@ -9,6 +9,7 @@ using WardrobeManager.Api.Services.Interfaces;
 using WardrobeManager.Shared.Models;
 using AutoMapper;
 using WardrobeManager.Shared.DTOs;
+using WardrobeManager.Shared.Enums;
 using WardrobeManager.Shared.StaticResources;
 
 #endregion
@@ -31,6 +32,7 @@ public static class ClothingEndpoints
         group.MapPost("/add-images", AddImagesToItemAsync);
         group.MapPost("/set-primary-image", SetPrimaryImageAsync);
         group.MapPost("/delete-image", DeleteImageAsync);
+        group.MapGet("/export", ExportClothingAsync);
         // maybe should get a GET request, idc rn
     }
 
@@ -222,5 +224,41 @@ public static class ClothingEndpoints
         }
 
         return Results.Ok();
+    }
+
+    // ---------------------
+    // Downloads the user's wardrobe as a file. format=json is a ZIP
+    // with a wardrobe.json manifest plus the image files; format=csv
+    // is a single flattened file. season limits the export to items
+    // tagged with that season — the same filter the wardrobe page
+    // applies. Only active items are exported, and only the caller's.
+    // ---------------------
+    public static async Task<IResult> ExportClothingAsync(
+        string? format, string? season,
+        HttpContext context, IWardrobeExportService exportService
+    )
+    {
+        User? user = context.Items["user"] as User;
+        Debug.Assert(user != null, "Cannot get user");
+
+        var exportFormat = ExportFormat.Json;
+        if (format != null && !Enum.TryParse(format, ignoreCase: true, out exportFormat))
+        {
+            return Results.BadRequest($"Unknown export format '{format}'. Use 'json' or 'csv'.");
+        }
+
+        Season? seasonFilter = null;
+        if (season != null)
+        {
+            if (!Enum.TryParse<Season>(season, ignoreCase: true, out var parsed)
+                || !SeasonValues.BaseSeasons.Contains(parsed))
+            {
+                return Results.BadRequest($"Unknown season '{season}'. Use Fall, Winter, Spring or Summer.");
+            }
+            seasonFilter = parsed;
+        }
+
+        var file = await exportService.BuildExportAsync(user.Id, exportFormat, seasonFilter);
+        return Results.File(file.Content, file.ContentType, file.FileName);
     }
 }

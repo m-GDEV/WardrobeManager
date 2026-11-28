@@ -66,6 +66,12 @@ public class FileService(
         }
     }
 
+    public Task<bool> ImageExists(Guid guid)
+    {
+        string path = Path.Combine(dataDirectoryService.GetUploadsDirectory(), ParseGuid(guid));
+        return Task.FromResult(File.Exists(path));
+    }
+
     public async Task DeleteImage(Guid givenGuid)
     {
         var guid = ParseGuid(givenGuid);
