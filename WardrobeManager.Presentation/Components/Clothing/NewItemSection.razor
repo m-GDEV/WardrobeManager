@@ -62,6 +62,17 @@
                     OnItemSelect="@((val) => ViewModel.NewClothingItem.Size = val)"
                     Width="100%"/>
 
+            <Label Text="Seasons" Info="Which seasons is this item for? Pick as many as apply, or none"/>
+            <div class="flex flex-wrap gap-4">
+                @foreach (var season in ViewModel.Seasons)
+                {
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <InputCheckbox Value="@ViewModel.NewClothingItem.Seasons.Contains(season)" ValueChanged="@(() => ViewModel.ToggleSeason(season))"/>
+                        <span>@ViewModel.GetNameWithSpacesAndEmoji(season)</span>
+                    </label>
+                }
+            </div>
+
             <Label Text="Notes" Info="Anything else about this item (optional, max 500 characters)"/>
             <Input TItem="string"
                    Value="@(ViewModel.NewClothingItem.Notes ?? "")"

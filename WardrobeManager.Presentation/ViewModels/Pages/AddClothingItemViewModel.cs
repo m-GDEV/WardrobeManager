@@ -32,6 +32,23 @@ public partial class AddClothingItemViewModel(
 
     public ICollection<ClothingSize> ClothingSizes { get; set; } = miscMethods.ConvertEnumToCollection<ClothingSize>();
 
+    public ICollection<Season> Seasons { get; set; } = SeasonValues.BaseSeasons;
+
+    /// <summary>
+    /// Toggles a season on the new item: checking adds it, unchecking removes it.
+    /// </summary>
+    public void ToggleSeason(Season season)
+    {
+        if (NewClothingItem.Seasons.Contains(season))
+        {
+            NewClothingItem.Seasons.Remove(season);
+        }
+        else
+        {
+            NewClothingItem.Seasons.Add(season);
+        }
+    }
+
     public async Task SubmitAsync()
     {
         // Crude error checking, in the future i'd prefer to use a form with error validation
