@@ -55,9 +55,17 @@ public class UserService : IUserService
                 // New GUID are provided. They do not have a matching image as other guids would. The aim is to make our ImageEndpoint return a 'missing photo' image 
                 new ClothingItem("Example T-Shirt", ClothingCategory.TShirt, Season.Fall,
                     WearLocation.HomeAndOutside,
-                    false, 5, null),
+                    false, 5, null)
+                {
+                    ItemSeasons = SeasonValues.Expand(Season.Fall)
+                        .Select(s => new ItemSeason { Season = s }).ToList()
+                },
                 new ClothingItem("Example Pants", ClothingCategory.Jeans, Season.SummerAndFall,
-                    WearLocation.HomeAndOutside, false, 20, null),
+                    WearLocation.HomeAndOutside, false, 20, null)
+                {
+                    ItemSeasons = SeasonValues.Expand(Season.SummerAndFall)
+                        .Select(s => new ItemSeason { Season = s }).ToList()
+                },
             }
         };
         

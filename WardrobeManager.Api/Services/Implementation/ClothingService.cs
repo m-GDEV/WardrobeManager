@@ -44,6 +44,7 @@ public class ClothingService(
     public async Task AddNewClothingItem(string userId, NewClothingItemDTO newClothingItem)
     {
         var res = mapper.Map<ClothingItem>(newClothingItem);
+        res.ItemSeasons = BuildItemSeasons(newClothingItem.Seasons);
         Guid? newItemGuid = null;
         if (miscMethods.IsValidBase64(newClothingItem.ImageBase64))
         {
@@ -71,6 +72,11 @@ public class ClothingService(
         // ImageGuid are ignored by the mapping — the image is handled below)
         mapper.Map(editedClothingItem, existingItem);
         existingItem.DateUpdated = DateTime.UtcNow;
+
+        // The season set is replaced wholesale: rows for seasons that were
+        // dropped are deleted, new ones are added.
+        existingItem.ItemSeasons.Clear();
+        existingItem.ItemSeasons.AddRange(BuildItemSeasons(editedClothingItem.Seasons));
 
         if (miscMethods.IsValidBase64(editedClothingItem.ImageBase64))
         {
@@ -164,4 +170,15 @@ public class ClothingService(
 
         return PurgeResult.Purged;
     }
+
+    // Normalizes a requested season list into the rows to store: combined
+    // values expand to their base seasons, duplicates collapse, and the
+    // result is ordered Fall, Winter, Spring, Summer.
+    private static List<ItemSeason> BuildItemSeasons(IEnumerable<Season> seasons) =>
+        seasons
+            .SelectMany(SeasonValues.Expand)
+            .Distinct()
+            .OrderBy(s => Array.IndexOf(SeasonValues.BaseSeasons, s))
+            .Select(s => new ItemSeason { Season = s })
+            .ToList();
 }

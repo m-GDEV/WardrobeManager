@@ -20,4 +20,5 @@ public class EditedClothingItemDTO
     public ClothingSize Size { get; set; } = ClothingSize.NotSpecified;
     public string? Notes { get; set; } = null;
     public string? ImageBase64 { get; set; } = null;
+    public List<Season> Seasons { get; set; } = new();
 }

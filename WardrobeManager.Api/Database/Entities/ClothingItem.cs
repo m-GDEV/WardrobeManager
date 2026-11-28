@@ -49,7 +49,11 @@ public class ClothingItem : IDatabaseEntity
     public ClothingCategory Category { get; set; } = ClothingCategory.None;
     public ClothingColour Colour { get; set; } = ClothingColour.None;
     public string? Notes { get; set; } = null;
+    // Legacy single-season value. The ItemSeasons table is the source of
+    // truth now; this column is kept only so existing rows can be copied
+    // from it, and the app no longer reads or writes it.
     public Season Season { get; set; } = Season.None;
+    public List<ItemSeason> ItemSeasons { get; set; } = new();
     public ClothingSize Size { get; set; } = ClothingSize.NotSpecified;
 
     public WearLocation WearLocation { get; set; } = WearLocation.None;
