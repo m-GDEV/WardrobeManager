@@ -202,6 +202,37 @@ public class ClothingServiceTests
         _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
     }
 
+    [Test]
+    public async Task AddNewClothingItem_WithThreeImages_StoresThreeRowsFirstIsPrimary()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem();
+        var newClothingItem = CreateSampleNewClothingItem();
+        newClothingItem.ImageBase64s = new List<string> { "YQ==", "Yg==", "Yw==" };
+        _mockMapper.Setup(m => m.Map<ClothingItem>(newClothingItem)).Returns(clothingItem);
+        _mockMiscMethods.Setup(x => x.IsValidBase64(It.IsAny<string>())).Returns(true);
+
+        // Act
+        await _serviceToTest.AddNewClothingItem(clothingItem.UserId, newClothingItem);
+
+        // Assert
+        _mockFileService.Verify(
+            x => x.SaveImage(It.Is<Guid>(g => g != Guid.Empty), It.IsAny<string>()),
+            Times.Exactly(3));
+        clothingItem.Images.Should().HaveCount(3);
+        using (new AssertionScope())
+        {
+            clothingItem.Images[0].IsPrimary.Should().BeTrue();
+            clothingItem.Images[0].SortOrder.Should().Be(0);
+            clothingItem.Images[1].IsPrimary.Should().BeFalse();
+            clothingItem.Images[1].SortOrder.Should().Be(1);
+            clothingItem.Images[2].SortOrder.Should().Be(2);
+            clothingItem.ImageGuid.Should().Be(clothingItem.Images[0].ImageGuid);
+        }
+        _mockRepo.Verify(x => x.CreateAsync(clothingItem), Times.Once);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
+    }
+
     #endregion
 
     #region EditClothingItem
@@ -264,20 +295,25 @@ public class ClothingServiceTests
     }
 
     [Test]
-    public async Task EditClothingItem_ValidNewImage_ReplacesImageAndDeletesOldImage()
+    public async Task EditClothingItem_ValidNewImage_LeavesImagesAlone()
     {
-        // Arrange
+        // Arrange: editing never touches images now; they are managed
+        // through the add/set-primary/delete-image endpoints instead.
         var oldImageGuid = Guid.NewGuid();
         var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
         clothingItem.ImageGuid = oldImageGuid;
+        clothingItem.Images.Add(new ClothingItemImage
+        {
+            ClothingItemId = DefaultItemId,
+            ImageGuid = oldImageGuid,
+            IsPrimary = true,
+            SortOrder = 0,
+        });
         var editedItem = CreateSampleEditedClothingItem(ValidBase64);
         _mockRepo
             .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
         SetupEditMapping();
-        _mockMiscMethods
-            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
-            .Returns(true);
 
         // Act
         var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
@@ -286,13 +322,12 @@ public class ClothingServiceTests
         using (new AssertionScope())
         {
             result.Should().BeTrue();
-            clothingItem.ImageGuid.Should().NotBeNull();
-            clothingItem.ImageGuid.Should().NotBe(oldImageGuid);
+            clothingItem.ImageGuid.Should().Be(oldImageGuid);
+            clothingItem.Images.Should().HaveCount(1);
+            clothingItem.Images[0].ImageGuid.Should().Be(oldImageGuid);
         }
-        _mockFileService.Verify(
-            x => x.SaveImage(It.Is<Guid>(g => g == clothingItem.ImageGuid), ValidBase64),
-            Times.Once);
-        _mockFileService.Verify(x => x.DeleteImage(oldImageGuid), Times.Once);
+        _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        _mockFileService.Verify(x => x.DeleteImage(It.IsAny<Guid>()), Times.Never);
         _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
     }
 
@@ -308,9 +343,6 @@ public class ClothingServiceTests
             .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
         SetupEditMapping();
-        _mockMiscMethods
-            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
-            .Returns(false);
 
         // Act
         var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
@@ -337,9 +369,6 @@ public class ClothingServiceTests
             .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
         SetupEditMapping();
-        _mockMiscMethods
-            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
-            .Returns(false);
 
         // Act
         var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
@@ -366,7 +395,8 @@ public class ClothingServiceTests
                 .ForMember(dest => dest.Id, opt => opt.Ignore())
                 .ForMember(dest => dest.UserId, opt => opt.Ignore())
                 .ForMember(dest => dest.User, opt => opt.Ignore())
-                .ForMember(dest => dest.ImageGuid, opt => opt.Ignore());
+                .ForMember(dest => dest.ImageGuid, opt => opt.Ignore())
+                .ForMember(dest => dest.Images, opt => opt.Ignore());
         });
         var mapper = services.BuildServiceProvider().GetRequiredService<IMapper>();
         var existing = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
@@ -789,6 +819,13 @@ public class ClothingServiceTests
         var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
         clothingItem.DeletedAt = DateTime.UtcNow;
         clothingItem.ImageGuid = Guid.NewGuid();
+        clothingItem.Images.Add(new ClothingItemImage
+        {
+            ClothingItemId = DefaultItemId,
+            ImageGuid = clothingItem.ImageGuid.Value,
+            IsPrimary = true,
+            SortOrder = 0,
+        });
         _mockRepo
             .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
@@ -853,7 +890,354 @@ public class ClothingServiceTests
 
     #endregion
 
+    #region AddImagesToItem
+
+    [Test]
+    public async Task AddImagesToItem_ItemDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync((ClothingItem?)null);
+
+        // Act
+        var result = await _serviceToTest.AddImagesToItem(DefaultUserId, DefaultItemId, new List<string> { ValidBase64 });
+
+        // Assert
+        result.Should().Be(AddImagesResult.NotFound);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+        _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task AddImagesToItem_WouldExceedLimit_ReturnsTooManyWithoutSaving()
+    {
+        // Arrange: item already has the maximum of 5 images
+        var guids = Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).ToArray();
+        var clothingItem = WithImages(CreateSampleClothingItem(DefaultUserId, DefaultItemId),
+            guids.Select((g, i) => (g, i == 0, i)).ToArray());
+        clothingItem.ImageGuid = guids[0];
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        _mockMiscMethods.Setup(x => x.IsValidBase64(It.IsAny<string>())).Returns(true);
+
+        // Act
+        var result = await _serviceToTest.AddImagesToItem(DefaultUserId, DefaultItemId, new List<string> { ValidBase64 });
+
+        // Assert
+        result.Should().Be(AddImagesResult.TooMany);
+        clothingItem.Images.Should().HaveCount(5);
+        _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+    }
+
+    [Test]
+    public async Task AddImagesToItem_ItemWithTwoImages_AppendsWithOrderAndKeepsPrimary()
+    {
+        // Arrange
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var clothingItem = WithImages(CreateSampleClothingItem(DefaultUserId, DefaultItemId),
+            (first, true, 0), (second, false, 1));
+        clothingItem.ImageGuid = first;
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        _mockMiscMethods.Setup(x => x.IsValidBase64(It.IsAny<string>())).Returns(true);
+
+        // Act
+        var result = await _serviceToTest.AddImagesToItem(DefaultUserId, DefaultItemId, new List<string> { "YQ==", "Yg==" });
+
+        // Assert
+        result.Should().Be(AddImagesResult.Added);
+        clothingItem.Images.Should().HaveCount(4);
+        using (new AssertionScope())
+        {
+            clothingItem.Images[2].SortOrder.Should().Be(2);
+            clothingItem.Images[3].SortOrder.Should().Be(3);
+            clothingItem.Images[2].IsPrimary.Should().BeFalse();
+            clothingItem.Images.Count(i => i.IsPrimary).Should().Be(1);
+            clothingItem.ImageGuid.Should().Be(first);
+        }
+        _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), It.IsAny<string>()), Times.Exactly(2));
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
+    }
+
+    [Test]
+    public async Task AddImagesToItem_ItemWithoutImages_FirstAddedBecomesPrimary()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        _mockMiscMethods.Setup(x => x.IsValidBase64(It.IsAny<string>())).Returns(true);
+
+        // Act
+        var result = await _serviceToTest.AddImagesToItem(DefaultUserId, DefaultItemId, new List<string> { ValidBase64 });
+
+        // Assert
+        result.Should().Be(AddImagesResult.Added);
+        clothingItem.Images.Should().HaveCount(1);
+        clothingItem.Images[0].IsPrimary.Should().BeTrue();
+        clothingItem.ImageGuid.Should().Be(clothingItem.Images[0].ImageGuid);
+    }
+
+    [Test]
+    public async Task AddImagesToItem_InvalidBase64Entries_DoNotCountTowardLimit()
+    {
+        // Arrange
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        _mockMiscMethods.Setup(x => x.IsValidBase64(ValidBase64)).Returns(true);
+        _mockMiscMethods.Setup(x => x.IsValidBase64("not-valid!!!")).Returns(false);
+
+        // Act
+        var result = await _serviceToTest.AddImagesToItem(DefaultUserId, DefaultItemId,
+            new List<string> { ValidBase64, "not-valid!!!" });
+
+        // Assert
+        result.Should().Be(AddImagesResult.Added);
+        clothingItem.Images.Should().HaveCount(1);
+        _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), ValidBase64), Times.Once);
+    }
+
+    #endregion
+
+    #region SetPrimaryImage
+
+    [Test]
+    public async Task SetPrimaryImage_ItemDoesNotExist_ReturnsFalse()
+    {
+        // Arrange
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync((ClothingItem?)null);
+
+        // Act
+        var result = await _serviceToTest.SetPrimaryImage(DefaultUserId, DefaultItemId, Guid.NewGuid());
+
+        // Assert
+        result.Should().BeFalse();
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+    }
+
+    [Test]
+    public async Task SetPrimaryImage_ImageDoesNotExist_ReturnsFalse()
+    {
+        // Arrange
+        var first = Guid.NewGuid();
+        var clothingItem = WithImages(CreateSampleClothingItem(DefaultUserId, DefaultItemId), (first, true, 0));
+        clothingItem.ImageGuid = first;
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+
+        // Act
+        var result = await _serviceToTest.SetPrimaryImage(DefaultUserId, DefaultItemId, Guid.NewGuid());
+
+        // Assert
+        result.Should().BeFalse();
+        clothingItem.Images[0].IsPrimary.Should().BeTrue();
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+    }
+
+    [Test]
+    public async Task SetPrimaryImage_SwitchesPrimaryAndSyncsGuid()
+    {
+        // Arrange
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var clothingItem = WithImages(CreateSampleClothingItem(DefaultUserId, DefaultItemId),
+            (first, true, 0), (second, false, 1));
+        clothingItem.ImageGuid = first;
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+
+        // Act
+        var result = await _serviceToTest.SetPrimaryImage(DefaultUserId, DefaultItemId, second);
+
+        // Assert
+        result.Should().BeTrue();
+        using (new AssertionScope())
+        {
+            clothingItem.Images[0].IsPrimary.Should().BeFalse();
+            clothingItem.Images[1].IsPrimary.Should().BeTrue();
+            clothingItem.ImageGuid.Should().Be(second);
+        }
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
+    }
+
+    #endregion
+
+    #region DeleteImage
+
+    [Test]
+    public async Task DeleteImage_ItemDoesNotExist_ReturnsFalse()
+    {
+        // Arrange
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync((ClothingItem?)null);
+
+        // Act
+        var result = await _serviceToTest.DeleteImage(DefaultUserId, DefaultItemId, Guid.NewGuid());
+
+        // Assert
+        result.Should().BeFalse();
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+        _mockFileService.Verify(x => x.DeleteImage(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteImage_ImageDoesNotExist_ReturnsFalse()
+    {
+        // Arrange
+        var first = Guid.NewGuid();
+        var clothingItem = WithImages(CreateSampleClothingItem(DefaultUserId, DefaultItemId), (first, true, 0));
+        clothingItem.ImageGuid = first;
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+
+        // Act
+        var result = await _serviceToTest.DeleteImage(DefaultUserId, DefaultItemId, Guid.NewGuid());
+
+        // Assert
+        result.Should().BeFalse();
+        clothingItem.Images.Should().HaveCount(1);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+        _mockFileService.Verify(x => x.DeleteImage(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteImage_NonPrimaryImage_KeepsPrimaryAndMovesFile()
+    {
+        // Arrange
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var clothingItem = WithImages(CreateSampleClothingItem(DefaultUserId, DefaultItemId),
+            (first, true, 0), (second, false, 1));
+        clothingItem.ImageGuid = first;
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+
+        // Act
+        var result = await _serviceToTest.DeleteImage(DefaultUserId, DefaultItemId, second);
+
+        // Assert
+        result.Should().BeTrue();
+        clothingItem.Images.Should().HaveCount(1);
+        clothingItem.Images[0].ImageGuid.Should().Be(first);
+        clothingItem.Images[0].IsPrimary.Should().BeTrue();
+        clothingItem.ImageGuid.Should().Be(first);
+        _mockFileService.Verify(x => x.DeleteImage(second), Times.Once);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteImage_PrimaryImage_PromotesEarliestRemaining()
+    {
+        // Arrange
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var third = Guid.NewGuid();
+        var clothingItem = WithImages(CreateSampleClothingItem(DefaultUserId, DefaultItemId),
+            (first, true, 0), (second, false, 1), (third, false, 2));
+        clothingItem.ImageGuid = first;
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+
+        // Act
+        var result = await _serviceToTest.DeleteImage(DefaultUserId, DefaultItemId, first);
+
+        // Assert
+        result.Should().BeTrue();
+        clothingItem.Images.Should().HaveCount(2);
+        using (new AssertionScope())
+        {
+            clothingItem.Images[0].ImageGuid.Should().Be(second);
+            clothingItem.Images[0].IsPrimary.Should().BeTrue();
+            clothingItem.Images[1].IsPrimary.Should().BeFalse();
+            clothingItem.ImageGuid.Should().Be(second);
+        }
+        _mockFileService.Verify(x => x.DeleteImage(first), Times.Once);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteImage_LastImage_ClearsPrimaryGuid()
+    {
+        // Arrange
+        var only = Guid.NewGuid();
+        var clothingItem = WithImages(CreateSampleClothingItem(DefaultUserId, DefaultItemId), (only, true, 0));
+        clothingItem.ImageGuid = only;
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+
+        // Act
+        var result = await _serviceToTest.DeleteImage(DefaultUserId, DefaultItemId, only);
+
+        // Assert
+        result.Should().BeTrue();
+        clothingItem.Images.Should().BeEmpty();
+        clothingItem.ImageGuid.Should().BeNull();
+        _mockFileService.Verify(x => x.DeleteImage(only), Times.Once);
+    }
+
+    #endregion
+
+    #region PurgeClothingItem with multiple images
+
+    [Test]
+    public async Task PurgeClothingItem_DeletedItemWithThreeImages_MovesAllFiles()
+    {
+        // Arrange
+        var guids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        var clothingItem = WithImages(CreateSampleClothingItem(DefaultUserId, DefaultItemId),
+            (guids[0], true, 0), (guids[1], false, 1), (guids[2], false, 2));
+        clothingItem.DeletedAt = DateTime.UtcNow;
+        clothingItem.ImageGuid = guids[0];
+        _mockRepo
+            .Setup(r => r.GetAsyncIncludingDeleted(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+
+        // Act
+        var result = await _serviceToTest.PurgeClothingItem(DefaultUserId, DefaultItemId);
+
+        // Assert
+        result.Should().Be(PurgeResult.Purged);
+        foreach (var guid in guids)
+        {
+            _mockFileService.Verify(x => x.DeleteImage(guid), Times.Once);
+        }
+    }
+
+    #endregion
+
     #region Private methods
+
+    private static ClothingItem WithImages(ClothingItem item, params (Guid Guid, bool Primary, int Order)[] images)
+    {
+        foreach (var (guid, primary, order) in images)
+        {
+            item.Images.Add(new ClothingItemImage
+            {
+                ClothingItemId = item.Id,
+                ImageGuid = guid,
+                IsPrimary = primary,
+                SortOrder = order,
+            });
+        }
+        return item;
+    }
 
     private ClothingItem CreateSampleClothingItem(Guid? imageGuid = null)
     {

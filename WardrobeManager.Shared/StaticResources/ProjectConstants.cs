@@ -13,5 +13,6 @@ public static class ProjectConstants
     public const string DefaultItemImage = "/img/defaultItem.webp";
     public const string HomeBackgroundImage = "/img/home-background.webp";
     public const int MaxImageSizeInMBFallback = 5;
+    public const int MaxImagesPerItem = 5;
     public static CultureInfo DefaultCultureInfo = new("en-CA");
 }
