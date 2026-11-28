@@ -25,6 +25,14 @@
                     OnItemSelect="@((val) => ViewModel.NewClothingItem.Category = val)"
                     Width="100%"/>
 
+            <Label Text="Colour" Info="What colour is this item?"/>
+            <Select TItem="ClothingColour"
+                    Items="@ViewModel.ClothingColours"
+                    Display="x => ViewModel.GetNameWithSpacesAndEmoji(x)"
+                    SelectedItem="@ViewModel.NewClothingItem.Colour"
+                    OnItemSelect="@((val) => ViewModel.NewClothingItem.Colour = val)"
+                    Width="100%"/>
+
             <Label Text="Size"/>
             <Select TItem="ClothingSize"
                     Items="@ViewModel.ClothingSizes"
@@ -32,6 +40,12 @@
                     SelectedItem="@ViewModel.NewClothingItem.Size"
                     OnItemSelect="@((val) => ViewModel.NewClothingItem.Size = val)"
                     Width="100%"/>
+
+            <Label Text="Notes" Info="Anything else about this item (optional, max 500 characters)"/>
+            <Input TItem="string"
+                   Value="@(ViewModel.NewClothingItem.Notes ?? "")"
+                   ValueChanged="@((newValue) => ViewModel.NewClothingItem.Notes = newValue)"
+                   Placeholder="e.g. bought on sale, goes well with the blue jeans"/>
 
             <div class="flex flex-col gap-2 w-full">
                 <Label Text="Upload image" Info="Choose an image you think best represents this item"/>

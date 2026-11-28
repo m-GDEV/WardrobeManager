@@ -120,6 +120,88 @@ public class ClothingEndpointsTests
 
     #endregion
 
+    #region EditClothingItem
+
+    [Test]
+    public async Task EditClothingItem_WhenItemIsValid_ReturnsOk()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var editedItem = new EditedClothingItemDTO { Id = 1, Name = "Jeans", Category = ClothingCategory.Jeans };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.EditClothingItem(user.Id, editedItem))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await ClothingEndpoints.EditClothingItemAsync(editedItem, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        _mockClothingService.Verify(s => s.EditClothingItem(user.Id, editedItem), Times.Once);
+        result.Should().BeOfType<Ok>();
+    }
+
+    [Test]
+    public async Task EditClothingItem_WhenItemNameIsEmpty_ReturnsBadRequest()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var editedItem = new EditedClothingItemDTO { Id = 1, Name = "", Category = ClothingCategory.Jeans };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        // Act
+        var result = await ClothingEndpoints.EditClothingItemAsync(editedItem, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        _mockClothingService.Verify(s => s.EditClothingItem(It.IsAny<string>(), It.IsAny<EditedClothingItemDTO>()), Times.Never);
+        result.Should().BeOfType<BadRequest<string>>();
+    }
+
+    [Test]
+    public async Task EditClothingItem_WhenNotesTooLong_ReturnsBadRequest()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var editedItem = new EditedClothingItemDTO { Id = 1, Name = "Jeans", Notes = new string('a', 501) };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        // Act
+        var result = await ClothingEndpoints.EditClothingItemAsync(editedItem, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<BadRequest<string>>();
+    }
+
+    [Test]
+    public async Task EditClothingItem_WhenItemDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        var user = new User { Id = "test-user-id" };
+        var editedItem = new EditedClothingItemDTO { Id = 42, Name = "Jeans", Category = ClothingCategory.Jeans };
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Items["user"] = user;
+
+        _mockClothingService
+            .Setup(s => s.EditClothingItem(user.Id, editedItem))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await ClothingEndpoints.EditClothingItemAsync(editedItem, httpContext, _mockClothingService.Object, null!);
+
+        // Assert
+        result.Should().BeOfType<NotFound<string>>();
+    }
+
+    #endregion
+
     #region DeleteClothingItem
 
     [Test]

@@ -11,6 +11,7 @@ public static class StaticValidators
     private static readonly Dictionary<Type, IValidator> _validators = new()
     {
         { typeof(NewClothingItemDTO), new NewClothingItemDTOValidator() },
+        { typeof(EditedClothingItemDTO), new EditedClothingItemDTOValidator() },
         { typeof(AuthenticationCredentialsModel), new AuthenticationCredentialsModelValidator()}
     };
 
@@ -47,6 +48,19 @@ public class NewClothingItemDTOValidator : AbstractValidator<NewClothingItemDTO>
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("New clothing item must have a name.")
             .MaximumLength(50).WithMessage("Name is too long.");
+        RuleFor(x => x.Notes)
+            .MaximumLength(500).WithMessage("Notes are too long.");
+    }
+}
+public class EditedClothingItemDTOValidator : AbstractValidator<EditedClothingItemDTO>
+{
+    public EditedClothingItemDTOValidator()
+    {
+        RuleFor(x => x.Name)
+            .NotEmpty().WithMessage("Edited clothing item must have a name.")
+            .MaximumLength(50).WithMessage("Name is too long.");
+        RuleFor(x => x.Notes)
+            .MaximumLength(500).WithMessage("Notes are too long.");
     }
 }
 public class AuthenticationCredentialsModelValidator: AbstractValidator<AuthenticationCredentialsModel>

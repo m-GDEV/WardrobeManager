@@ -14,5 +14,6 @@ public interface IClothingService
     
     Task<ClothingItemDTO?> GetClothingItemAsync(string userId, int itemId);
     Task AddNewClothingItem(string userId, NewClothingItemDTO newNewClothingItem);
+    Task<bool> EditClothingItem(string userId, EditedClothingItemDTO editedClothingItem);
     Task DeleteClothingItem(string userId, int itemId);
 }

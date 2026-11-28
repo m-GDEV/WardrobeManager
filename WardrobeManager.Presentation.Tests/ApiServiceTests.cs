@@ -314,6 +314,40 @@ public class ApiServiceTests
     }
 
     [Test]
+    public async Task EditClothingItemAsync_WhenCalled_PostsToClothingEditEndpoint()
+    {
+        // Arrange
+        var editedItem = new WardrobeManager.Shared.DTOs.EditedClothingItemDTO
+        {
+            Id = 1,
+            Name = "My T-Shirt",
+            Category = WardrobeManager.Shared.Enums.ClothingCategory.TShirt,
+            Colour = WardrobeManager.Shared.Enums.ClothingColour.Blue,
+            Notes = "Edited notes"
+        };
+        var mockResponse = new HttpResponseMessage { StatusCode = HttpStatusCode.OK };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Post &&
+                    req.RequestUri != null &&
+                    req.RequestUri.AbsolutePath.Contains("/clothing/edit")),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act & Assert (no exception = success)
+        await _apiService.Invoking(s => s.EditClothingItemAsync(editedItem)).Should().NotThrowAsync();
+        _mockHandler.Protected().Verify(
+            "SendAsync",
+            Times.Once(),
+            ItExpr.Is<HttpRequestMessage>(req => req.RequestUri!.AbsolutePath.Contains("/clothing/edit")),
+            ItExpr.IsAny<CancellationToken>());
+    }
+
+    [Test]
     public async Task DeleteClothingItemAsync_WhenCalled_PostsToClothingDeleteEndpoint()
     {
         // Arrange

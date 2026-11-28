@@ -89,6 +89,11 @@ builder.Services.AddAutoMapper(cfg =>
     // Add your maps here directly
     cfg.CreateMap<Log, LogDTO>().ReverseMap();
     cfg.CreateMap<NewClothingItemDTO, ClothingItem>();
+    cfg.CreateMap<EditedClothingItemDTO, ClothingItem>()
+        .ForMember(dest => dest.Id, opt => opt.Ignore())
+        .ForMember(dest => dest.UserId, opt => opt.Ignore())
+        .ForMember(dest => dest.User, opt => opt.Ignore())
+        .ForMember(dest => dest.ImageGuid, opt => opt.Ignore());
     cfg.CreateMap<ClothingItemDTO, ClothingItem>().ReverseMap();
 });
 

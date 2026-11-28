@@ -13,6 +13,7 @@ public interface IApiService
     // Clothing
     Task<List<ClothingItemDTO>> GetAllClothingItemsAsync();
     Task AddNewClothingItemAsync(NewClothingItemDTO newNewClothingItem);
+    Task EditClothingItemAsync(EditedClothingItemDTO editedClothingItem);
     Task DeleteClothingItemAsync( int itemId);
     
     // Misc 

@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Moq;
@@ -203,6 +204,225 @@ public class ClothingServiceTests
 
     #endregion
 
+    #region EditClothingItem
+
+    [Test]
+    public async Task EditClothingItem_ItemExists_UpdatesFieldsAndSaves()
+    {
+        // Arrange
+        var beforeEdit = DateTime.UtcNow.AddHours(-1);
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.DateUpdated = beforeEdit;
+        var editedItem = CreateSampleEditedClothingItem();
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        SetupEditMapping();
+        _mockMiscMethods
+            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
+            .Returns(false);
+
+        // Act
+        var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeTrue();
+            clothingItem.Name.Should().Be("Edited Name");
+            clothingItem.Category.Should().Be(ClothingCategory.Jeans);
+            clothingItem.Colour.Should().Be(ClothingColour.Blue);
+            clothingItem.Size.Should().Be(ClothingSize.Large);
+            clothingItem.Notes.Should().Be("Edited notes");
+            clothingItem.DateUpdated.Should().BeAfter(beforeEdit);
+        }
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
+        _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        _mockFileService.Verify(x => x.DeleteImage(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Test]
+    public async Task EditClothingItem_ItemDoesNotExist_ReturnsFalseAndDoesNotSave()
+    {
+        // Arrange
+        var editedItem = CreateSampleEditedClothingItem();
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync((ClothingItem?)null);
+
+        // Act
+        var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeFalse();
+            _fakeLogger.Collector.LatestRecord.Should().NotBeNull();
+            _fakeLogger.Collector.LatestRecord.Message.Should().Contain("not found");
+        }
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Never);
+    }
+
+    [Test]
+    public async Task EditClothingItem_ValidNewImage_ReplacesImageAndDeletesOldImage()
+    {
+        // Arrange
+        var oldImageGuid = Guid.NewGuid();
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.ImageGuid = oldImageGuid;
+        var editedItem = CreateSampleEditedClothingItem(ValidBase64);
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        SetupEditMapping();
+        _mockMiscMethods
+            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
+            .Returns(true);
+
+        // Act
+        var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeTrue();
+            clothingItem.ImageGuid.Should().NotBeNull();
+            clothingItem.ImageGuid.Should().NotBe(oldImageGuid);
+        }
+        _mockFileService.Verify(
+            x => x.SaveImage(It.Is<Guid>(g => g == clothingItem.ImageGuid), ValidBase64),
+            Times.Once);
+        _mockFileService.Verify(x => x.DeleteImage(oldImageGuid), Times.Once);
+        _mockRepo.Verify(x => x.SaveAsync(), Times.Once);
+    }
+
+    [Test]
+    public async Task EditClothingItem_NoNewImage_KeepsOldImageGuid()
+    {
+        // Arrange
+        var oldImageGuid = Guid.NewGuid();
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.ImageGuid = oldImageGuid;
+        var editedItem = CreateSampleEditedClothingItem(null);
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        SetupEditMapping();
+        _mockMiscMethods
+            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
+            .Returns(false);
+
+        // Act
+        var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeTrue();
+            clothingItem.ImageGuid.Should().Be(oldImageGuid);
+        }
+        _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+        _mockFileService.Verify(x => x.DeleteImage(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Test]
+    public async Task EditClothingItem_InvalidNewImageBase64_KeepsOldImageGuid()
+    {
+        // Arrange
+        var oldImageGuid = Guid.NewGuid();
+        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        clothingItem.ImageGuid = oldImageGuid;
+        var editedItem = CreateSampleEditedClothingItem("not-valid-base64!!!");
+        _mockRepo
+            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
+            .ReturnsAsync(clothingItem);
+        SetupEditMapping();
+        _mockMiscMethods
+            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
+            .Returns(false);
+
+        // Act
+        var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeTrue();
+            clothingItem.ImageGuid.Should().Be(oldImageGuid);
+        }
+        _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public void EditClothingItem_AutoMapperConfig_CopiesEditableFieldsAndIgnoresIdentityAndImage()
+    {
+        // Arrange - same mapping configuration as Program.cs, built the
+        // same way (AddAutoMapper) so the config itself is exercised
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAutoMapper(cfg =>
+        {
+            cfg.CreateMap<EditedClothingItemDTO, ClothingItem>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.UserId, opt => opt.Ignore())
+                .ForMember(dest => dest.User, opt => opt.Ignore())
+                .ForMember(dest => dest.ImageGuid, opt => opt.Ignore());
+        });
+        var mapper = services.BuildServiceProvider().GetRequiredService<IMapper>();
+        var existing = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
+        var existingImageGuid = Guid.NewGuid();
+        existing.ImageGuid = existingImageGuid;
+        var edited = CreateSampleEditedClothingItem();
+
+        // Act
+        mapper.Map(edited, existing);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            existing.Id.Should().Be(DefaultItemId);
+            existing.UserId.Should().Be(DefaultUserId);
+            existing.ImageGuid.Should().Be(existingImageGuid);
+            existing.Name.Should().Be("Edited Name");
+            existing.Category.Should().Be(ClothingCategory.Jeans);
+            existing.Colour.Should().Be(ClothingColour.Blue);
+            existing.Size.Should().Be(ClothingSize.Large);
+            existing.Notes.Should().Be("Edited notes");
+        }
+    }
+
+    private void SetupEditMapping()
+    {
+        // Simulate AutoMapper copying the editable fields onto the entity
+        _mockMapper
+            .Setup(m => m.Map(It.IsAny<EditedClothingItemDTO>(), It.IsAny<ClothingItem>()))
+            .Returns((EditedClothingItemDTO src, ClothingItem dest) =>
+            {
+                dest.Name = src.Name;
+                dest.Category = src.Category;
+                dest.Colour = src.Colour;
+                dest.Size = src.Size;
+                dest.Notes = src.Notes;
+                return dest;
+            });
+    }
+
+    private EditedClothingItemDTO CreateSampleEditedClothingItem(string? imageBase64 = null)
+    {
+        return new EditedClothingItemDTO
+        {
+            Id = DefaultItemId,
+            Name = "Edited Name",
+            Category = ClothingCategory.Jeans,
+            Colour = ClothingColour.Blue,
+            Size = ClothingSize.Large,
+            Notes = "Edited notes",
+            ImageBase64 = imageBase64
+        };
+    }
+
+    #endregion
+
     #region RemoveClothingItem
 
     [Test]
@@ -265,6 +485,8 @@ public class ClothingServiceTests
         {
             Name = "test",
             Category = ClothingCategory.None,
+            Colour = ClothingColour.Red,
+            Notes = "test notes",
             Season = Season.None,
             Size = ClothingSize.NotSpecified,
             WearLocation = WearLocation.None,
@@ -301,6 +523,8 @@ public class ClothingServiceTests
         {
             Name = "test",
             Category = ClothingCategory.None,
+            Colour = ClothingColour.Red,
+            Notes = "test notes",
             Size = ClothingSize.NotSpecified,
             ImageGuid = imageGuid,
             Id = DefaultItemId

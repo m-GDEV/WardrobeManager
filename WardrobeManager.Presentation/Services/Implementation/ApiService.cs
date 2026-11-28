@@ -34,6 +34,12 @@ public class ApiService : IAsyncDisposable, IApiService
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task EditClothingItemAsync(EditedClothingItemDTO editedClothingItem)
+    {
+        var response = await _httpClient.PostAsJsonAsync<EditedClothingItemDTO>("/clothing/edit", editedClothingItem);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task DeleteClothingItemAsync(int itemId)
     {
         var response = await _httpClient.PostAsJsonAsync<int>("/clothing/delete", itemId);

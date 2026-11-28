@@ -70,6 +70,109 @@ public class StaticValidatorsTests
         result.Success.Should().BeTrue();
     }
 
+    [Test]
+    public void Validate_NewClothingItemDTO_WithTooLongNotes_ReturnsFailure()
+    {
+        // Arrange
+        var dto = new NewClothingItemDTO { Name = "My Jeans", Notes = new string('a', 501) };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+    }
+
+    [Test]
+    public void Validate_NewClothingItemDTO_WithNotesAtMaxLength_ReturnsSuccess()
+    {
+        // Arrange
+        var dto = new NewClothingItemDTO { Name = "My Jeans", Notes = new string('a', 500) };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        result.Success.Should().BeTrue();
+    }
+
+    #endregion
+
+    #region EditedClothingItemDTO
+
+    [Test]
+    public void Validate_EditedClothingItemDTO_WithValidFields_ReturnsSuccess()
+    {
+        // Arrange
+        var dto = new EditedClothingItemDTO
+        {
+            Id = 1, Name = "My Jeans", Category = ClothingCategory.Jeans,
+            Colour = ClothingColour.Blue, Size = ClothingSize.Medium, Notes = "Goes with everything"
+        };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Success.Should().BeTrue();
+            result.Message.Should().Be(string.Empty);
+        }
+    }
+
+    [Test]
+    public void Validate_EditedClothingItemDTO_WithEmptyName_ReturnsFailure()
+    {
+        // Arrange
+        var dto = new EditedClothingItemDTO { Id = 1, Name = "" };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+    }
+
+    [Test]
+    public void Validate_EditedClothingItemDTO_WithTooLongName_ReturnsFailure()
+    {
+        // Arrange
+        var dto = new EditedClothingItemDTO { Id = 1, Name = new string('a', 51) };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+    }
+
+    [Test]
+    public void Validate_EditedClothingItemDTO_WithTooLongNotes_ReturnsFailure()
+    {
+        // Arrange
+        var dto = new EditedClothingItemDTO { Id = 1, Name = "My Jeans", Notes = new string('a', 501) };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+    }
+
+    [Test]
+    public void Validate_EditedClothingItemDTO_WithNullNotes_ReturnsSuccess()
+    {
+        // Arrange - notes are optional
+        var dto = new EditedClothingItemDTO { Id = 1, Name = "My Jeans", Notes = null };
+
+        // Act
+        var result = StaticValidators.Validate(dto);
+
+        // Assert
+        result.Success.Should().BeTrue();
+    }
+
     #endregion
 
     #region Null input

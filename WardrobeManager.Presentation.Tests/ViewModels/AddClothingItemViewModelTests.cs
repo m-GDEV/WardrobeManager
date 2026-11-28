@@ -33,6 +33,9 @@ public class AddClothingItemViewModelTests
             .Setup(m => m.ConvertEnumToCollection<ClothingCategory>())
             .Returns(new List<ClothingCategory> { ClothingCategory.TShirt, ClothingCategory.Jeans });
         _mockMiscMethods
+            .Setup(m => m.ConvertEnumToCollection<ClothingColour>())
+            .Returns(new List<ClothingColour> { ClothingColour.Red, ClothingColour.Blue });
+        _mockMiscMethods
             .Setup(m => m.ConvertEnumToCollection<ClothingSize>())
             .Returns(new List<ClothingSize> { ClothingSize.Small, ClothingSize.Medium });
 
@@ -138,6 +141,31 @@ public class AddClothingItemViewModelTests
     public void ClothingSizes_WhenInstantiated_IsPopulated()
     {
         _viewModel.ClothingSizes.Should().NotBeNullOrEmpty();
+    }
+
+    [Test]
+    public void ClothingColours_WhenInstantiated_IsPopulated()
+    {
+        _viewModel.ClothingColours.Should().NotBeNullOrEmpty();
+    }
+
+    [Test]
+    public async Task SubmitAsync_WhenItemHasColourAndNotes_PassesThemToApi()
+    {
+        // Arrange
+        _viewModel.NewClothingItem = new NewClothingItemDTO
+        {
+            Name = "My Jeans", Category = ClothingCategory.Jeans,
+            Colour = ClothingColour.Blue, Notes = "Bought on sale", Size = ClothingSize.Medium
+        };
+        _mockApiService.Setup(s => s.AddNewClothingItemAsync(It.IsAny<NewClothingItemDTO>())).Returns(Task.CompletedTask);
+
+        // Act
+        await _viewModel.SubmitAsync();
+
+        // Assert
+        _mockApiService.Verify(s => s.AddNewClothingItemAsync(It.Is<NewClothingItemDTO>(d =>
+            d.Colour == ClothingColour.Blue && d.Notes == "Bought on sale")), Times.Once);
     }
 
     #endregion

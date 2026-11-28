@@ -58,6 +58,37 @@ public class ClothingService(
         await clothingRepository.SaveAsync();
     }
 
+    public async Task<bool> EditClothingItem(string userId, EditedClothingItemDTO editedClothingItem)
+    {
+        var existingItem = await clothingRepository.GetAsync(userId, editedClothingItem.Id);
+        if (existingItem == null)
+        {
+            logger.LogInformation($"Clothing item {editedClothingItem.Id} not found");
+            return false;
+        }
+
+        // Map the editable fields onto the existing item (Id, User and
+        // ImageGuid are ignored by the mapping — the image is handled below)
+        mapper.Map(editedClothingItem, existingItem);
+        existingItem.DateUpdated = DateTime.UtcNow;
+
+        if (miscMethods.IsValidBase64(editedClothingItem.ImageBase64))
+        {
+            var oldImageGuid = existingItem.ImageGuid;
+            var newItemGuid = Guid.NewGuid();
+            // decode and save file to place on disk with guid as name
+            await fileService.SaveImage(newItemGuid, editedClothingItem.ImageBase64!);
+            existingItem.ImageGuid = newItemGuid;
+            if (oldImageGuid != null)
+            {
+                await fileService.DeleteImage((Guid)oldImageGuid);
+            }
+        }
+
+        await clothingRepository.SaveAsync();
+        return true;
+    }
+
     public async Task DeleteClothingItem(string userId, int itemId)
     {
         var res = await clothingRepository.GetAsync(userId, itemId);
