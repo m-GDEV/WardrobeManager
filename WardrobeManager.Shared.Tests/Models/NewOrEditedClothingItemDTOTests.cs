@@ -29,7 +29,7 @@ public class NewOrEditedClothingItemDTOTests
             dto.Name.Should().Be(string.Empty);
             dto.Category.Should().Be(ClothingCategory.None);
             dto.Size.Should().Be(ClothingSize.NotSpecified);
-            dto.ImageBase64.Should().BeNull();
+            dto.ImageBase64s.Should().BeEmpty();
         }
     }
 
@@ -43,7 +43,7 @@ public class NewOrEditedClothingItemDTOTests
             Name = "My T-Shirt",
             Category = ClothingCategory.TShirt,
             Size = ClothingSize.Medium,
-            ImageBase64 = "base64data"
+            ImageBase64s = new List<string> { "base64data" }
         };
 
         // Assert
@@ -52,20 +52,20 @@ public class NewOrEditedClothingItemDTOTests
             dto.Name.Should().Be("My T-Shirt");
             dto.Category.Should().Be(ClothingCategory.TShirt);
             dto.Size.Should().Be(ClothingSize.Medium);
-            dto.ImageBase64.Should().Be("base64data");
+            dto.ImageBase64s.Should().Equal("base64data");
         }
     }
 
     [Test]
-    public void NewClothingItemDTO_ImageBase64_CanBeSetToNull()
+    public void NewClothingItemDTO_ImageBase64s_CanHoldMultipleImages()
     {
         // Arrange
-        var dto = new NewClothingItemDTO { ImageBase64 = "some-base64" };
+        var dto = new NewClothingItemDTO { ImageBase64s = new List<string> { "a", "b", "c" } };
 
         // Act
-        dto.ImageBase64 = null;
+        dto.ImageBase64s.Remove("b");
 
         // Assert
-        dto.ImageBase64.Should().BeNull();
+        dto.ImageBase64s.Should().Equal("a", "c");
     }
 }

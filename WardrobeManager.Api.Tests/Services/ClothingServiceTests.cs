@@ -157,16 +157,16 @@ public class ClothingServiceTests
     {
         // Arrange
         var clothingItem = CreateSampleClothingItem();
-        var newClothingItem = CreateSampleNewClothingItem();
+        var newClothingItem = CreateSampleNewClothingItem(ValidBase64);
         _mockMapper.Setup(m => m.Map<ClothingItem>(newClothingItem)).Returns(clothingItem);
         _mockMiscMethods
-            .Setup(x => x.IsValidBase64(newClothingItem.ImageBase64))
+            .Setup(x => x.IsValidBase64(ValidBase64))
             .Returns(false);
         // Act
         await _serviceToTest.AddNewClothingItem(clothingItem.UserId, newClothingItem);
         // Assert
         _mockMapper.Verify(x => x.Map<ClothingItem>(newClothingItem), Times.Once);
-        _mockMiscMethods.Verify(x => x.IsValidBase64(newClothingItem.ImageBase64), Times.Once);
+        _mockMiscMethods.Verify(x => x.IsValidBase64(ValidBase64), Times.Once);
         _mockFileService.Verify(
             x => x.SaveImage(It.Is<Guid>(g => g != Guid.Empty), It.IsAny<string>()),
             Times.Never);
@@ -185,13 +185,13 @@ public class ClothingServiceTests
         var newClothingItem = CreateSampleNewClothingItem(ValidBase64);
         _mockMapper.Setup(m => m.Map<ClothingItem>(newClothingItem)).Returns(clothingItem);
         _mockMiscMethods
-            .Setup(x => x.IsValidBase64(newClothingItem.ImageBase64))
+            .Setup(x => x.IsValidBase64(ValidBase64))
             .Returns(true);
         // Act
         await _serviceToTest.AddNewClothingItem(clothingItem.UserId, newClothingItem);
         // Assert
         _mockMapper.Verify(x => x.Map<ClothingItem>(newClothingItem), Times.Once);
-        _mockMiscMethods.Verify(x => x.IsValidBase64(newClothingItem.ImageBase64), Times.Once);
+        _mockMiscMethods.Verify(x => x.IsValidBase64(ValidBase64), Times.Once);
         _mockFileService.Verify(
             x => x.SaveImage(It.Is<Guid>(g => g != Guid.Empty), It.Is<string>(s => s == ValidBase64)),
             Times.Once);
@@ -249,10 +249,6 @@ public class ClothingServiceTests
             .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
         SetupEditMapping();
-        _mockMiscMethods
-            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
-            .Returns(false);
-
         // Act
         var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
 
@@ -309,7 +305,7 @@ public class ClothingServiceTests
             IsPrimary = true,
             SortOrder = 0,
         });
-        var editedItem = CreateSampleEditedClothingItem(ValidBase64);
+        var editedItem = CreateSampleEditedClothingItem();
         _mockRepo
             .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
@@ -338,7 +334,7 @@ public class ClothingServiceTests
         var oldImageGuid = Guid.NewGuid();
         var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
         clothingItem.ImageGuid = oldImageGuid;
-        var editedItem = CreateSampleEditedClothingItem(null);
+        var editedItem = CreateSampleEditedClothingItem();
         _mockRepo
             .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
@@ -355,31 +351,6 @@ public class ClothingServiceTests
         }
         _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
         _mockFileService.Verify(x => x.DeleteImage(It.IsAny<Guid>()), Times.Never);
-    }
-
-    [Test]
-    public async Task EditClothingItem_InvalidNewImageBase64_KeepsOldImageGuid()
-    {
-        // Arrange
-        var oldImageGuid = Guid.NewGuid();
-        var clothingItem = CreateSampleClothingItem(DefaultUserId, DefaultItemId);
-        clothingItem.ImageGuid = oldImageGuid;
-        var editedItem = CreateSampleEditedClothingItem("not-valid-base64!!!");
-        _mockRepo
-            .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
-            .ReturnsAsync(clothingItem);
-        SetupEditMapping();
-
-        // Act
-        var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
-
-        // Assert
-        using (new AssertionScope())
-        {
-            result.Should().BeTrue();
-            clothingItem.ImageGuid.Should().Be(oldImageGuid);
-        }
-        _mockFileService.Verify(x => x.SaveImage(It.IsAny<Guid>(), It.IsAny<string>()), Times.Never);
     }
 
     [Test]
@@ -437,7 +408,7 @@ public class ClothingServiceTests
             });
     }
 
-    private EditedClothingItemDTO CreateSampleEditedClothingItem(string? imageBase64 = null)
+    private EditedClothingItemDTO CreateSampleEditedClothingItem()
     {
         return new EditedClothingItemDTO
         {
@@ -447,7 +418,6 @@ public class ClothingServiceTests
             Colour = ClothingColour.Blue,
             Size = ClothingSize.Large,
             Notes = "Edited notes",
-            ImageBase64 = imageBase64
         };
     }
 
@@ -463,10 +433,6 @@ public class ClothingServiceTests
         var newClothingItem = CreateSampleNewClothingItem();
         newClothingItem.Seasons = new List<Season> { Season.Winter, Season.Spring };
         _mockMapper.Setup(m => m.Map<ClothingItem>(newClothingItem)).Returns(clothingItem);
-        _mockMiscMethods
-            .Setup(x => x.IsValidBase64(newClothingItem.ImageBase64))
-            .Returns(false);
-
         // Act
         await _serviceToTest.AddNewClothingItem(clothingItem.UserId, newClothingItem);
 
@@ -484,10 +450,6 @@ public class ClothingServiceTests
         var newClothingItem = CreateSampleNewClothingItem();
         newClothingItem.Seasons = new List<Season>();
         _mockMapper.Setup(m => m.Map<ClothingItem>(newClothingItem)).Returns(clothingItem);
-        _mockMiscMethods
-            .Setup(x => x.IsValidBase64(newClothingItem.ImageBase64))
-            .Returns(false);
-
         // Act
         await _serviceToTest.AddNewClothingItem(clothingItem.UserId, newClothingItem);
 
@@ -505,10 +467,6 @@ public class ClothingServiceTests
         var newClothingItem = CreateSampleNewClothingItem();
         newClothingItem.Seasons = new List<Season> { Season.Fall, Season.Fall, Season.FallAndWinter };
         _mockMapper.Setup(m => m.Map<ClothingItem>(newClothingItem)).Returns(clothingItem);
-        _mockMiscMethods
-            .Setup(x => x.IsValidBase64(newClothingItem.ImageBase64))
-            .Returns(false);
-
         // Act
         await _serviceToTest.AddNewClothingItem(clothingItem.UserId, newClothingItem);
 
@@ -530,10 +488,6 @@ public class ClothingServiceTests
             .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
         SetupEditMapping();
-        _mockMiscMethods
-            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
-            .Returns(false);
-
         // Act
         var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
 
@@ -562,10 +516,6 @@ public class ClothingServiceTests
             .Setup(r => r.GetAsync(DefaultUserId, DefaultItemId))
             .ReturnsAsync(clothingItem);
         SetupEditMapping();
-        _mockMiscMethods
-            .Setup(x => x.IsValidBase64(editedItem.ImageBase64))
-            .Returns(false);
-
         // Act
         var result = await _serviceToTest.EditClothingItem(DefaultUserId, editedItem);
 
@@ -1318,7 +1268,7 @@ public class ClothingServiceTests
         {
             Name = "test",
             Category = ClothingCategory.None,
-            ImageBase64 = imageBase64,
+            ImageBase64s = imageBase64 == null ? new List<string>() : new List<string> { imageBase64 },
             Size = ClothingSize.NotSpecified
         };
         return item;

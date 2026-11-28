@@ -65,12 +65,16 @@ public partial class AddClothingItemViewModel(
         NewClothingItem = new NewClothingItemDTO();
     }
 
+    /// <summary>
+    /// Upload images for the new item: up to 5 in total, picked in one
+    /// go from the native picker (camera or gallery). The first image
+    /// in the list is the primary shown in list views. Oversized files
+    /// are skipped, not fatal.
+    /// </summary>
     public async Task UploadImage(InputFileChangeEventArgs e)
     {
         try
         {
-            var img = new MemoryStream();
-
             // 5MB default max file size
             var maxFileSize = configuration["WM_MAX_IMAGE_UPLOAD_SIZE_IN_MB"];
             int maxFileSizeNum = maxFileSize == null
@@ -79,14 +83,28 @@ public partial class AddClothingItemViewModel(
 
             maxFileSizeNum *= 1024 * 1024; // int to megabytes
 
-            await e.File.OpenReadStream(maxAllowedSize: maxFileSizeNum).CopyToAsync(img);
-
-            NewClothingItem.ImageBase64 = Convert.ToBase64String(img.ToArray());
-
-            if (NewClothingItem.ImageBase64 == string.Empty)
+            foreach (var file in e.GetMultipleFiles(ProjectConstants.MaxImagesPerItem))
             {
-                // If the image is too large it become an empty string. This is an edgecase but I can't remember how to reproduce it.
-                notificationService.AddNotification("Image size too large, try again.", NotificationType.Warning);
+                if (NewClothingItem.ImageBase64s.Count >= ProjectConstants.MaxImagesPerItem)
+                {
+                    notificationService.AddNotification(
+                        $"You can upload at most {ProjectConstants.MaxImagesPerItem} images per item.",
+                        NotificationType.Warning);
+                    break;
+                }
+
+                using var img = new MemoryStream();
+                await file.OpenReadStream(maxAllowedSize: maxFileSizeNum).CopyToAsync(img);
+                var base64 = Convert.ToBase64String(img.ToArray());
+
+                if (base64 == string.Empty)
+                {
+                    // If the image is too large it become an empty string. This is an edgecase but I can't remember how to reproduce it.
+                    notificationService.AddNotification("Image size too large, try again.", NotificationType.Warning);
+                    continue;
+                }
+
+                NewClothingItem.ImageBase64s.Add(base64);
             }
         }
         catch (IOException ex)
@@ -96,12 +114,34 @@ public partial class AddClothingItemViewModel(
     }
 
     /// <summary>
-    /// Retake the photo: clear the captured image so the form
+    /// Retake the photos: clear all captured images so the form
     /// goes back to the upload state; tapping upload again re-opens the
     /// camera. All other fields are left untouched.
     /// </summary>
     public void RetakePhoto()
     {
-        NewClothingItem.ImageBase64 = null;
+        NewClothingItem.ImageBase64s.Clear();
+    }
+
+    /// <summary>
+    /// Drop one picked image from the new item. The remaining images
+    /// keep their order; if the primary was removed, the next image
+    /// in line becomes the primary.
+    /// </summary>
+    public void RemoveImage(string imageBase64)
+    {
+        NewClothingItem.ImageBase64s.Remove(imageBase64);
+    }
+
+    /// <summary>
+    /// Move a picked image to the front of the list, making it the
+    /// primary shown in list views.
+    /// </summary>
+    public void MakePrimaryImage(string imageBase64)
+    {
+        if (NewClothingItem.ImageBase64s.Remove(imageBase64))
+        {
+            NewClothingItem.ImageBase64s.Insert(0, imageBase64);
+        }
     }
 }

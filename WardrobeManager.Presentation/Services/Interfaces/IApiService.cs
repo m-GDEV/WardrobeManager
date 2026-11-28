@@ -19,6 +19,9 @@ public interface IApiService
     Task<List<ClothingItemDTO>> GetDeletedClothingItemsAsync();
     Task RestoreClothingItemAsync(int itemId);
     Task PurgeClothingItemAsync(int itemId);
+    Task AddImagesToItemAsync(int itemId, List<string> imageBase64s);
+    Task SetPrimaryImageAsync(int itemId, Guid imageGuid);
+    Task DeleteImageAsync(int itemId, Guid imageGuid);
     
     // Misc 
     Task<bool> CheckApiConnection();
