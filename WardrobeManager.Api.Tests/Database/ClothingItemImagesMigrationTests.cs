@@ -1,29 +1,30 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using WardrobeManager.Api.Database;
+using WardrobeManager.Api.Database.Entities;
 
 namespace WardrobeManager.Api.Tests.Database;
 
 /// <summary>
-/// Verifies the copy step of the ClothingItemImages migration against a
-/// database that still has the old single-image schema: the migration must
-/// copy each stored image guid into the join table as the primary row and
-/// leave the old column alone.
+/// Verifies the copy step of the ClothingItemImages migration: the migration
+/// must copy each stored image guid into the images table as the primary row
+/// and leave the old column alone. The database is brought to the migration
+/// before the one under test with EF's own migrator, so the old schema is
+/// the real one built by the real migrations — no hand-written tables, no
+/// faked history.
 /// </summary>
 public class ClothingItemImagesMigrationTests
 {
-    private static readonly string[] PriorMigrationIds =
-    {
-        "20260217044501_Init",
-        "20260217045615_FixForeignKey",
-        "20260219031826_NotSure",
-        "20260223053247_RemoveStupidPrimaryKeyThingAndSwitchToUsingUserManager",
-        "20260227172446_AddSizeToClothingItem",
-        "20261128031913_AddColourAndNotesToClothingItem",
-        "20261128164120_AddDeletedAtToClothingItem",
-        "20261128175539_AddItemSeasonsToClothingItem",
-    };
+    // The migration right before the one under test. The database is built
+    // up to this point, seeded, and then the migration under test runs.
+    private const string PriorMigrationId = "20261128175539_AddItemSeasonsToClothingItem";
+    private const string MigrationUnderTestId = "20261128181411_AddClothingItemImages";
+
+    private static readonly Guid FirstImageGuid = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid ThirdImageGuid = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
     private SqliteConnection _connection;
 
@@ -33,26 +34,19 @@ public class ClothingItemImagesMigrationTests
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
 
-        using var command = _connection.CreateCommand();
-        var historyRows = string.Join(", ",
-            PriorMigrationIds.Select(id => $"('{id}', '10.0.3')"));
-        command.CommandText = $@"
-            CREATE TABLE ""__EFMigrationsHistory"" (
-                ""MigrationId"" TEXT NOT NULL CONSTRAINT ""PK___EFMigrationsHistory"" PRIMARY KEY,
-                ""ProductVersion"" TEXT NOT NULL
-            );
-            INSERT INTO ""__EFMigrationsHistory"" (""MigrationId"", ""ProductVersion"")
-            VALUES {historyRows};
-            CREATE TABLE ""ClothingItems"" (
-                ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_ClothingItems"" PRIMARY KEY AUTOINCREMENT,
-                ""ImageGuid"" TEXT
-            );
-            INSERT INTO ""ClothingItems"" (""Id"", ""ImageGuid"") VALUES
-                (1, '11111111-1111-1111-1111-111111111111'),
-                (2, NULL),
-                (3, '33333333-3333-3333-3333-333333333333');
-        ";
-        command.ExecuteNonQuery();
+        var options = new DbContextOptionsBuilder<DatabaseContext>()
+            .UseSqlite(_connection).Options;
+        using var context = new DatabaseContext(options);
+
+        // Real migrations build the old schema.
+        context.Database.GetService<IMigrator>().Migrate(PriorMigrationId);
+
+        context.Users.Add(new User { Id = "migration-test-user", UserName = "migration-test" });
+        context.ClothingItems.AddRange(
+            new ClothingItem { Name = "Item with image", ImageGuid = FirstImageGuid, UserId = "migration-test-user" },
+            new ClothingItem { Name = "Item without image", ImageGuid = null, UserId = "migration-test-user" },
+            new ClothingItem { Name = "Second item with image", ImageGuid = ThirdImageGuid, UserId = "migration-test-user" });
+        context.SaveChanges();
     }
 
     [TearDown]
@@ -80,38 +74,18 @@ public class ClothingItemImagesMigrationTests
             .ToListAsync();
         rows.Should().BeEquivalentTo(new[]
         {
-            new
-            {
-                ClothingItemId = 1,
-                ImageGuid = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-                IsPrimary = true,
-                SortOrder = 0,
-            },
-            new
-            {
-                ClothingItemId = 3,
-                ImageGuid = Guid.Parse("33333333-3333-3333-3333-333333333333"),
-                IsPrimary = true,
-                SortOrder = 0,
-            },
+            new { ClothingItemId = 1, ImageGuid = FirstImageGuid, IsPrimary = true, SortOrder = 0 },
+            new { ClothingItemId = 3, ImageGuid = ThirdImageGuid, IsPrimary = true, SortOrder = 0 },
         });
 
         // Assert: the old column is untouched.
-        using var command = _connection.CreateCommand();
-        command.CommandText = @"SELECT ""ImageGuid"" FROM ""ClothingItems"" ORDER BY ""Id""";
-        var storedGuids = new List<string?>();
-        using (var reader = await command.ExecuteReaderAsync())
-        {
-            while (await reader.ReadAsync())
-            {
-                storedGuids.Add(reader.IsDBNull(0) ? null : reader.GetString(0));
-            }
-        }
-        storedGuids.Should().BeEquivalentTo(new string?[]
-        {
-            "11111111-1111-1111-1111-111111111111",
-            null,
-            "33333333-3333-3333-3333-333333333333",
-        });
+        var storedGuids = await context.ClothingItems
+            .OrderBy(i => i.Id)
+            .Select(i => i.ImageGuid)
+            .ToListAsync();
+        storedGuids.Should().Equal(FirstImageGuid, null, ThirdImageGuid);
+
+        // Assert: the migration recorded itself as applied.
+        context.Database.GetAppliedMigrations().Should().Contain(MigrationUnderTestId);
     }
 }
