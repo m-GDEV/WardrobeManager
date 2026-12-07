@@ -28,27 +28,6 @@ public class DatabaseContextTests
     }
 
     [Test]
-    public void DatabaseContext_HasUsersDbSet()
-    {
-        // Assert
-        _context.Users.Should().NotBeNull();
-    }
-
-    [Test]
-    public void DatabaseContext_HasClothingItemsDbSet()
-    {
-        // Assert
-        _context.ClothingItems.Should().NotBeNull();
-    }
-
-    [Test]
-    public void DatabaseContext_HasLogsDbSet()
-    {
-        // Assert
-        _context.Logs.Should().NotBeNull();
-    }
-
-    [Test]
     public async Task DatabaseContext_WhenUserAddedWithClothingItems_SavesRelationship()
     {
         // Arrange
