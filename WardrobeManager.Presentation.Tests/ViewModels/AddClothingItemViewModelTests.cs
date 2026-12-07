@@ -398,6 +398,154 @@ public class AddClothingItemViewModelTests
 
     #endregion
 
+    #region Quick add step (HasPhotos)
+
+    [Test]
+    public void HasPhotos_WhenNoImages_ReturnsFalse()
+    {
+        _viewModel.HasPhotos.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task HasPhotos_AfterUpload_ReturnsTrue()
+    {
+        // Arrange
+        var files = new List<IBrowserFile> { MockBrowserFile(new byte[] { 1, 2, 3, 4 }) };
+
+        // Act
+        await _viewModel.UploadImage(new InputFileChangeEventArgs(files));
+
+        // Assert - photo present means the details step
+        _viewModel.HasPhotos.Should().BeTrue();
+    }
+
+    [Test]
+    public void HasPhotos_AfterRetake_ReturnsFalse()
+    {
+        // Arrange
+        _viewModel.NewClothingItem.ImageBase64s = new List<string> { "a", "b" };
+
+        // Act
+        _viewModel.RetakePhoto();
+
+        // Assert - no photo means back to the photo step
+        _viewModel.HasPhotos.Should().BeFalse();
+    }
+
+    [Test]
+    public void HasPhotos_AfterRemovingLastImage_ReturnsFalse()
+    {
+        // Arrange
+        _viewModel.NewClothingItem.ImageBase64s = new List<string> { "a" };
+
+        // Act
+        _viewModel.RemoveImage("a");
+
+        // Assert
+        _viewModel.HasPhotos.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task SubmitAsync_WithNameAndPhotoOnly_SavesWithDefaultsForEverythingElse()
+    {
+        // Arrange - the quick-add minimum: a name and a photo
+        _viewModel.NewClothingItem = new NewClothingItemDTO
+        {
+            Name = "My Jeans",
+            ImageBase64s = new List<string> { "iVBORw0KGgoAAAANSUhEUg==" }
+        };
+        _mockApiService.Setup(s => s.AddNewClothingItemAsync(It.IsAny<NewClothingItemDTO>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await _viewModel.SubmitAsync();
+
+        // Assert
+        _mockApiService.Verify(s => s.AddNewClothingItemAsync(It.Is<NewClothingItemDTO>(d =>
+            d.Name == "My Jeans" &&
+            d.Category == ClothingCategory.None &&
+            d.Colour == ClothingColour.None &&
+            d.Size == ClothingSize.NotSpecified &&
+            d.Seasons.Count == 0 &&
+            d.Notes == null &&
+            d.ImageBase64s.Count == 1)), Times.Once);
+    }
+
+    [Test]
+    public async Task SubmitAsync_WithPhotoButEmptyName_DoesNotCallApi()
+    {
+        // Arrange - photo picked but no name typed yet: stay on the page
+        _viewModel.NewClothingItem = new NewClothingItemDTO
+        {
+            Name = "",
+            ImageBase64s = new List<string> { "iVBORw0KGgoAAAANSUhEUg==" }
+        };
+
+        // Act
+        await _viewModel.SubmitAsync();
+
+        // Assert
+        using (new AssertionScope())
+        {
+            _mockApiService.Verify(s => s.AddNewClothingItemAsync(It.IsAny<NewClothingItemDTO>()), Times.Never);
+            _mockNotificationService.Verify(
+                s => s.AddNotification(It.IsAny<string>(), NotificationType.Error),
+                Times.Once);
+        }
+    }
+
+    [Test]
+    public async Task SubmitAsync_WithPhotoAndMoreDetails_SavesEverything()
+    {
+        // Arrange - details filled in under More details still save through
+        _viewModel.NewClothingItem = new NewClothingItemDTO
+        {
+            Name = "My Jeans",
+            Category = ClothingCategory.Jeans,
+            Colour = ClothingColour.Blue,
+            Size = ClothingSize.Medium,
+            Notes = "Bought on sale",
+            Seasons = new List<Season> { Season.Fall },
+            ImageBase64s = new List<string> { "iVBORw0KGgoAAAANSUhEUg==" }
+        };
+        _mockApiService.Setup(s => s.AddNewClothingItemAsync(It.IsAny<NewClothingItemDTO>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await _viewModel.SubmitAsync();
+
+        // Assert
+        _mockApiService.Verify(s => s.AddNewClothingItemAsync(It.Is<NewClothingItemDTO>(d =>
+            d.Name == "My Jeans" &&
+            d.Category == ClothingCategory.Jeans &&
+            d.Colour == ClothingColour.Blue &&
+            d.Size == ClothingSize.Medium &&
+            d.Notes == "Bought on sale" &&
+            d.Seasons.SequenceEqual(new[] { Season.Fall }) &&
+            d.ImageBase64s.Count == 1)), Times.Once);
+    }
+
+    [Test]
+    public async Task SubmitAsync_AfterSuccessfulSave_ReturnsToPhotoStep()
+    {
+        // Arrange
+        _viewModel.NewClothingItem = new NewClothingItemDTO
+        {
+            Name = "My Jeans",
+            ImageBase64s = new List<string> { "iVBORw0KGgoAAAANSUhEUg==" }
+        };
+        _mockApiService.Setup(s => s.AddNewClothingItemAsync(It.IsAny<NewClothingItemDTO>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await _viewModel.SubmitAsync();
+
+        // Assert - the form resets, so the next add starts at the photo step again
+        _viewModel.HasPhotos.Should().BeFalse();
+    }
+
+    #endregion
+
     private static IBrowserFile MockBrowserFile(byte[] content)
     {
         var file = new Mock<IBrowserFile>();
