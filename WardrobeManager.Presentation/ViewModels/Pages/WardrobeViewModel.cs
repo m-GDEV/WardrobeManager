@@ -64,12 +64,23 @@ public partial class WardrobeViewModel(
     /// The wardrobe list with the season filter applied. An item tagged
     /// with several seasons shows up under each of them.
     /// </summary>
-    public List<ClothingItemDTO> FilteredClothingItems =>
-        ClothingItems == null
-            ? new List<ClothingItemDTO>()
-            : SeasonFilter == Season.None
-                ? ClothingItems
-                : ClothingItems.Where(item => item.Seasons.Contains(SeasonFilter)).ToList();
+    public List<ClothingItemDTO> FilteredClothingItems
+    {
+        get
+        {
+            if (ClothingItems == null)
+            {
+                return new List<ClothingItemDTO>();
+            }
+
+            if (SeasonFilter == Season.None)
+            {
+                return ClothingItems;
+            }
+
+            return ClothingItems.Where(item => item.Seasons.Contains(SeasonFilter)).ToList();
+        }
+    }
 
     /// <summary>
     /// Toggles a season on the item being edited: checking adds it,
