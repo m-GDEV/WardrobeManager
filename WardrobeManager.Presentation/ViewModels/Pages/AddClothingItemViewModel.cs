@@ -21,6 +21,13 @@ public partial class AddClothingItemViewModel(
     // Public Properties
     [ObservableProperty] private NewClothingItemDTO _newClothingItem = new();
 
+    /// <summary>
+    /// Whether at least one photo has been picked. The quick-add flow
+    /// derives its step from this: no photo yet means the photo step,
+    /// a photo means the details step.
+    /// </summary>
+    public bool HasPhotos => NewClothingItem.ImageBase64s.Count > 0;
+
     public string GetNameWithSpacesAndEmoji<T>(T value) where T : Enum
         => miscMethods.GetNameWithSpacesFromEnum(value);
     
