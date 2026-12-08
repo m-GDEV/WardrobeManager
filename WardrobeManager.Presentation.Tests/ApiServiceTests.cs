@@ -619,4 +619,37 @@ public class ApiServiceTests
         // Assert
         await act.Should().ThrowAsync<HttpRequestException>();
     }
+
+    [Test]
+    public async Task GetExceptionLogsAsync_WhenApiReturnsLogs_ReturnsThem()
+    {
+        // Arrange
+        var logs = new List<WardrobeManager.Shared.DTOs.LogDTO>
+        {
+            new() { Id = 1, Title = "Crash", Description = "boom", Type = WardrobeManager.Shared.Enums.LogType.UncaughtException, Origin = WardrobeManager.Shared.Enums.LogOrigin.Backend }
+        };
+        var mockResponse = new HttpResponseMessage
+        {
+            StatusCode = HttpStatusCode.OK,
+            Content = JsonContent.Create(logs)
+        };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Get &&
+                    req.RequestUri != null &&
+                    req.RequestUri.AbsolutePath.Contains("/logs/exceptions")
+                ),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act
+        var result = await _apiService.GetExceptionLogsAsync();
+
+        // Assert
+        result.Should().BeEquivalentTo(logs);
+    }
 }
