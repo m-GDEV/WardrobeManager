@@ -131,7 +131,7 @@
             @foreach (var season in ViewModel.Seasons)
             {
                 <label class="flex items-center gap-2 cursor-pointer">
-                    <InputCheckbox Value="@ViewModel.NewClothingItem.Seasons.Contains(season)" ValueChanged="@(() => ViewModel.ToggleSeason(season))"/>
+                    <input type="checkbox" checked="@ViewModel.NewClothingItem.Seasons.Contains(season)" @onchange="@(() => ViewModel.ToggleSeason(season))" />
                     <span>@ViewModel.GetNameWithSpacesAndEmoji(season)</span>
                 </label>
             }
