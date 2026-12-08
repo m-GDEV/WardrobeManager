@@ -88,7 +88,10 @@ builder.Services.AddAutoMapper(cfg =>
     cfg.LicenseKey = builder.Configuration["AutoMapper_License_Key"];
     
     // Add your maps here directly
-    cfg.CreateMap<Log, LogDTO>().ReverseMap();
+    cfg.CreateMap<Log, LogDTO>();
+    // A client-supplied id must never decide the stored row's id.
+    cfg.CreateMap<LogDTO, Log>()
+        .ForMember(dest => dest.Id, opt => opt.Ignore());
     cfg.CreateMap<NewClothingItemDTO, ClothingItem>()
         .ForMember(dest => dest.ItemSeasons, opt => opt.Ignore())
         .ForMember(dest => dest.Images, opt => opt.Ignore());
@@ -155,6 +158,7 @@ app.MapUserEndpoints();
 app.MapClothingEndpoints();
 app.MapImageEndpoints();
 app.MapMiscEndpoints();
+app.MapLogEndpoints();
 app.MapActionEndpoints();
 app.MapIdentityEndpoints();
 

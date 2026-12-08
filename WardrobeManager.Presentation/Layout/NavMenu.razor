@@ -1,5 +1,4 @@
-﻿@using WardrobeManager.Presentation.Components.Navgiation
-@using WardrobeManager.Shared.StaticResources
+﻿@using WardrobeManager.Shared.StaticResources
 
 @inject NavigationManager Navigation
 @inject IJSRuntime JsRuntime
@@ -48,53 +47,26 @@
                         </div>
                 </NotAuthorized>
                 <Authorized>
-                        <div class="flex flex-wrap gap-3">
+                        <div class="flex gap-3 items-center">
+                                <div class="hidden lg:flex gap-3">
+                                        <a href="/wardrobe">
+                                                <Button Type="ButtonType.Outline"
+                                                        Text="My Wardrobe"
+                                                        Icon="Person"/>
+                                        </a>
 
-                                <a href="/test">
-                                        <Button Type="ButtonType.Outline"
-                                                Text="Test"
-                                                Icon="Genetics"/>
-                                </a>
-                                <a href="/wardrobe">
-                                        <Button Type="ButtonType.Outline"
-                                                Text="My Wardrobe"
-                                                Icon="Person"/>
-                                </a>
+                                        <a href="/add">
+                                                <Button Type="ButtonType.Primary"
+                                                        Text="Add Item"
+                                                        Icon="Add"/>
+                                        </a>
 
-                                <a href="/outfits">
-                                        <Button Type="ButtonType.Outline"
-                                                Text="Outfits"
-                                                Icon="Palette"/>
-                                </a>
-
-                                <a href="/planning">
-                                        <Button Type="ButtonType.Outline"
-                                                Text="Planning"
-                                                Icon="Calendar_Month"/>
-                                </a>
-
-                                <a href="/analytics">
-                                        <Button Type="ButtonType.Outline"
-                                                Text="Analytics"
-                                                Icon="ssid_chart"/>
-                                </a>
-
-                                <a href="/add">
-                                        <Button Type="ButtonType.Primary"
-                                                Text="Add Item"
-                                                Icon="Add"/>
-                                </a>
-
-                                <a href="/photo">
-                                        <Button Type="ButtonType.Secondary"
-                                                Text="Photo"
-                                                Icon="Camera"/>
-                                </a>
-
-                                <a href="/settings">
-                                        <Button Type="ButtonType.Ghost"
-                                                Icon="Settings"/>
-                                </a>
+                                        <a href="/photo">
+                                                <Button Type="ButtonType.Secondary"
+                                                        Text="Photo"
+                                                        Icon="Camera"/>
+                                        </a>
+                                </div>
 
                                 <Avatar Name="Musa Ahmed"
                                         Size="AvatarSize.Regular"
@@ -102,8 +74,7 @@
                                         OnClick="ViewModel.ToggleUserPopover"/>
 
                                 <Popover Show="ViewModel.ShowUserPopover"
-                                         ParentId="userPopover"
-                                         Class="mt-[8vh] ml-[85vw]">
+                                         ParentId="userPopover">
                                         <Card>
                                                 <CardHeader>
                                                         <h4 class="large">User Settings</h4>
@@ -114,6 +85,13 @@
                                                 </CardHeader>
                                                 <CardContent>
                                                         <div class="pb-4">
+                                                                @* The link only renders while the popover is open, so toggling here always closes it. *@
+                                                                <a href="/diagnostics" @onclick="ViewModel.ToggleUserPopover">
+                                                                        <Button Type="ButtonType.Outline"
+                                                                                Text="Diagnostics"/>
+                                                                </a>
+                                                        </div>
+                                                        <div class="pb-4">
                                                                 <Button Type="ButtonType.Primary"
                                                                         Text="Log out"
                                                                         OnClick="@ViewModel.LogoutAsync"/>
@@ -121,7 +99,29 @@
                                                 </CardContent>
                                         </Card>
                                 </Popover>
+                        </div>
 
+                        <div class="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-base-100 border-t border-base-300 pb-[env(safe-area-inset-bottom)]">
+                                <div class="grid grid-cols-4 h-16">
+                                        <NavLink href="/wardrobe" class="flex flex-col items-center justify-center gap-1 text-xs" ActiveClass="text-primary font-bold">
+                                                <Icon Name="Person" Size="24px"/>
+                                                Wardrobe
+                                        </NavLink>
+                                        <NavLink href="/photo" class="flex flex-col items-center justify-center gap-1 text-xs" ActiveClass="text-primary font-bold">
+                                                <span class="flex items-center justify-center rounded-full bg-primary text-primary-content p-2">
+                                                        <Icon Name="Camera" Size="24px"/>
+                                                </span>
+                                                Photo
+                                        </NavLink>
+                                        <NavLink href="/add" class="flex flex-col items-center justify-center gap-1 text-xs" ActiveClass="text-primary font-bold">
+                                                <Icon Name="Add" Size="24px"/>
+                                                Add
+                                        </NavLink>
+                                        <NavLink href="/dashboard" class="flex flex-col items-center justify-center gap-1 text-xs" ActiveClass="text-primary font-bold">
+                                                <Icon Name="Dashboard" Size="24px"/>
+                                                Dashboard
+                                        </NavLink>
+                                </div>
                         </div>
                 </Authorized>
         </AuthorizeView>

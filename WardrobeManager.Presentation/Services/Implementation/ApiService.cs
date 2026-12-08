@@ -121,6 +121,11 @@ public class ApiService : IAsyncDisposable, IApiService
         return con;
     }
 
+    public async Task<List<LogDTO>> GetExceptionLogsAsync()
+    {
+        return await _httpClient.GetFromJsonAsync<List<LogDTO>>("/logs/exceptions") ?? [];
+    }
+
     #endregion
 
     #region Onboarding

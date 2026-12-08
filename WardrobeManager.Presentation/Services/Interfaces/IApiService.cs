@@ -31,6 +31,7 @@ public interface IApiService
     // Misc 
     Task<bool> CheckApiConnection();
     Task<HttpResponseMessage> AddLog(LogDTO log);
+    Task<List<LogDTO>> GetExceptionLogsAsync();
     
     // Onboarding
     Task<bool> DoesAdminUserExist();
