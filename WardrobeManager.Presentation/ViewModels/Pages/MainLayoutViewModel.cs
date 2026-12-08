@@ -27,8 +27,9 @@ public partial class MainLayoutViewModel(
 
     // Fire-and-forget: an uncaught frontend error is posted to the server
     // log so it shows up on the diagnostics page. A failure to report
-    // must never break the page that is already showing the error.
-    public async void ReportFrontendException(Exception ex)
+    // must never break the page that is already showing the error, so the
+    // failure is only noted in the browser console.
+    public async Task ReportFrontendExceptionAsync(Exception ex)
     {
         try
         {
@@ -41,8 +42,9 @@ public partial class MainLayoutViewModel(
                 Created = DateTime.UtcNow
             });
         }
-        catch
+        catch (Exception reportEx)
         {
+            Console.WriteLine($"Failed to report frontend exception: {reportEx.Message}");
         }
     }
 
