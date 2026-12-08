@@ -8,6 +8,7 @@ using System.Security.Claims;
 using WardrobeManager.Api.Database.Entities;
 using WardrobeManager.Api.Endpoints;
 using WardrobeManager.Api.Services.Interfaces;
+using WardrobeManager.Shared;
 using WardrobeManager.Shared.DTOs;
 using WardrobeManager.Shared.Enums;
 
@@ -64,6 +65,25 @@ public class MiscEndpointsTests
         {
             valueResult.Should().NotBeNull();
             valueResult!.Value.Should().Be("Unauthenticated: WardrobeManager API is active.");
+        }
+    }
+
+    #endregion
+
+    #region GetVersion
+
+    [Test]
+    public void GetVersion_ReturnsCurrentAppVersion()
+    {
+        // Act
+        var result = MiscEndpoints.GetVersion();
+
+        // Assert
+        var valueResult = result as IValueHttpResult;
+        using (new AssertionScope())
+        {
+            valueResult.Should().NotBeNull();
+            valueResult!.Value.Should().Be(AppVersion.Current);
         }
     }
 
