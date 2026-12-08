@@ -31,6 +31,16 @@ public partial class WardrobeViewModel(
     // saved item.
     [ObservableProperty] private EditedClothingItemDTO _editedItem = new();
 
+    // The images of the item being edited, shown as a gallery in the
+    // edit dialog. A copy of the saved rows — image actions apply
+    // immediately through the API and then refresh this list.
+    [ObservableProperty] private List<ClothingItemImageDTO> _editingImages = new();
+
+    // The image awaiting delete confirmation in the edit dialog.
+    [ObservableProperty] private Guid? _pendingDeleteImageGuid;
+
+    [ObservableProperty] private bool _showDeleteImageDialog;
+
     public string GetNameWithSpacesAndEmoji<T>(T value) where T : Enum
         => miscMethods.GetNameWithSpacesFromEnum(value);
 
@@ -42,6 +52,65 @@ public partial class WardrobeViewModel(
 
     public ICollection<ClothingSize> ClothingSizes { get; set; } =
         miscMethods.ConvertEnumToCollection<ClothingSize>();
+
+    public ICollection<Season> Seasons { get; set; } = SeasonValues.BaseSeasons;
+
+    /// <summary>
+    /// Season to show only items tagged with. None shows everything.
+    /// </summary>
+    [ObservableProperty] private Season _seasonFilter = Season.None;
+
+    // True while an export is being built and downloaded. The buttons
+    // are disabled for that time so the same export is not started twice.
+    [ObservableProperty] private bool _isExporting;
+
+    public List<Season> SeasonFilterOptions { get; } =
+        new() { Season.None, Season.Fall, Season.Winter, Season.Spring, Season.Summer };
+
+    /// <summary>
+    /// Display name for a season in the filter dropdown. None means no
+    /// filter, so it reads as "All seasons" instead of "None".
+    /// </summary>
+    public string GetSeasonFilterDisplay(Season season) =>
+        season == Season.None ? "All seasons" : GetNameWithSpacesAndEmoji(season);
+
+    /// <summary>
+    /// The wardrobe list with the season filter applied. An item tagged
+    /// with several seasons shows up under each of them.
+    /// </summary>
+    public List<ClothingItemDTO> FilteredClothingItems
+    {
+        get
+        {
+            if (ClothingItems == null)
+            {
+                return new List<ClothingItemDTO>();
+            }
+
+            if (SeasonFilter == Season.None)
+            {
+                return ClothingItems;
+            }
+
+            return ClothingItems.Where(item => item.Seasons.Contains(SeasonFilter)).ToList();
+        }
+    }
+
+    /// <summary>
+    /// Toggles a season on the item being edited: checking adds it,
+    /// unchecking removes it.
+    /// </summary>
+    public void ToggleSeason(Season season)
+    {
+        if (EditedItem.Seasons.Contains(season))
+        {
+            EditedItem.Seasons.Remove(season);
+        }
+        else
+        {
+            EditedItem.Seasons.Add(season);
+        }
+    }
 
     public override async Task OnInitializedAsync()
     {
@@ -88,8 +157,9 @@ public partial class WardrobeViewModel(
             Colour = item.Colour,
             Size = item.Size,
             Notes = item.Notes,
-            ImageBase64 = null // only set when the user replaces the image
+            Seasons = new List<Season>(item.Seasons),
         };
+        EditingImages = new List<ClothingItemImageDTO>(item.Images);
         UpdateActionDialogState(item.Id, ActionType.Edit, true);
     }
 
@@ -120,6 +190,7 @@ public partial class WardrobeViewModel(
             NotificationType.Success);
         UpdateActionDialogState(EditedItem.Id, ActionType.Edit, false);
         EditedItem = new EditedClothingItemDTO();
+        EditingImages = new List<ClothingItemImageDTO>();
         await FetchItemAndUpdate();
         return true;
     }
@@ -130,19 +201,29 @@ public partial class WardrobeViewModel(
     public void CancelEdit(int itemId)
     {
         EditedItem = new EditedClothingItemDTO();
+        EditingImages = new List<ClothingItemImageDTO>();
         UpdateActionDialogState(itemId, ActionType.Edit, false);
     }
 
     /// <summary>
-    /// Replace the image for the item being edited. Mirrors the upload
-    /// handling on the Add page: 5MB default max file size.
+    /// Upload additional images to the item being edited, up to 5 in
+    /// total. Images apply immediately — they are not part of the edit
+    /// draft, so they stay even if the edit is cancelled.
     /// </summary>
-    public async Task UploadEditImage(InputFileChangeEventArgs e)
+    public async Task UploadAdditionalImages(InputFileChangeEventArgs e)
     {
         try
         {
-            var img = new MemoryStream();
+            var remaining = ProjectConstants.MaxImagesPerItem - EditingImages.Count;
+            if (remaining <= 0)
+            {
+                notificationService.AddNotification(
+                    $"This item already has the maximum of {ProjectConstants.MaxImagesPerItem} images.",
+                    NotificationType.Warning);
+                return;
+            }
 
+            // 5MB default max file size
             var maxFileSize = configuration["WM_MAX_IMAGE_UPLOAD_SIZE_IN_MB"];
             int maxFileSizeNum = maxFileSize == null
                 ? ProjectConstants.MaxImageSizeInMBFallback
@@ -150,31 +231,142 @@ public partial class WardrobeViewModel(
 
             maxFileSizeNum *= 1024 * 1024; // int to megabytes
 
-            await e.File.OpenReadStream(maxAllowedSize: maxFileSizeNum).CopyToAsync(img);
-
-            EditedItem.ImageBase64 = Convert.ToBase64String(img.ToArray());
-
-            if (EditedItem.ImageBase64 == string.Empty)
+            var base64s = new List<string>();
+            foreach (var file in e.GetMultipleFiles(remaining))
             {
-                // If the image is too large it become an empty string. This is an edgecase but I can't remember how to reproduce it.
-                notificationService.AddNotification("Image size too large, try again.", NotificationType.Warning);
+                using var img = new MemoryStream();
+                await file.OpenReadStream(maxAllowedSize: maxFileSizeNum).CopyToAsync(img);
+                var base64 = Convert.ToBase64String(img.ToArray());
+
+                if (base64 == string.Empty)
+                {
+                    // If the image is too large it become an empty string. This is an edgecase but I can't remember how to reproduce it.
+                    notificationService.AddNotification("Image size too large, try again.", NotificationType.Warning);
+                    continue;
+                }
+
+                base64s.Add(base64);
             }
+
+            if (base64s.Count == 0)
+            {
+                return;
+            }
+
+            await apiService.AddImagesToItemAsync(EditedItem.Id, base64s);
+            await FetchItemAndUpdate();
+            RefreshEditingImages();
         }
-        catch (IOException ex)
+        catch (Exception ex)
         {
             notificationService.AddNotification($"Error uploading image: {ex.Message}", NotificationType.Error);
         }
     }
 
     /// <summary>
-    /// Retake the replacement photo while editing: clears the
-    /// newly captured image so the form shows the current image again.
-    /// All other draft fields are left untouched; a null ImageBase64
-    /// means "keep the current image".
+    /// Make one of the item's images the primary shown in list views.
     /// </summary>
-    public void RetakeEditPhoto()
+    public async Task SetPrimaryImageAsync(Guid imageGuid)
     {
-        EditedItem.ImageBase64 = null;
+        try
+        {
+            await apiService.SetPrimaryImageAsync(EditedItem.Id, imageGuid);
+            await FetchItemAndUpdate();
+            RefreshEditingImages();
+        }
+        catch (Exception ex)
+        {
+            notificationService.AddNotification($"Could not set primary image: {ex.Message}", NotificationType.Error);
+        }
+    }
+
+    /// <summary>
+    /// Open the delete confirmation for one of the item's images.
+    /// </summary>
+    public void RequestDeleteImage(Guid imageGuid)
+    {
+        PendingDeleteImageGuid = imageGuid;
+        ShowDeleteImageDialog = true;
+    }
+
+    /// <summary>
+    /// Close the image delete confirmation without deleting anything.
+    /// </summary>
+    public void CancelDeleteImage()
+    {
+        PendingDeleteImageGuid = null;
+        ShowDeleteImageDialog = false;
+    }
+
+    /// <summary>
+    /// Delete the image awaiting confirmation. Only that image's file
+    /// is moved to deleted storage; the item and its other images stay.
+    /// </summary>
+    public async Task ConfirmDeleteImageAsync()
+    {
+        if (PendingDeleteImageGuid == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await apiService.DeleteImageAsync(EditedItem.Id, PendingDeleteImageGuid.Value);
+            PendingDeleteImageGuid = null;
+            ShowDeleteImageDialog = false;
+            await FetchItemAndUpdate();
+            RefreshEditingImages();
+        }
+        catch (Exception ex)
+        {
+            notificationService.AddNotification($"Could not delete image: {ex.Message}", NotificationType.Error);
+        }
+    }
+
+    /// <summary>
+    /// Re-copy the edited item's images from the refreshed wardrobe
+    /// list after an image action changed them server-side.
+    /// </summary>
+    private void RefreshEditingImages()
+    {
+        var item = ClothingItems?.FirstOrDefault(i => i.Id == EditedItem.Id);
+        if (item != null)
+        {
+            EditingImages = new List<ClothingItemImageDTO>(item.Images);
+        }
+    }
+
+    /// <summary>
+    /// Downloads the wardrobe export for the currently filtered set:
+    /// the season filter applies, no filter means everything. Returns
+    /// the file to save, or null (with an error notification) when the
+    /// export failed. The actual save is the page's job — view models
+    /// have no browser download API.
+    /// </summary>
+    public async Task<ExportDownload?> ExportWardrobeAsync(string format)
+    {
+        IsExporting = true;
+        try
+        {
+            var bytes = await apiService.GetWardrobeExportAsync(
+                format, SeasonFilter == Season.None ? null : SeasonFilter);
+            var isCsv = format.Equals("csv", StringComparison.OrdinalIgnoreCase);
+            var download = new ExportDownload(
+                bytes,
+                $"wardrobe-export-{DateTime.UtcNow:yyyy-MM-dd}.{(isCsv ? "csv" : "zip")}",
+                isCsv ? "text/csv" : "application/zip");
+            notificationService.AddNotification("Wardrobe export downloaded.", NotificationType.Success);
+            return download;
+        }
+        catch (Exception ex)
+        {
+            notificationService.AddNotification($"Could not export wardrobe: {ex.Message}", NotificationType.Error);
+            return null;
+        }
+        finally
+        {
+            IsExporting = false;
+        }
     }
 
     public void UpdateActionDialogState(int itemId, ActionType actionType, bool value)
@@ -227,6 +419,11 @@ public record ShowActionDialog
     public bool ShowDelete = false;
     public bool ShowEdit = false;
 }
+
+/// <summary>
+/// A file the page should save to the user's device.
+/// </summary>
+public record ExportDownload(byte[] Content, string FileName, string ContentType);
 
 public enum ActionType
 {

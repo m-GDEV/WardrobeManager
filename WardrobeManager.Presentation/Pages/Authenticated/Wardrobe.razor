@@ -10,15 +10,30 @@
 <div class="max-w-[80%] mx-auto w-full text-center">
     <h1 class="sm:heading-text subheading-text">View your wardrobe here</h1>
 
-    <div class="flex justify-start py-4">
+    <div class="flex justify-start items-center gap-4 py-4">
         <a href="/deleted">
             <Button Type="ButtonType.Secondary" Text="Recently deleted"/>
         </a>
+        <label class="flex items-center gap-2">
+            <span>Season:</span>
+            <Select TItem="Season"
+                    Items="@ViewModel.SeasonFilterOptions"
+                    Display="x => ViewModel.GetSeasonFilterDisplay(x)"
+                    SelectedItem="@ViewModel.SeasonFilter"
+                    OnItemSelect="@((val) => ViewModel.SeasonFilter = val)"
+                    Width="100%"/>
+        </label>
+        <Button Type="ButtonType.Secondary" Text="Export JSON" Disabled="@ViewModel.IsExporting" OnClick="() => DownloadExportAsync(ExportFormat.Json)"/>
+        <Button Type="ButtonType.Secondary" Text="Export CSV" Disabled="@ViewModel.IsExporting" OnClick="() => DownloadExportAsync(ExportFormat.Csv)"/>
+        @if (ViewModel.IsExporting)
+        {
+            <span class="muted">Exporting…</span>
+        }
     </div>
 
     @if (ViewModel.ClothingItems != null)
     {
-        <DataTable Items="@ViewModel.ClothingItems" TItem="ClothingItemDTO">
+        <DataTable Items="@ViewModel.FilteredClothingItems" TItem="ClothingItemDTO">
             <DataColumns>
                 <DataTableColumn Property="x => x.Id" Header="Actions">
                     <Template>
@@ -28,7 +43,7 @@
                                 <p class="large">Edit clothing item</p>
                             </Header>
                             <Content>
-                                <NewOrEditItemSection CurrentImageGuid="@context.ImageGuid.ToString()"/>
+                                <NewOrEditItemSection/>
                             </Content>
                         </Dialog>
                         <Button Type="ButtonType.Destructive" Text="Delete" OnClick="() => ViewModel.UpdateActionDialogState(context.Id, ActionType.Delete, true)"/>
@@ -57,9 +72,28 @@
                 <DataTableColumn Property="x => x.Category"/>
                 <DataTableColumn Property="x => x.Colour"/>
                 <DataTableColumn Property="x => x.Size"/>
+                <DataTableColumn Property="@(x => string.Join(",", x.Seasons))" Header="Seasons">
+                    <Template>
+                        @string.Join(", ", context.Seasons.Select(s => ViewModel.GetNameWithSpacesAndEmoji(s)))
+                    </Template>
+                </DataTableColumn>
                 <DataTableColumn Property="x => x.Notes"/>
             </DataColumns>
         </DataTable>
     }
 
 </div>
+
+@code {
+    // Fetches the export through the authenticated API client, then
+    // hands the bytes to the browser as a file download.
+    private async Task DownloadExportAsync(ExportFormat format)
+    {
+        var download = await ViewModel.ExportWardrobeAsync(format.ToString());
+        if (download != null)
+        {
+            await JsRuntime.InvokeVoidAsync("downloadFile",
+                download.FileName, download.ContentType, Convert.ToBase64String(download.Content));
+        }
+    }
+}

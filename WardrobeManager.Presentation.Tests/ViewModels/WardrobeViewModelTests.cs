@@ -1,5 +1,6 @@
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.Configuration;
 using Moq;
 using WardrobeManager.Presentation.Services.Interfaces;
@@ -260,8 +261,43 @@ public class WardrobeViewModelTests
             _viewModel.EditedItem.Colour.Should().Be(ClothingColour.Red);
             _viewModel.EditedItem.Size.Should().Be(ClothingSize.Medium);
             _viewModel.EditedItem.Notes.Should().Be("Original notes");
-            _viewModel.EditedItem.ImageBase64.Should().BeNull();
+            _viewModel.EditingImages.Should().BeEmpty();
             _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task BeginEdit_WhenItemHasImages_CopiesImagesIntoGallery()
+    {
+        // Arrange
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var items = new List<ClothingItemDTO>
+        {
+            new ClothingItemDTO
+            {
+                Id = 1, Name = "T-Shirt", Category = ClothingCategory.TShirt,
+                Colour = ClothingColour.Red, Size = ClothingSize.Medium,
+                Images = new List<ClothingItemImageDTO>
+                {
+                    new() { ImageGuid = first, IsPrimary = true, SortOrder = 0 },
+                    new() { ImageGuid = second, IsPrimary = false, SortOrder = 1 },
+                },
+            },
+        };
+        _mockApiService.Setup(s => s.GetAllClothingItemsAsync()).ReturnsAsync(items);
+        await _viewModel.FetchItemAndUpdate();
+
+        // Act
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            _viewModel.EditingImages.Should().HaveCount(2);
+            _viewModel.EditingImages[0].ImageGuid.Should().Be(first);
+            _viewModel.EditingImages[0].IsPrimary.Should().BeTrue();
+            _viewModel.EditingImages[1].ImageGuid.Should().Be(second);
         }
     }
 
@@ -415,73 +451,403 @@ public class WardrobeViewModelTests
 
     #endregion
 
-    #region RetakeEditPhoto
+    #region SetPrimaryImageAsync
 
     [Test]
-    public async Task RetakeEditPhoto_WhenReplacementImageIsSet_ClearsItAndKeepsOtherDraftFields()
+    public async Task SetPrimaryImageAsync_CallsApiAndRefreshesGallery()
     {
-        // Arrange - editing with a newly captured replacement photo
-        await SetupWardrobeWithOneItem();
+        // Arrange
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var before = new List<ClothingItemDTO>
+        {
+            new ClothingItemDTO
+            {
+                Id = 1, Name = "T-Shirt", Category = ClothingCategory.TShirt,
+                Colour = ClothingColour.Red, Size = ClothingSize.Medium,
+                Images = new List<ClothingItemImageDTO>
+                {
+                    new() { ImageGuid = first, IsPrimary = true, SortOrder = 0 },
+                    new() { ImageGuid = second, IsPrimary = false, SortOrder = 1 },
+                },
+            },
+        };
+        var after = new List<ClothingItemDTO>
+        {
+            new ClothingItemDTO
+            {
+                Id = 1, Name = "T-Shirt", Category = ClothingCategory.TShirt,
+                Colour = ClothingColour.Red, Size = ClothingSize.Medium,
+                Images = new List<ClothingItemImageDTO>
+                {
+                    new() { ImageGuid = first, IsPrimary = false, SortOrder = 0 },
+                    new() { ImageGuid = second, IsPrimary = true, SortOrder = 1 },
+                },
+            },
+        };
+        _mockApiService.SetupSequence(s => s.GetAllClothingItemsAsync())
+            .ReturnsAsync(before)
+            .ReturnsAsync(after);
+        await _viewModel.FetchItemAndUpdate();
         _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
-        _viewModel.EditedItem.ImageBase64 = "iVBORw0KGgoAAAANSUhEUg==";
 
         // Act
-        _viewModel.RetakeEditPhoto();
+        await _viewModel.SetPrimaryImageAsync(second);
 
-        // Assert - only the replacement image is cleared (null = keep current image)
+        // Assert
+        _mockApiService.Verify(s => s.SetPrimaryImageAsync(1, second), Times.Once);
         using (new AssertionScope())
         {
-            _viewModel.EditedItem.ImageBase64.Should().BeNull();
-            _viewModel.EditedItem.Id.Should().Be(1);
-            _viewModel.EditedItem.Name.Should().Be("T-Shirt");
-            _viewModel.EditedItem.Category.Should().Be(ClothingCategory.TShirt);
-            _viewModel.EditedItem.Colour.Should().Be(ClothingColour.Red);
-            _viewModel.EditedItem.Notes.Should().Be("Original notes");
-            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeTrue();
+            _viewModel.EditingImages[0].IsPrimary.Should().BeFalse();
+            _viewModel.EditingImages[1].IsPrimary.Should().BeTrue();
+        }
+    }
+
+    #endregion
+
+    #region DeleteImage
+
+    [Test]
+    public async Task RequestDeleteImage_OpensConfirmationForThatImage()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        var guid = Guid.NewGuid();
+
+        // Act
+        _viewModel.RequestDeleteImage(guid);
+
+        // Assert
+        using (new AssertionScope())
+        {
+            _viewModel.PendingDeleteImageGuid.Should().Be(guid);
+            _viewModel.ShowDeleteImageDialog.Should().BeTrue();
         }
     }
 
     [Test]
-    public async Task RetakeEditPhoto_WhenNoReplacementImage_ImageStaysNullAndOtherFieldsUntouched()
+    public async Task CancelDeleteImage_ClosesConfirmationWithoutCallingApi()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        _viewModel.RequestDeleteImage(Guid.NewGuid());
+
+        // Act
+        _viewModel.CancelDeleteImage();
+
+        // Assert
+        using (new AssertionScope())
+        {
+            _viewModel.PendingDeleteImageGuid.Should().BeNull();
+            _viewModel.ShowDeleteImageDialog.Should().BeFalse();
+        }
+        _mockApiService.Verify(s => s.DeleteImageAsync(It.IsAny<int>(), It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Test]
+    public async Task ConfirmDeleteImageAsync_CallsApiClosesDialogAndRefreshesGallery()
+    {
+        // Arrange
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var before = new List<ClothingItemDTO>
+        {
+            new ClothingItemDTO
+            {
+                Id = 1, Name = "T-Shirt", Category = ClothingCategory.TShirt,
+                Colour = ClothingColour.Red, Size = ClothingSize.Medium,
+                Images = new List<ClothingItemImageDTO>
+                {
+                    new() { ImageGuid = first, IsPrimary = true, SortOrder = 0 },
+                    new() { ImageGuid = second, IsPrimary = false, SortOrder = 1 },
+                },
+            },
+        };
+        var after = new List<ClothingItemDTO>
+        {
+            new ClothingItemDTO
+            {
+                Id = 1, Name = "T-Shirt", Category = ClothingCategory.TShirt,
+                Colour = ClothingColour.Red, Size = ClothingSize.Medium,
+                Images = new List<ClothingItemImageDTO>
+                {
+                    new() { ImageGuid = second, IsPrimary = true, SortOrder = 0 },
+                },
+            },
+        };
+        _mockApiService.SetupSequence(s => s.GetAllClothingItemsAsync())
+            .ReturnsAsync(before)
+            .ReturnsAsync(after);
+        await _viewModel.FetchItemAndUpdate();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        _viewModel.RequestDeleteImage(first);
+
+        // Act
+        await _viewModel.ConfirmDeleteImageAsync();
+
+        // Assert
+        _mockApiService.Verify(s => s.DeleteImageAsync(1, first), Times.Once);
+        using (new AssertionScope())
+        {
+            _viewModel.ShowDeleteImageDialog.Should().BeFalse();
+            _viewModel.PendingDeleteImageGuid.Should().BeNull();
+            _viewModel.EditingImages.Should().HaveCount(1);
+            _viewModel.EditingImages[0].ImageGuid.Should().Be(second);
+            _viewModel.EditingImages[0].IsPrimary.Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task ConfirmDeleteImageAsync_WhenNothingPending_DoesNotCallApi()
     {
         // Arrange
         await SetupWardrobeWithOneItem();
         _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
 
         // Act
-        _viewModel.RetakeEditPhoto();
+        await _viewModel.ConfirmDeleteImageAsync();
 
-        // Assert - no-op
+        // Assert
+        _mockApiService.Verify(s => s.DeleteImageAsync(It.IsAny<int>(), It.IsAny<Guid>()), Times.Never);
+    }
+
+    #endregion
+
+    #region UploadAdditionalImages
+
+    [Test]
+    public async Task UploadAdditionalImages_TwoFiles_CallsApiWithBothAndRefreshes()
+    {
+        // Arrange
+        await SetupWardrobeWithOneItem();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        var files = new List<IBrowserFile>
+        {
+            MockBrowserFile(new byte[] { 1, 2, 3, 4 }),
+            MockBrowserFile(new byte[] { 5, 6 }),
+        };
+
+        // Act
+        await _viewModel.UploadAdditionalImages(new InputFileChangeEventArgs(files));
+
+        // Assert
+        _mockApiService.Verify(s => s.AddImagesToItemAsync(1,
+            It.Is<List<string>>(l => l.Count == 2 && l[0] == "AQIDBA==" && l[1] == "BQY=")), Times.Once);
+    }
+
+    [Test]
+    public async Task UploadAdditionalImages_WhenAlreadyAtFiveImages_DoesNotCallApi()
+    {
+        // Arrange
+        var guids = Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).ToArray();
+        var items = new List<ClothingItemDTO>
+        {
+            new ClothingItemDTO
+            {
+                Id = 1, Name = "T-Shirt", Category = ClothingCategory.TShirt,
+                Colour = ClothingColour.Red, Size = ClothingSize.Medium,
+                Images = guids.Select((g, i) => new ClothingItemImageDTO
+                    { ImageGuid = g, IsPrimary = i == 0, SortOrder = i }).ToList(),
+            },
+        };
+        _mockApiService.Setup(s => s.GetAllClothingItemsAsync()).ReturnsAsync(items);
+        await _viewModel.FetchItemAndUpdate();
+        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
+        var files = new List<IBrowserFile> { MockBrowserFile(new byte[] { 1 }) };
+
+        // Act
+        await _viewModel.UploadAdditionalImages(new InputFileChangeEventArgs(files));
+
+        // Assert
+        _mockApiService.Verify(s => s.AddImagesToItemAsync(It.IsAny<int>(), It.IsAny<List<string>>()), Times.Never);
+        _mockNotificationService.Verify(
+            n => n.AddNotification(It.IsAny<string>(), NotificationType.Warning), Times.Once);
+    }
+
+    #endregion
+
+    private static IBrowserFile MockBrowserFile(byte[] content)
+    {
+        var file = new Mock<IBrowserFile>();
+        file.SetupGet(f => f.Size).Returns(content.Length);
+        file.Setup(f => f.OpenReadStream(It.IsAny<long>())).Returns(new MemoryStream(content));
+        return file.Object;
+    }
+
+    #region Seasons
+
+    [Test]
+    public void ToggleSeason_WhenNotSelected_AddsSeasonToEditedItem()
+    {
+        // Act
+        _viewModel.ToggleSeason(Season.Spring);
+
+        // Assert
+        _viewModel.EditedItem.Seasons.Should().Equal(Season.Spring);
+    }
+
+    [Test]
+    public void ToggleSeason_WhenSelected_RemovesSeasonFromEditedItem()
+    {
+        // Arrange
+        _viewModel.EditedItem.Seasons = new List<Season> { Season.Spring, Season.Summer };
+
+        // Act
+        _viewModel.ToggleSeason(Season.Spring);
+
+        // Assert
+        _viewModel.EditedItem.Seasons.Should().Equal(Season.Summer);
+    }
+
+    [Test]
+    public void BeginEdit_CopiesSeasonsIntoDraftWithoutSharingTheList()
+    {
+        // Arrange
+        var item = new ClothingItemDTO
+        {
+            Id = 1,
+            Name = "Jacket",
+            Seasons = new List<Season> { Season.Fall, Season.Winter }
+        };
+
+        // Act
+        _viewModel.BeginEdit(item);
+        _viewModel.ToggleSeason(Season.Fall);
+
+        // Assert - the draft changed, the listed item did not
         using (new AssertionScope())
         {
-            _viewModel.EditedItem.ImageBase64.Should().BeNull();
-            _viewModel.EditedItem.Name.Should().Be("T-Shirt");
-            _viewModel.GetActionStateSafely(1, ActionType.Edit).Should().BeTrue();
+            _viewModel.EditedItem.Seasons.Should().Equal(Season.Winter);
+            item.Seasons.Should().Equal(Season.Fall, Season.Winter);
         }
     }
 
     [Test]
-    public async Task SubmitEditAsync_AfterRetake_KeepsCurrentImage()
+    public void FilteredClothingItems_WithSeasonFilter_ReturnsOnlyTaggedItems()
     {
-        // Arrange - capture a replacement, retake it, then save: the saved
-        // edit must carry no image so the server keeps the current one
-        await SetupWardrobeWithOneItem();
-        _viewModel.BeginEdit(_viewModel.ClothingItems![0]);
-        _viewModel.EditedItem.ImageBase64 = "iVBORw0KGgoAAAANSUhEUg==";
-        _viewModel.RetakeEditPhoto();
-        _mockApiService.Setup(s => s.EditClothingItemAsync(It.IsAny<EditedClothingItemDTO>()))
-            .Returns(Task.CompletedTask);
+        // Arrange
+        _viewModel.ClothingItems = new List<ClothingItemDTO>
+        {
+            new() { Id = 1, Name = "Jacket", Seasons = new List<Season> { Season.Fall, Season.Winter } },
+            new() { Id = 2, Name = "Tee", Seasons = new List<Season> { Season.Spring } },
+            new() { Id = 3, Name = "Scarf", Seasons = new List<Season>() },
+        };
+
+        // Act + Assert - a multi-tagged item shows up under each of its seasons
+        using (new AssertionScope())
+        {
+            _viewModel.SeasonFilter = Season.Winter;
+            _viewModel.FilteredClothingItems.Select(i => i.Id).Should().Equal(1);
+
+            _viewModel.SeasonFilter = Season.Fall;
+            _viewModel.FilteredClothingItems.Select(i => i.Id).Should().Equal(1);
+
+            _viewModel.SeasonFilter = Season.Spring;
+            _viewModel.FilteredClothingItems.Select(i => i.Id).Should().Equal(2);
+
+            _viewModel.SeasonFilter = Season.None;
+            _viewModel.FilteredClothingItems.Select(i => i.Id).Should().Equal(1, 2, 3);
+        }
+    }
+
+    [Test]
+    public void GetSeasonFilterDisplay_None_ReturnsAllSeasons()
+    {
+        _viewModel.GetSeasonFilterDisplay(Season.None).Should().Be("All seasons");
+    }
+
+    [Test]
+    public void SeasonFilterOptions_ListsAllSeasonsPlusNone()
+    {
+        _viewModel.SeasonFilterOptions.Should().Equal(
+            Season.None, Season.Fall, Season.Winter, Season.Spring, Season.Summer);
+    }
+
+    [Test]
+    public void GetSeasonFilterDisplay_Season_ReturnsNameWithEmoji()
+    {
+        // Arrange
+        _mockMiscMethods.Setup(m => m.GetNameWithSpacesFromEnum(Season.Fall)).Returns("🍂 Fall");
+
+        // Act + Assert
+        _viewModel.GetSeasonFilterDisplay(Season.Fall).Should().Be("🍂 Fall");
+    }
+
+    #endregion
+
+    #region ExportWardrobeAsync
+
+    [Test]
+    public async Task ExportWardrobeAsync_JsonNoFilter_ReturnsZipDownloadAndPassesNullSeason()
+    {
+        // Arrange
+        var bytes = new byte[] { 1, 2, 3 };
+        _mockApiService
+            .Setup(s => s.GetWardrobeExportAsync("json", null))
+            .ReturnsAsync(bytes);
 
         // Act
-        var result = await _viewModel.SubmitEditAsync();
+        var result = await _viewModel.ExportWardrobeAsync("json");
 
         // Assert
         using (new AssertionScope())
         {
-            result.Should().BeTrue();
-            _mockApiService.Verify(s => s.EditClothingItemAsync(It.Is<EditedClothingItemDTO>(d =>
-                d.Id == 1 && d.Name == "T-Shirt" && d.ImageBase64 == null)), Times.Once);
+            result.Should().NotBeNull();
+            result!.Content.Should().Equal(bytes);
+            result.ContentType.Should().Be("application/zip");
+            result.FileName.Should().Match($"wardrobe-export-{DateTime.UtcNow:yyyy-MM-dd}.zip");
+            _viewModel.IsExporting.Should().BeFalse();
         }
+        _mockApiService.Verify(s => s.GetWardrobeExportAsync("json", null), Times.Once);
+    }
+
+    [Test]
+    public async Task ExportWardrobeAsync_CsvWithSeasonFilter_PassesSeasonAndReturnsCsvDownload()
+    {
+        // Arrange
+        var bytes = new byte[] { 4, 5 };
+        _viewModel.SeasonFilter = Season.Fall;
+        _mockApiService
+            .Setup(s => s.GetWardrobeExportAsync("csv", Season.Fall))
+            .ReturnsAsync(bytes);
+
+        // Act
+        var result = await _viewModel.ExportWardrobeAsync("csv");
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().NotBeNull();
+            result!.Content.Should().Equal(bytes);
+            result.ContentType.Should().Be("text/csv");
+            result.FileName.Should().Match($"wardrobe-export-{DateTime.UtcNow:yyyy-MM-dd}.csv");
+            _viewModel.IsExporting.Should().BeFalse();
+        }
+        _mockApiService.Verify(s => s.GetWardrobeExportAsync("csv", Season.Fall), Times.Once);
+    }
+
+    [Test]
+    public async Task ExportWardrobeAsync_ApiThrows_NotifiesErrorReturnsNullAndClearsBusyFlag()
+    {
+        // Arrange
+        _mockApiService
+            .Setup(s => s.GetWardrobeExportAsync(It.IsAny<string>(), It.IsAny<Season?>()))
+            .ThrowsAsync(new HttpRequestException("boom"));
+
+        // Act
+        var result = await _viewModel.ExportWardrobeAsync("json");
+
+        // Assert
+        using (new AssertionScope())
+        {
+            result.Should().BeNull();
+            _viewModel.IsExporting.Should().BeFalse();
+        }
+        _mockNotificationService.Verify(
+            s => s.AddNotification(It.IsAny<string>(), NotificationType.Error),
+            Times.Once);
     }
 
     #endregion

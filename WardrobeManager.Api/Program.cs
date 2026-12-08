@@ -76,6 +76,7 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddScoped<IClothingService, ClothingService>();
 builder.Services.AddScoped<IFileService, FileService>();
+builder.Services.AddScoped<IWardrobeExportService, WardrobeExportService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ILoggingService, LoggingService>();
 builder.Services.AddSingleton<IDataDirectoryService, DataDirectoryService>();
@@ -88,13 +89,25 @@ builder.Services.AddAutoMapper(cfg =>
     
     // Add your maps here directly
     cfg.CreateMap<Log, LogDTO>().ReverseMap();
-    cfg.CreateMap<NewClothingItemDTO, ClothingItem>();
+    cfg.CreateMap<NewClothingItemDTO, ClothingItem>()
+        .ForMember(dest => dest.ItemSeasons, opt => opt.Ignore())
+        .ForMember(dest => dest.Images, opt => opt.Ignore());
     cfg.CreateMap<EditedClothingItemDTO, ClothingItem>()
         .ForMember(dest => dest.Id, opt => opt.Ignore())
         .ForMember(dest => dest.UserId, opt => opt.Ignore())
         .ForMember(dest => dest.User, opt => opt.Ignore())
-        .ForMember(dest => dest.ImageGuid, opt => opt.Ignore());
-    cfg.CreateMap<ClothingItemDTO, ClothingItem>().ReverseMap();
+        .ForMember(dest => dest.ImageGuid, opt => opt.Ignore())
+        .ForMember(dest => dest.ItemSeasons, opt => opt.Ignore())
+        .ForMember(dest => dest.Images, opt => opt.Ignore());
+    cfg.CreateMap<ClothingItemImage, ClothingItemImageDTO>();
+    cfg.CreateMap<ClothingItem, ClothingItemDTO>()
+        .ForMember(dest => dest.Seasons,
+            opt => opt.MapFrom(src => src.ItemSeasons.Select(s => s.Season)))
+        .ForMember(dest => dest.Images,
+            opt => opt.MapFrom(src => src.Images.OrderBy(i => i.SortOrder)));
+    cfg.CreateMap<ClothingItemDTO, ClothingItem>()
+        .ForMember(dest => dest.ItemSeasons, opt => opt.Ignore())
+        .ForMember(dest => dest.Images, opt => opt.Ignore());
 });
 
 // Entity Services

@@ -63,6 +63,40 @@ public class ApiService : IAsyncDisposable, IApiService
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task AddImagesToItemAsync(int itemId, List<string> imageBase64s)
+    {
+        var response = await _httpClient.PostAsJsonAsync<AddImagesDTO>("/clothing/add-images",
+            new AddImagesDTO { ItemId = itemId, ImageBase64s = imageBase64s });
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task SetPrimaryImageAsync(int itemId, Guid imageGuid)
+    {
+        var response = await _httpClient.PostAsJsonAsync<SetPrimaryImageDTO>("/clothing/set-primary-image",
+            new SetPrimaryImageDTO { ItemId = itemId, ImageGuid = imageGuid });
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task DeleteImageAsync(int itemId, Guid imageGuid)
+    {
+        var response = await _httpClient.PostAsJsonAsync<DeleteImageDTO>("/clothing/delete-image",
+            new DeleteImageDTO { ItemId = itemId, ImageGuid = imageGuid });
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<byte[]> GetWardrobeExportAsync(string format, Season? season)
+    {
+        var url = $"/clothing/export?format={Uri.EscapeDataString(format)}";
+        if (season != null)
+        {
+            url += $"&season={season}";
+        }
+
+        var response = await _httpClient.GetAsync(url);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsByteArrayAsync();
+    }
+
     #endregion
 
     #region Misc

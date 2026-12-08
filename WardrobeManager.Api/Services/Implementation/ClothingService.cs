@@ -44,16 +44,14 @@ public class ClothingService(
     public async Task AddNewClothingItem(string userId, NewClothingItemDTO newClothingItem)
     {
         var res = mapper.Map<ClothingItem>(newClothingItem);
-        Guid? newItemGuid = null;
-        if (miscMethods.IsValidBase64(newClothingItem.ImageBase64))
-        {
-            newItemGuid = Guid.NewGuid();
-            // decode and save file to place on disk with guid as name
-            await fileService.SaveImage(newItemGuid, newClothingItem.ImageBase64!);
-        }
+        res.ItemSeasons = BuildItemSeasons(newClothingItem.Seasons);
+
+        // The add form sends the image list; the first stored image
+        // becomes the primary.
+        var base64s = newClothingItem.ImageBase64s.Where(b => miscMethods.IsValidBase64(b)).ToList();
+        await StoreImages(res, base64s);
 
         res.UserId = userId;
-        res.ImageGuid = newItemGuid;
         await clothingRepository.CreateAsync(res);
         await clothingRepository.SaveAsync();
     }
@@ -72,20 +70,100 @@ public class ClothingService(
         mapper.Map(editedClothingItem, existingItem);
         existingItem.DateUpdated = DateTime.UtcNow;
 
-        if (miscMethods.IsValidBase64(editedClothingItem.ImageBase64))
+        // The season set is replaced wholesale: rows for seasons that were
+        // dropped are deleted, new ones are added.
+        existingItem.ItemSeasons.Clear();
+        existingItem.ItemSeasons.AddRange(BuildItemSeasons(editedClothingItem.Seasons));
+
+        await clothingRepository.SaveAsync();
+        return true;
+    }
+
+    public async Task<AddImagesResult> AddImagesToItem(string userId, int itemId, List<string> imageBase64s)
+    {
+        var item = await clothingRepository.GetAsync(userId, itemId);
+        if (item == null)
         {
-            var oldImageGuid = existingItem.ImageGuid;
-            var newItemGuid = Guid.NewGuid();
-            // decode and save file to place on disk with guid as name
-            await fileService.SaveImage(newItemGuid, editedClothingItem.ImageBase64!);
-            existingItem.ImageGuid = newItemGuid;
-            if (oldImageGuid != null)
+            logger.LogInformation($"Clothing item {itemId} not found");
+            return AddImagesResult.NotFound;
+        }
+
+        var valid = imageBase64s.Where(b => miscMethods.IsValidBase64(b)).ToList();
+        if (item.Images.Count + valid.Count > ProjectConstants.MaxImagesPerItem)
+        {
+            logger.LogInformation($"Clothing item {itemId} already has {item.Images.Count} images, refusing to add {valid.Count} more");
+            return AddImagesResult.TooMany;
+        }
+
+        await StoreImages(item, valid);
+
+        await clothingRepository.SaveAsync();
+        return AddImagesResult.Added;
+    }
+
+    public async Task<bool> SetPrimaryImage(string userId, int itemId, Guid imageGuid)
+    {
+        var item = await clothingRepository.GetAsync(userId, itemId);
+        if (item == null)
+        {
+            logger.LogInformation($"Clothing item {itemId} not found");
+            return false;
+        }
+
+        var row = item.Images.FirstOrDefault(i => i.ImageGuid == imageGuid);
+        if (row == null)
+        {
+            logger.LogInformation($"Clothing item {itemId} has no image {imageGuid}");
+            return false;
+        }
+
+        foreach (var image in item.Images)
+        {
+            image.IsPrimary = false;
+        }
+        row.IsPrimary = true;
+        item.ImageGuid = imageGuid;
+
+        await clothingRepository.SaveAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteImage(string userId, int itemId, Guid imageGuid)
+    {
+        var item = await clothingRepository.GetAsync(userId, itemId);
+        if (item == null)
+        {
+            logger.LogInformation($"Clothing item {itemId} not found");
+            return false;
+        }
+
+        var row = item.Images.FirstOrDefault(i => i.ImageGuid == imageGuid);
+        if (row == null)
+        {
+            logger.LogInformation($"Clothing item {itemId} has no image {imageGuid}");
+            return false;
+        }
+
+        var wasPrimary = row.IsPrimary;
+        item.Images.Remove(row);
+        if (wasPrimary)
+        {
+            // Removing the primary promotes the earliest remaining image
+            // so the item keeps a primary (and a list-view image).
+            var next = item.Images.OrderBy(i => i.SortOrder).FirstOrDefault();
+            if (next != null)
             {
-                await fileService.DeleteImage((Guid)oldImageGuid);
+                next.IsPrimary = true;
+                item.ImageGuid = next.ImageGuid;
+            }
+            else
+            {
+                item.ImageGuid = null;
             }
         }
 
         await clothingRepository.SaveAsync();
+        await fileService.DeleteImage(imageGuid);
         return true;
     }
 
@@ -157,11 +235,49 @@ public class ClothingService(
 
         clothingRepository.Remove(res);
         await clothingRepository.SaveAsync();
-        if (res.ImageGuid != null)
+        foreach (var image in res.Images)
         {
-            await fileService.DeleteImage((Guid)res.ImageGuid);
+            await fileService.DeleteImage(image.ImageGuid);
         }
 
         return PurgeResult.Purged;
     }
+
+    // Stores each supplied image on disk and records it on the item, in
+    // order. Callers pass already-validated base64 strings. The first
+    // image stored on an item with no images becomes its primary, and
+    // the legacy ImageGuid column is kept in sync with the primary so
+    // list views keep working.
+    private async Task StoreImages(ClothingItem item, List<string> imageBase64s)
+    {
+        var order = item.Images.Count == 0 ? 0 : item.Images.Max(i => i.SortOrder) + 1;
+        foreach (var base64 in imageBase64s)
+        {
+            var guid = Guid.NewGuid();
+            // decode and save file to place on disk with guid as name
+            await fileService.SaveImage(guid, base64);
+            var isPrimary = item.Images.Count == 0;
+            item.Images.Add(new ClothingItemImage
+            {
+                ImageGuid = guid,
+                IsPrimary = isPrimary,
+                SortOrder = order++,
+            });
+            if (isPrimary)
+            {
+                item.ImageGuid = guid;
+            }
+        }
+    }
+
+    // Normalizes a requested season list into the rows to store: combined
+    // values expand to their base seasons, duplicates collapse, and the
+    // result is ordered Fall, Winter, Spring, Summer.
+    private static List<ItemSeason> BuildItemSeasons(IEnumerable<Season> seasons) =>
+        seasons
+            .SelectMany(SeasonValues.Expand)
+            .Distinct()
+            .OrderBy(s => Array.IndexOf(SeasonValues.BaseSeasons, s))
+            .Select(s => new ItemSeason { Season = s })
+            .ToList();
 }

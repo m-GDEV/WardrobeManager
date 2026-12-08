@@ -457,4 +457,166 @@ public class ApiServiceTests
             ItExpr.Is<HttpRequestMessage>(req => req.RequestUri!.AbsolutePath.Contains("/clothing/purge")),
             ItExpr.IsAny<CancellationToken>());
     }
+
+    [Test]
+    public async Task AddImagesToItemAsync_WhenCalled_PostsToAddImagesEndpoint()
+    {
+        // Arrange
+        var mockResponse = new HttpResponseMessage { StatusCode = HttpStatusCode.OK };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Post &&
+                    req.RequestUri != null &&
+                    req.RequestUri.AbsolutePath.Contains("/clothing/add-images")),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act
+        await _apiService.AddImagesToItemAsync(42, new List<string> { "YQ==", "Yg==" });
+
+        // Assert
+        _mockHandler.Protected().Verify(
+            "SendAsync",
+            Times.Once(),
+            ItExpr.Is<HttpRequestMessage>(req => req.RequestUri!.AbsolutePath.Contains("/clothing/add-images")),
+            ItExpr.IsAny<CancellationToken>());
+    }
+
+    [Test]
+    public async Task SetPrimaryImageAsync_WhenCalled_PostsToSetPrimaryImageEndpoint()
+    {
+        // Arrange
+        var mockResponse = new HttpResponseMessage { StatusCode = HttpStatusCode.OK };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Post &&
+                    req.RequestUri != null &&
+                    req.RequestUri.AbsolutePath.Contains("/clothing/set-primary-image")),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act
+        await _apiService.SetPrimaryImageAsync(42, Guid.NewGuid());
+
+        // Assert
+        _mockHandler.Protected().Verify(
+            "SendAsync",
+            Times.Once(),
+            ItExpr.Is<HttpRequestMessage>(req => req.RequestUri!.AbsolutePath.Contains("/clothing/set-primary-image")),
+            ItExpr.IsAny<CancellationToken>());
+    }
+
+    [Test]
+    public async Task DeleteImageAsync_WhenCalled_PostsToDeleteImageEndpoint()
+    {
+        // Arrange
+        var mockResponse = new HttpResponseMessage { StatusCode = HttpStatusCode.OK };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Post &&
+                    req.RequestUri != null &&
+                    req.RequestUri.AbsolutePath.Contains("/clothing/delete-image")),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act
+        await _apiService.DeleteImageAsync(42, Guid.NewGuid());
+
+        // Assert
+        _mockHandler.Protected().Verify(
+            "SendAsync",
+            Times.Once(),
+            ItExpr.Is<HttpRequestMessage>(req => req.RequestUri!.AbsolutePath.Contains("/clothing/delete-image")),
+            ItExpr.IsAny<CancellationToken>());
+    }
+
+    [Test]
+    public async Task GetWardrobeExportAsync_WhenCalled_ReturnsBytesFromExportEndpoint()
+    {
+        // Arrange
+        var expectedBytes = new byte[] { 1, 2, 3, 4 };
+        var mockResponse = new HttpResponseMessage
+        {
+            StatusCode = HttpStatusCode.OK,
+            Content = new ByteArrayContent(expectedBytes)
+        };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Get &&
+                    req.RequestUri != null &&
+                    req.RequestUri.PathAndQuery == "/clothing/export?format=json"),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act
+        var result = await _apiService.GetWardrobeExportAsync("json", null);
+
+        // Assert
+        result.Should().Equal(expectedBytes);
+    }
+
+    [Test]
+    public async Task GetWardrobeExportAsync_WithSeason_IncludesSeasonInQuery()
+    {
+        // Arrange
+        var mockResponse = new HttpResponseMessage
+        {
+            StatusCode = HttpStatusCode.OK,
+            Content = new ByteArrayContent(new byte[] { 9 })
+        };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Get &&
+                    req.RequestUri != null &&
+                    req.RequestUri.PathAndQuery == "/clothing/export?format=csv&season=Fall"),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act
+        var result = await _apiService.GetWardrobeExportAsync("csv", WardrobeManager.Shared.Enums.Season.Fall);
+
+        // Assert
+        result.Should().Equal(new byte[] { 9 });
+    }
+
+    [Test]
+    public async Task GetWardrobeExportAsync_WhenApiFails_Throws()
+    {
+        // Arrange
+        var mockResponse = new HttpResponseMessage { StatusCode = HttpStatusCode.Unauthorized };
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(mockResponse);
+
+        // Act
+        var act = async () => await _apiService.GetWardrobeExportAsync("json", null);
+
+        // Assert
+        await act.Should().ThrowAsync<HttpRequestException>();
+    }
 }
