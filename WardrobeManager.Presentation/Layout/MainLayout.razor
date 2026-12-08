@@ -1,6 +1,6 @@
 ﻿@inherits MvvmLayoutComponentBase<WardrobeManager.Presentation.ViewModels.Pages.MainLayoutViewModel>
 
-<body class="dark min-h-full  body-text transition-all duration-300 flex flex-col relative"
+<body class="dark min-h-full body-text transition-all duration-300 flex flex-col relative pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0"
       @onclick="ViewModel.HandleMainLayoutClickEvent">
 <ErrorBoundary @ref="ViewModel.ErrorBoundary">
     <ChildContent>
