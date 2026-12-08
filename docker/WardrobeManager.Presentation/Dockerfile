@@ -15,7 +15,8 @@ RUN apt update
 RUN apt install nodejs npm -y
 
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./WardrobeManager.Presentation/WardrobeManager.Presentation.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+ARG VERSION=dev
+RUN dotnet publish "./WardrobeManager.Presentation/WardrobeManager.Presentation.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false /p:InformationalVersion=$VERSION
 
 FROM nginx:alpine AS final
 WORKDIR /usr/share/nginx/html

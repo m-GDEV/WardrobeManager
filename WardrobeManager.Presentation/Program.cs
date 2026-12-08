@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Sysinfocus.AspNetCore.Components;
 using WardrobeManager.Presentation;
+using WardrobeManager.Presentation.Components.Shared;
 using WardrobeManager.Presentation.Identity;
+using WardrobeManager.Presentation.Services;
 using WardrobeManager.Presentation.Services.Implementation;
 using WardrobeManager.Presentation.Services.Interfaces;
 using WardrobeManager.Shared.Services;
@@ -21,7 +23,24 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 // https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-8.0
 string BackendUrl = builder.Configuration["WM_BACKEND_URL"] ?? throw new Exception("WM_BACKEND_URL: configuration value not set");
 
-builder.RootComponents.Add<App>("#app");
+// Refuse to load the app when the frontend and the server are different
+// releases. A server that cannot be reached is not a mismatch, so the app
+// loads and fails the way it already does when the API is down.
+VersionCheckResult versionCheck;
+using (var versionClient = new HttpClient { BaseAddress = new Uri(BackendUrl), Timeout = TimeSpan.FromSeconds(10) })
+{
+    versionCheck = await VersionGate.CheckAsync(versionClient);
+}
+builder.Services.AddSingleton(versionCheck);
+
+if (versionCheck.Mismatched)
+{
+    builder.RootComponents.Add<VersionMismatch>("#app");
+}
+else
+{
+    builder.RootComponents.Add<App>("#app");
+}
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 // Kind of like HttpClient middleware that adds a cookie to the request 
