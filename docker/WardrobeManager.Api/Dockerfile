@@ -14,10 +14,10 @@ ARG BUILD_CONFIGURATION=Release
 ARG VERSION=dev
 # Diagnostic: the v0.1.3 builds failed at restore inside publish with no
 # error logged. Probe the NuGet endpoint first (this step must never fail
-# the build), then restore on its own with normal verbosity so a restore
+# the build), then restore on its own with diagnostic verbosity so a restore
 # failure prints the real NuGet error.
 RUN curl -s -o /dev/null -w "nuget index: %{http_code}\n" https://api.nuget.org/v3/index.json || echo "nuget probe failed (curl missing or endpoint unreachable)"
-RUN dotnet restore "./WardrobeManager.Api/WardrobeManager.Api.csproj" -v n
+RUN dotnet restore "./WardrobeManager.Api/WardrobeManager.Api.csproj" -v d
 RUN dotnet publish "./WardrobeManager.Api/WardrobeManager.Api.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false /p:InformationalVersion=$VERSION
 
 FROM base AS final
