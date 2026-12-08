@@ -11,7 +11,8 @@ WORKDIR /src
 # Publish phase
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./WardrobeManager.Api/WardrobeManager.Api.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+ARG VERSION=dev
+RUN dotnet publish "./WardrobeManager.Api/WardrobeManager.Api.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false /p:InformationalVersion=$VERSION
 
 FROM base AS final
 WORKDIR /app

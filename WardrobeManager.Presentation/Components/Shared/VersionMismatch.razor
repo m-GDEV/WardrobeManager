@@ -1,0 +1,14 @@
+@namespace WardrobeManager.Presentation.Components.Shared
+
+@using WardrobeManager.Shared
+@using WardrobeManager.Presentation.Services
+
+@inject VersionCheckResult VersionCheck
+
+<div class="h-full w-full flex flex-col justify-center items-center gap-5">
+    <h1 class="heading-text">WardrobeManager needs an update</h1>
+    <p class="subtitle-text">The site and the server are running different versions, so the site cannot load.</p>
+    <p>Site version: @AppVersion.Normalize(AppVersion.Current)</p>
+    <p>Server version: @AppVersion.Normalize(VersionCheck.ServerVersion)</p>
+    <p class="subtitle-text">Update both to the same release and refresh the page.</p>
+</div>

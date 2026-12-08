@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using WardrobeManager.Api.Database.Entities;
 using WardrobeManager.Api.Services.Interfaces;
+using WardrobeManager.Shared;
 using WardrobeManager.Shared.DTOs;
 
 namespace WardrobeManager.Api.Endpoints;
@@ -11,6 +12,7 @@ public static class MiscEndpoints {
         // Since these are misc. authorization might not be necessary
         app.MapGet("/ping", Ping);
         app.MapGet("/", Ping); // don't want blank response on /
+        app.MapGet("/version", GetVersion);
         app.MapPost("/add-log", AddLogAsync); 
     }
 
@@ -19,6 +21,10 @@ public static class MiscEndpoints {
             return Results.Ok("Authenticated: WardrobeManager API is active.");
         }
         return Results.Ok("Unauthenticated: WardrobeManager API is active.");
+    }
+
+    public static IResult GetVersion() {
+        return Results.Ok(AppVersion.Current);
     }
 
     public static async Task<IResult> AddLogAsync([FromBody] LogDTO givenLog, ILoggingService loggingService, IMapper mapper)
