@@ -11,6 +11,7 @@
     <ErrorContent Context="ex">
         @{
             // fixlater: In the future, we should maybe not display raw exceptions to the user
+            ViewModel.ReportFrontendException(ex);
             _notificationService.AddNotification($"Unhandled Exception: {ex.Message}", NotificationType.Error);
         }
     </ErrorContent>

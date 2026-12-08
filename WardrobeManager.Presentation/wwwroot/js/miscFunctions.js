@@ -16,6 +16,12 @@ function UpdateQueryParams(key, value) {
     history.replaceState(null, null, `${window.location.pathname}?${params.toString()}`);
 }
 
+// Copies plain text to the clipboard. Clipboard access needs a user
+// gesture and a secure context; both hold when called from a button tap.
+async function copyTextToClipboard(text) {
+    await navigator.clipboard.writeText(text);
+}
+
 // Saves bytes received as base64 as a file on the user's device.
 // Used for downloads the app fetches through its authenticated API
 // client, where a plain link would not carry the credentials.
