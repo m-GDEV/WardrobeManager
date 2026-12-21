@@ -11,6 +11,17 @@ If you have a suggestion that would make this better, please fork the repo and c
  4. Push to the Branch (`git push origin feature/AmazingFeature`)
  5. Open a Pull Request on Github
 
+## Pull Request Description
+Every pull request description uses these three sections:
+
+```
+# What was the issue
+# What changed
+# Solution Review
+```
+
+Solution Review holds images or video of the before and after, when the change is visible. For changes with nothing to show, describe how it was tested.
+
 ## How To Setup The Development Environment
 1. Install `.NET 8.0 SDK` for your platform
 2. Install `Node` and `npm` and make sure that they are in your PATH
