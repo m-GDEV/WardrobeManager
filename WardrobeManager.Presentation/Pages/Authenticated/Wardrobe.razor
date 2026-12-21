@@ -82,6 +82,20 @@
         </DataTable>
     }
 
+    @* Must stay outside the edit dialog: a dialog nested in another one opens inside it, not on the screen *@
+    <Dialog Show="ViewModel.ShowDeleteImageDialog" OnClose="() => ViewModel.CancelDeleteImage()">
+        <Header>
+            <h2 class="subheading-text">Delete this image?</h2>
+        </Header>
+        <Content>
+            <p>This image will be removed from the item. The item itself and its other images stay.</p>
+        </Content>
+        <Footer>
+            <Button Type="ButtonType.Destructive" Text="Delete image" OnClick="@ViewModel.ConfirmDeleteImageAsync"/>
+            <Button Type="ButtonType.Secondary" Text="Cancel" OnClick="() => ViewModel.CancelDeleteImage()"/>
+        </Footer>
+    </Dialog>
+
 </div>
 
 @code {

@@ -85,19 +85,6 @@
                 <p class="muted">Your phone will ask for camera permission the first time you take a photo. You can also pick photos from your gallery instead.</p>
             }
         </div>
-
-        <Dialog Show="ViewModel.ShowDeleteImageDialog" OnClose="() => ViewModel.CancelDeleteImage()">
-            <Header>
-                <h2 class="subheading-text">Delete this image?</h2>
-            </Header>
-            <Content>
-                <p>This image will be removed from the item. The item itself and its other images stay.</p>
-            </Content>
-            <Footer>
-                <Button Type="ButtonType.Destructive" Text="Delete image" OnClick="@ViewModel.ConfirmDeleteImageAsync"/>
-                <Button Type="ButtonType.Secondary" Text="Cancel" OnClick="() => ViewModel.CancelDeleteImage()"/>
-            </Footer>
-        </Dialog>
     </EditForm>
 
     <div class="flex gap-4 justify-center mt-2">

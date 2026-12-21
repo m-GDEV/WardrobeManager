@@ -16,6 +16,15 @@
 .sbc-stepper::before {
     z-index: 1 !important;
 }
+/* The library sets no height limit, so tall dialogs run off the screen with no way to scroll */
+.sbc-dialog-alert {
+    max-height: 100dvh;
+    overflow-y: auto;
+}
+/* The library puts tables in their own layer, which traps their dialogs under the mobile tab bar */
+.sbc-data-table {
+    z-index: auto !important;
+}
 
 
 :root {
