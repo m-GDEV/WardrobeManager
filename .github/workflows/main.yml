@@ -31,22 +31,5 @@ jobs:
         # --no-restore is used because we ran it in the previous step
         run: dotnet build --configuration Release --no-restore
 
-      - name: Report Code Coverage to DeepSource
-        env:
-          DEEPSOURCE_DSN: ${{ secrets.DEEPSOURCE_DSN }}
-        run: |
-          set -e
-          # Run your tests
-          dotnet test --collect:"XPlat Code Coverage" --logger:"console;verbosity=detailed" --settings ./coverlet.runsettings --results-directory /tmp/test-results/
-          
-          # Install DeepSource CLI
-          curl https://deepsource.io/cli | sh
-          
-          # From the root directory, run the report coverage command
-          COVERAGE_DIRECTORIES=$(find /tmp/test-results -mindepth 1 -type d)
-
-          for i in $COVERAGE_DIRECTORIES; do
-              if [ -f "$i/coverage.cobertura.xml" ]; then
-                  ./bin/deepsource report --analyzer test-coverage --key csharp --value-file $i/coverage.cobertura.xml
-              fi
-          done
+      - name: Run tests
+        run: dotnet test --configuration Release --no-build
