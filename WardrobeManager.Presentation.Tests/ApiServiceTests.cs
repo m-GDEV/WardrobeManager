@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Moq;
@@ -651,5 +651,188 @@ public class ApiServiceTests
 
         // Assert
         result.Should().BeEquivalentTo(logs);
+    }
+
+    [Test]
+    public async Task GetAllClothingItemsAsync_WhenApiUnreachable_ReturnsEmptyList()
+    {
+        // Arrange - simulate the backend being offline
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+
+        // Act
+        var result = await _apiService.GetAllClothingItemsAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetDeletedClothingItemsAsync_WhenApiUnreachable_ReturnsEmptyList()
+    {
+        // Arrange
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+
+        // Act
+        var result = await _apiService.GetDeletedClothingItemsAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetExceptionLogsAsync_WhenApiUnreachable_ReturnsEmptyList()
+    {
+        // Arrange
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+
+        // Act
+        var result = await _apiService.GetExceptionLogsAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task DoesAdminUserExist_WhenApiUnreachable_ReturnsFalse()
+    {
+        // Arrange
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+
+        // Act
+        var result = await _apiService.DoesAdminUserExist();
+
+        // Assert
+        result.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetWardrobeExportAsync_WhenApiUnreachable_ReturnsEmptyArray()
+    {
+        // Arrange
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+
+        // Act
+        var result = await _apiService.GetWardrobeExportAsync("json", null);
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AddLog_WhenApiUnreachable_ReturnsServiceUnavailable()
+    {
+        // Arrange
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+        var logDto = new WardrobeManager.Shared.DTOs.LogDTO
+        {
+            Title = "Test",
+            Description = "Test description",
+            Type = WardrobeManager.Shared.Enums.LogType.Info,
+            Origin = WardrobeManager.Shared.Enums.LogOrigin.Frontend
+        };
+
+        // Act
+        var result = await _apiService.AddLog(logDto);
+
+        // Assert
+        result.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Test]
+    public async Task CreateAdminUserIfMissing_WhenApiUnreachable_ReturnsFailure()
+    {
+        // Arrange
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+        var credentials = new AuthenticationCredentialsModel
+        {
+            Email = "admin@test.com",
+            Password = "SecurePass1!"
+        };
+
+        // Act
+        var result = await _apiService.CreateAdminUserIfMissing(credentials);
+
+        // Assert
+        result.Success.Should().BeFalse();
+        result.Message.Should().Be("Unable to reach the server.");
+    }
+
+    [Test]
+    public async Task WriteOperations_WhenApiUnreachable_DoNotThrow()
+    {
+        // Arrange
+        _mockHandler
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+
+        // Act
+        var act = async () =>
+        {
+            await _apiService.AddNewClothingItemAsync(new WardrobeManager.Shared.DTOs.NewClothingItemDTO());
+            await _apiService.EditClothingItemAsync(new WardrobeManager.Shared.DTOs.EditedClothingItemDTO());
+            await _apiService.DeleteClothingItemAsync(1);
+            await _apiService.RestoreClothingItemAsync(1);
+            await _apiService.PurgeClothingItemAsync(1);
+            await _apiService.AddImagesToItemAsync(1, []);
+            await _apiService.SetPrimaryImageAsync(1, Guid.NewGuid());
+            await _apiService.DeleteImageAsync(1, Guid.NewGuid());
+        };
+
+        // Assert
+        await act.Should().NotThrowAsync();
     }
 }
