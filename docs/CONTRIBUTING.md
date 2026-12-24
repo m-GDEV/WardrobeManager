@@ -41,8 +41,8 @@ Solution Review holds images or video of the before and after, when the change i
 
 * Keep pull requests small. Every line should earn its place.
 * At most 3 pull requests waiting for review at a time.
-* Include tests that would catch a real break. No tests for migrations.
-* Any change to Razor markup gets checked in a real browser, at desktop and phone size. ViewModel tests don't prove the page renders.
+* Include tests that would catch a real break. A migration needs a test that upgrades a filled database and keeps its data.
+* Any change to a screen gets checked in a real browser, at desktop and phone size.
 * Discuss larger features before building them.
 
 ### Merging
@@ -50,10 +50,9 @@ Solution Review holds images or video of the before and after, when the change i
 * When one pull request depends on another, stack them with GitHub's stacked pull requests (`gh stack`). Merge from the bottom up. GitHub rebases the ones above after each merge, so their commits are signed by GitHub rather than by the author.
 
 ### Code
-* Data in the database stays forever. Migrations only add, and each migration pull request says what it does to existing data. Never overwrite an original image upload.
+* Data in the database stays forever. The rebuild for 1.0 starts with a new database once, and after that migrations only add, and each migration pull request says what it does to existing data. Never overwrite an original image upload.
 * API routes stay as they are, e.g. `/clothing`, not `/api/v1/clothing`.
 * No ticket codes in code comments. A comment explains something non-obvious, or it goes.
-* Don't nest a library `<Dialog>` inside another one. It opens inside the parent instead of on the screen.
 * Never name a Docker build arg `VERSION` or any other MSBuild property. It breaks restore without an error. Use a name like `APP_VERSION`.
 
 ## How To Setup The Development Environment
