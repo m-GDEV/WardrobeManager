@@ -1,0 +1,11 @@
+# Warnings about vulnerable libraries are switched on in the repo's settings.
+# NuGet and npm get their own entries here once the new backend and app exist.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
