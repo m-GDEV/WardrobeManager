@@ -1,15 +1,8 @@
-# Contributing Document
+# Contributing
 
-Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
- 
-If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
+**Code contributions are paused until 1.0 is out**, because most of the current code is being replaced. Ideas and bug reports are very welcome: please [open an issue](https://github.com/m-GDEV/WardrobeManager/issues/new).
 
- Don't forget to give the project a star! Thanks again!
- 1. Fork the Project on Github
- 2. Create your Feature Branch named after its ticket (`git checkout -b WM-005`)
- 3. Commit your Changes (`git commit -m 'WM-005 - Refuse a second setup'`)
- 4. Push to the Branch (`git push origin WM-005`)
- 5. Open a Pull Request on Github
+The rules below apply to everyone who works on the project, AI agents included. Contributions are accepted under the project's licence, AGPL 3.0.
 
 ## Workflow Rules
 
@@ -37,11 +30,13 @@ Every pull request description uses these three sections:
 # Solution Review
 ```
 
-Solution Review holds images or video of the before and after, when the change is visible. For changes with nothing to show, describe how it was tested.
+Solution Review says how to run the change and what to try. It has images or video of the before and after when the change is visible.
 
-* Keep pull requests small. Every line should earn its place.
+* One pull request is one thing a person can pull and try, with its API, screen and tests together.
+* Most are 300 to 800 lines, not counting generated files. Split anything above 1,000. Every line should earn its place.
+* Only one open pull request at a time may change the database or the API.
 * At most 3 pull requests waiting for review at a time.
-* Include tests that would catch a real break. A migration needs a test that upgrades a filled database and keeps its data.
+* Include tests that would catch a real break. [TESTING.md](TESTING.md) says which kind to write.
 * Any change to a screen gets checked in a real browser, at desktop and phone size.
 * Discuss larger features before building them.
 
@@ -51,14 +46,29 @@ Solution Review holds images or video of the before and after, when the change i
 
 ### Code
 * Data in the database stays forever. The rebuild for 1.0 starts with a new database once, and after that migrations only add, and each migration pull request says what it does to existing data. Never overwrite an original image upload.
-* API routes stay as they are, e.g. `/clothing`, not `/api/v1/clothing`.
 * No ticket codes in code comments. A comment explains something non-obvious, or it goes.
 * Never name a Docker build arg `VERSION` or any other MSBuild property. It breaks restore without an error. Use a name like `APP_VERSION`.
+
+### Validation
+Bad data must never reach the database. Every rule is checked in up to three places:
+* **Server:** checks everything and has the final say. Simple rules, such as required fields and maximum lengths, are written once on the request classes. Rules that need the database, such as "this category is yours", live only here.
+* **App:** checks the simple rules before sending. These checks are generated from the server's API description, never written by hand.
+* **Database:** required columns, foreign keys, and unique and check constraints.
+
+A change to several rows happens in one transaction. An upload is opened as an image before it is accepted, whatever its file name says.
+
+### API versions
+People update the app and their server at different times, so an older app has to keep working. The server knows its `Current` API version and the `OldestSupported` one.
+* Adding something raises `Current`. Breaking something raises `OldestSupported` too.
+* Never change what an existing field means. Add a new field instead.
+* When unsure whether a change breaks an older app, raise `OldestSupported`.
+* The version is a number the app sends with each request. It isn't part of the address, so routes look like `/items`, not `/v1/items`.
+* The app's types and version number are generated from the server, never edited by hand.
 
 ## How To Setup The Development Environment
 1. Install `.NET 11 SDK` for your platform
 2. Install `Node` and `npm` and make sure that they are in your PATH
-4. Install `docker`
+3. Install `docker`
 
 ## How To Run The Project Locally
 1. Clone the repository with `git clone https://github.com/m-GDEV/WardrobeManager` and run `cd ./WardrobeManager`
@@ -66,7 +76,7 @@ Solution Review holds images or video of the before and after, when the change i
   * In one, run `cd ./WardrobeManager.Presentation` and `dotnet watch -lp https`
   * In the other, run `cd ./WardrobeManager.Api` and `dotnet watch -lp https`
 3. Go to `https://localhost:7026` and see the backend running
-3. Go to `https://localhost:7147` and see the frontend running
+4. Go to `https://localhost:7147` and see the frontend running
 
 ## How To Run Tests
-TODO: actually make tests before you fill this out lol
+Run `dotnet test` in the main folder.
