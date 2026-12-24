@@ -1,224 +1,47 @@
-<!-- https://github.com/othneildrew/Best-README-Template -->
-
 <div align="center">
 
-![GitHub commit activity](https://img.shields.io/github/commit-activity/m/m-GDEV/WardrobeManager)
-[![Contributors](https://img.shields.io/github/contributors/m-GDEV/WardrobeManager.svg)](https://github.com/m-GDEV/WardrobeManager/graphs/contributors)
-[![Forks](https://img.shields.io/github/forks/m-GDEV/WardrobeManager.svg?style=flat)](https://github.com/m-GDEV/WardrobeManager/network/members)
-![GitHub Repo stars](https://img.shields.io/github/stars/m-GDEV/WardrobeManager?style=flat&link=https%3A%2F%2Fgithub.com%2Fm-GDEV%2FWardrobeManager%2Fstargazers)
-[![Issues](https://img.shields.io/github/issues/m-GDEV/WardrobeManager.svg)](https://github.com/m-GDEV/WardrobeManager/issues)
-[![AGPL 3.0 License](https://img.shields.io/github/license/m-GDEV/WardrobeManager.svg)](https://github.com/m-GDEV/WardrobeManager/blob/master/LICENSE.txt)
-![Website](https://img.shields.io/website?url=https%3A%2F%2Fwardrobemanager.connectwithmusa.com%2F&up_message=active&down_message=inactive&label=demo&link=https%3A%2F%2Fwardrobemanager.connectwithmusa.com%2F)
+<img src="docs/images/banner.webp" alt="Preview of the new app: an outfit picked for tomorrow, and a closet with filters by type and colour" width="100%">
 
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/m-GDEV/WardrobeManager/BuildAndPushApiDockerImage.yml?branch=master&style=flat&label=API%20Docker%20Image%20Build&link=https%3A%2F%2Fgithub.com%2Fm-GDEV%2FWardrobeManager%2Factions%2Fworkflows%2FBuildAndPushApiDockerImage.yml)
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/m-GDEV/WardrobeManager/BuildAndPushPresentationDockerImage.yml?branch=master&style=flat&label=Presentation%20Docker%20Image%20Build&link=https%3A%2F%2Fgithub.com%2Fm-GDEV%2FWardrobeManager%2Factions%2Fworkflows%2FBuildAndPushPresentationDockerImage.yml)
+<br>
 
-![Docker Image Size](https://img.shields.io/docker/image-size/tmclncy/wardrobemanager-api?sort=date&label=API%20Docker%20Image%20Size&link=https%3A%2F%2Fhub.docker.com%2Frepository%2Fdocker%2Ftmclncy%2Fwardrobemanager-api%2Fgeneral)
-![Docker Image Size](https://img.shields.io/docker/image-size/tmclncy/wardrobemanager-presentation?sort=date&label=Presentation%20Docker%20Image%20Size&link=https%3A%2F%2Fhub.docker.com%2Frepository%2Fdocker%2Ftmclncy%2Fwardrobemanager-presentation%2Fgeneral)
+# WardrobeManager
+
+**A self-hosted app for your clothes. See everything you own, and plan what to wear.**
+
+[![Licence](https://img.shields.io/badge/licence-AGPL%203.0-6e2a1e?style=flat-square)](LICENSE.txt)
+[![Progress to 1.0](https://img.shields.io/github/milestones/progress-percent/m-GDEV/WardrobeManager/1?style=flat-square&color=6e2a1e&label=1.0)](https://github.com/m-GDEV/WardrobeManager/milestone/1)
+
+[What's coming](#whats-coming-in-10) · [Can I use it now?](#can-i-use-it-now) · [Roadmap](docs/roadmap.md) · [Report a bug](https://github.com/m-GDEV/WardrobeManager/issues/new)
 
 </div>
 
+> [!IMPORTANT]
+> **Version 1.0 is being built from scratch**, with a new Android app, website and server. The picture above is a design preview, and there is nothing to install yet.
 
- 
- <!--
- [![LinkedIn](https://img.shields.io/badge/-LinkedIn-black.svg?logo=linkedin&colorB=555)](https://linkedin.com/in/musa-ahmed)
--->
+## What's coming in 1.0
 
-<!-- PROJECT LOGO -->
-<br />
-<div align="center">
-  <a href="https://github.com/m-GDEV/WardrobeManager">
-    <img src="WardrobeManager.Presentation/wwwroot/img/icon.webp" alt="Logo" width="200" height="200">
-  </a>
+* **Fill your closet fast:** Pick a pile of photos at once and sort them into types together.
+* **Clean photos:** Remove the background on your own server. The original is always kept.
+* **Find anything:** Filter by type, colour and season, even without a connection.
+* **Plan outfits:** Swipe through tops, bottoms and shoes until it looks right, then pick a day.
+* **Get suggestions:** Shuffle an outfit from your own clothes. Mark what goes well together, and it comes up more often.
+* **Shop smarter:** Take a photo in the shop, try it with what you own, and see if you already have something like it.
+* **Keep control:** Your photos stay on your server, and you can export everything.
 
-<h3 align="center">WardrobeManager</h3>
+Follow along in the [1.0 milestone](https://github.com/m-GDEV/WardrobeManager/milestone/1). Ideas for later are in the [roadmap](docs/roadmap.md).
 
-  <p align="center">
-    Welcome to the world’s first ever all-in-one wardrobe management solution
-    <br />
-    <a href="https://github.com/m-GDEV/WardrobeManager/docs"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
-    <a href="https://wardrobemanager.connectwithmusa.com/">View Demo</a>
-    ·
-    <a href="https://github.com/m-GDEV/WardrobeManager/issues/new">Report Bug</a>
-    ·
-    <a href="https://github.com/m-GDEV/WardrobeManager/issues/new">Request Feature</a>
-  </p>
-</div>
+## Can I use it now?
 
+Not yet. The last version, 0.1.6, is an early one with a different design, and its Add page crashes, so you can't put clothes in it. Data from 0.1.x won't carry over to 1.0 either.
 
+To hear when 1.0 is ready, click **Watch** at the top of this page, then **Custom** and **Releases**.
 
-<!-- TABLE OF CONTENTS -->
-# Links
-* [About The Project](#about-the-project)
-* [Built With](#built-with)
-* [Installation](#installation)
-* [Roadmap](#roadmap)
-* [Contributing](#contributing)
-  * [Development Environment](#development-environment)
-* [License](#license)
-* [Contact](#contact)
-* [Acknowledgements](#acknowledgements)
+## Contributing
 
-<!-- ABOUT THE PROJECT -->
-# About The Project
+Ideas and bug reports are welcome, so please [open an issue](https://github.com/m-GDEV/WardrobeManager/issues/new). Code has to wait until 1.0 is out, because most of what is here will be replaced. The project's rules are in [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
-> **A rebuild is under way.** Version 1.0 is a fresh start, with a new phone app and a new backend. Data from 0.1.x will not carry over. Ideas and bug reports are welcome, but please hold off on code until 1.0 is out, because most of what is here will be replaced.
+## Licence and credits
 
-Wardrobe Manager simplifies clothing organization and outfit planning. Add and manage clothing items with images, track wear frequency, and specify preferred combinations. Set wash schedules, mark favorites, and filter by season. This fully open-source application helps optimize wardrobe choices and plan outfits effortlessly. Easily self-hostable, Wardrobe Manager puts you in control of your clothing data and helps you build the perfect look, every time.
+WardrobeManager is free software under the [AGPL 3.0](LICENSE.txt), made by [Musa Ahmed](https://github.com/m-GDEV).
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-![Demo Video](./docs/demo-video.gif)
-
-## Built With
-
-![](https://img.shields.io/badge/ASP.NET%20Web%20Api-512BD4?logo=.NET&logoColor=white)
-![](https://img.shields.io/badge/Blazor%20Web%20Assembly-512BD4?logo=Blazor&logoColor=white)
-![](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?logo=tailwindcss?logoColor=white)
-![](https://img.shields.io/badge/DaisyUI-1AD1A5?logo=daisyui?logoColor=white)
-![](https://img.shields.io/badge/Bootstrap%20Icons-7952B3?logo=bootstrap&logoColor=white)
-![](https://img.shields.io/badge/Docker-2496ED&logo=docker?logoColor=white)
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-<!-- GETTING STARTED -->
-# Installation
-
-### Docker
-
-To deploy this application yourself (self-hosted) you can use **docker compose** with an environment file to configure the app.
-
-`docker-compose.yml` (this is likely out of date, check [here](https://github.com/m-GDEV/WardrobeManager/tree/master/docker-compose.yml) for the most up to date version):
-
-```yml
-services:
-  wardrobe-manager-api:
-    image: tmclncy/wardrobemanager-api:latest
-    container_name: wardrobe-manager-api
-    env_file:
-      ./docker/config.env # change this to the right location
-    ports:
-      - "9000:8080"
-    volumes:
-      - ./data:/data # you may use a local bind-mount or an actual docker volume
-
-  wardrobe-manager-presentation:
-    image: tmclncy/wardrobemanager-presentation:latest
-    container_name: wardrobe-manager-presentation
-    env_file:
-      ./docker/config.env # change this to the right location
-    ports:
-      - "9001:80"
-```
-
-`config.env` (this is likely out of date, check [here](https://github.com/m-GDEV/WardrobeManager/tree/master/docker-compose.yml) for the most up to date version)
-```dotenv
-# Wardrobe Manager Example Configuration File
-
-# These settings will afffect the API and Presentation
-
-# Url of WardrobeManager.Presentation
-WM_FRONTEND_URL=https://localhost:9001
-
-# Url of WardrobeManager.Api
-WM_BACKEND_URL=https://localhost:9000
-
-# Maximum image upload size 
-WM_MAX_IMAGE_UPLOAD_SIZE_IN_MB=5
-
-# Persistent storage location (do not change if running in docker, change docker volume mount instead)
-WM_DATA_DIRECTORY=/data
-
-# Not prefix with 'WM_' as Blazor WASM applications do not have server logs 
-# https://learn.microsoft.com/en-us/aspnet/core/fundamentals/logging
-# Allowed Levels: Trace, Debug, Information, Warning, Error, Critical, None
-Logging__LogLevel__Default=Information
-```
-
-**Example setup guide (on UNIX based systems):**
-```bash
-# Make new directory & go into it:
-cd ~
-mkdir wardrobe-manager
-cd wardrobe-manager
-
-# Download docker-compose.yml:
-curl -LO https://raw.githubusercontent.com/m-GDEV/WardrobeManager/master/docker-compose.yml
-
-# Download config.env:
-curl -LO https://raw.githubusercontent.com/m-GDEV/WardrobeManager/master/docker/config.env
-
-# Modify docker-compose.yml & config.env as appropriate
-vi docker-compose.yml
-vi config.env
-
-# Run application with docker compose
-docker compose up -d
-```
-
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-<!-- ROADMAP -->
-# Roadmap
-
-The current work is the 1.0 rebuild. Ideas for later are in [docs/roadmap.md](docs/roadmap.md).
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- CONTRIBUTING -->
-# Contributing
-
-## Development Environment
-
-1. Clone the repository: `git clone https://github.com/m-GDEV/WardrobeManager`
-2. Open solution in IDE of your choice
-3. Make sure you have npm and nodejs installed and that they are in your PATH
-4. Run both projects with 'dotnet watch' launch profile
-5. Profit
-
-Code contributions open again after 1.0. Until then, please [open an issue](https://github.com/m-GDEV/WardrobeManager/issues/new) with ideas or bugs. The project's rules are in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Top contributors:
-
-<a href="https://github.com/m-GDEV/WardrobeManager/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=m-GDEV/WardrobeManager" alt="contrib.rocks image" />
-</a>
-
-
-
-<!-- LICENSE -->
-# License
-
-Distributed under the AGPL 3.0 License. See `LICENSE.txt` for more information.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- CONTACT -->
-# Contact
-
-Musa Ahmed - [musaa.ahmed7@gmail.com](mailto:musaa.ahmed7@gmail.com)
-
-Project Link: [https://github.com/m-GDEV/WardrobeManager](https://github.com/m-GDEV/WardrobeManager)
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- ACKNOWLEDGMENTS -->
-# Acknowledgments
-
-* [Best-README-Template: for this cool template](https://github.com/othneildrew/Best-README-Template)
-
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
+The clothes in the picture come from the [Clothing dataset](https://github.com/alexeygrigorev/clothing-dataset-small), which is in the public domain (CC0).
