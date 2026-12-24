@@ -1,6 +1,6 @@
 # Contributing
 
-**Code contributions are paused until 1.0 is out**, because most of the current code is being replaced. Ideas and bug reports are very welcome: please [open an issue](https://github.com/m-GDEV/WardrobeManager/issues/new).
+**Code contributions are paused until 1.0 is out**, because the app is still taking shape. Ideas and bug reports are very welcome: please [open an issue](https://github.com/m-GDEV/WardrobeManager/issues/new).
 
 The rules below apply to everyone who works on the project, AI agents included. Contributions are accepted under the project's licence, AGPL 3.0.
 
@@ -65,18 +65,17 @@ People update the app and their server at different times, so an older app has t
 * The version is a number the app sends with each request. It isn't part of the address, so routes look like `/items`, not `/v1/items`.
 * The app's types and version number are generated from the server, never edited by hand.
 
-## How To Setup The Development Environment
-1. Install `.NET 11 SDK` for your platform
-2. Install `Node` and `npm` and make sure that they are in your PATH
-3. Install `docker`
+## Repo Layout
+* `backend/`: the server and its tests. Each feature gets a folder in `Features/`, with one file per action.
+* `frontend/`: the app for phones and the website. It gets added with WM-005.
+* `docs/`: these documents.
 
 ## How To Run The Project Locally
-1. Clone the repository with `git clone https://github.com/m-GDEV/WardrobeManager` and run `cd ./WardrobeManager`
-2. Open two terminals
-  * In one, run `cd ./WardrobeManager.Presentation` and `dotnet watch -lp https`
-  * In the other, run `cd ./WardrobeManager.Api` and `dotnet watch -lp https`
-3. Go to `https://localhost:7026` and see the backend running
-4. Go to `https://localhost:7147` and see the frontend running
+You need the .NET 11 SDK.
+
+1. Clone the repository with `git clone https://github.com/m-GDEV/WardrobeManager` and run `cd WardrobeManager/backend`
+2. Run `dotnet watch --project WardrobeManager.Api`
+3. Go to `http://localhost:5100/health`. It should say "Healthy"
 
 ## How To Run Tests
-Run `dotnet test` in the main folder.
+Run `dotnet test` in the `backend` folder.

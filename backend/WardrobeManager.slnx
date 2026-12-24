@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="WardrobeManager.Api/WardrobeManager.Api.csproj" />
+  <Project Path="WardrobeManager.Api.Tests/WardrobeManager.Api.Tests.csproj" />
+</Solution>

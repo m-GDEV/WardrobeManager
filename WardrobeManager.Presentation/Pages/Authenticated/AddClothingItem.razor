@@ -1,9 +1,0 @@
-﻿@page "/add"
-@using WardrobeManager.Presentation.Components.Clothing
-@namespace WardrobeManager.Presentation.Pages.Authenticated
-@attribute [Authorize]
-@inherits MvvmComponentBase<WardrobeManager.Presentation.ViewModels.Pages.AddClothingItemViewModel>
-
-@* The add form lives in NewItemSection, shared with /photo. *@
-
-<NewItemSection />
