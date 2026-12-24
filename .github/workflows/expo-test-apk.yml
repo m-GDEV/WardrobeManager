@@ -1,0 +1,44 @@
+name: Expo test APK
+
+on:
+  push:
+    branches: ["expo-test"]
+    paths: ["spike/app/**", ".github/workflows/expo-test-apk.yml"]
+
+concurrency:
+  group: expo-test-apk
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: spike/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: spike/app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+      # Signed with the public debug key. The real app gets its own key.
+      - run: ./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+        working-directory: spike/app/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expo-test-apk
+          path: spike/app/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
