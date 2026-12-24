@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace WardrobeManager.Api.Tests.Integration;
 
@@ -8,7 +7,7 @@ public class HealthTests
     [Test]
     public async Task ServerStartsAndSaysItIsHealthy()
     {
-        await using var server = new WebApplicationFactory<Program>();
+        await using var server = new TestServer();
         using var client = server.CreateClient();
 
         var response = await client.GetAsync("/health");

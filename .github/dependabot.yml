@@ -1,5 +1,5 @@
 # Warnings about vulnerable libraries are switched on in the repo's settings.
-# npm gets its own entry here once the new app exists.
+# Expo decides which versions of its packages work together, so those are updated by hand with `npx expo install --fix`.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -16,4 +16,18 @@ updates:
       interval: monthly
     groups:
       nuget:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "expo*"
+      - dependency-name: "react*"
+      - dependency-name: "@types/react"
+      - dependency-name: "eslint*"
+      - dependency-name: "typescript"
+    groups:
+      npm:
         patterns: ["*"]

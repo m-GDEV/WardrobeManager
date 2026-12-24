@@ -1,0 +1,115 @@
+export type Me = { name: string; email: string };
+export type Account = { name: string; email: string; password: string };
+type Tokens = { accessToken: string; refreshToken: string; expiresIn: number };
+type Problem = { detail?: string; errors?: Record<string, string[]> };
+
+export type Store = {
+  get: (key: string) => string | null;
+  set: (key: string, value: string) => void;
+  remove: (key: string) => void;
+};
+
+/** The server answered, but not with what we asked for. The message can be shown to the user. */
+export class ServerError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+/** There was no answer at all. */
+export class NoConnection extends Error {
+  constructor() {
+    super("Can't reach the server. Check your connection and try again.");
+  }
+}
+
+const TIMEOUT = 15_000;
+const REFRESH_TOKEN = 'refreshToken';
+
+type Options = {
+  store: Store;
+  address: () => string;
+  /** The website logs in with a cookie, which the browser keeps. The phone keeps tokens. */
+  useCookie: boolean;
+  fetch?: typeof fetch;
+  now?: () => number;
+};
+
+export function createClient({ store, address, useCookie, fetch: send = fetch, now = Date.now }: Options) {
+  let access = { token: '', until: 0 };
+  let renewing: Promise<string> | undefined;
+
+  async function call(path: string, init: RequestInit = {}, body?: object): Promise<Response> {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), TIMEOUT);
+    try {
+      return await send(address() + path, {
+        ...init,
+        ...(body && { method: 'POST', body: JSON.stringify(body) }),
+        headers: { ...init.headers, ...(body && { 'Content-Type': 'application/json' }) },
+        credentials: useCookie ? 'include' : 'omit',
+        signal: stop.signal,
+      });
+    } catch {
+      throw new NoConnection();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function check(response: Response): Promise<Response> {
+    if (response.ok) return response;
+    const problem: Problem = await response.json().catch(() => ({}));
+    const message = Object.values(problem.errors ?? {})[0]?.[0] ?? problem.detail;
+    throw new ServerError(response.status, message ?? `The server answered with error ${response.status}.`);
+  }
+
+  function keep(tokens: Tokens) {
+    // Renew a little early, so a token doesn't run out on its way to the server.
+    access = { token: tokens.accessToken, until: now() + (tokens.expiresIn - 30) * 1000 };
+    store.set(REFRESH_TOKEN, tokens.refreshToken);
+    return access.token;
+  }
+
+  function forget() {
+    access = { token: '', until: 0 };
+    store.remove(REFRESH_TOKEN);
+  }
+
+  /** Requests that run out at the same moment share one renewal. */
+  function renew(): Promise<string> {
+    renewing ??= (async () => {
+      const response = await call('/api/refresh', {}, { refreshToken: store.get(REFRESH_TOKEN) ?? '' });
+      // Only a clear no ends the login. A server that is down or restarting doesn't.
+      if (response.status === 400 || response.status === 401) forget();
+      return keep(await (await check(response)).json());
+    })().finally(() => { renewing = undefined; });
+    return renewing;
+  }
+
+  async function get<T>(path: string): Promise<T> {
+    if (useCookie) return (await check(await call(path))).json();
+
+    const withToken = (token: string) => call(path, { headers: { Authorization: `Bearer ${token}` } });
+    const hasToken = access.token !== '' && now() < access.until;
+    let response = await withToken(hasToken ? access.token : await renew());
+    if (response.status === 401 && hasToken) response = await withToken(await renew());
+    return (await check(response)).json();
+  }
+
+  return {
+    get,
+    forget,
+    mayBeLoggedIn: () => useCookie || store.get(REFRESH_TOKEN) !== null,
+    isSetUpNeeded: async (): Promise<boolean> => (await (await check(await call('/api/setup'))).json()).isNeeded,
+    setUp: async (account: Account) => { await check(await call('/api/setup', {}, account)); },
+    async logIn(email: string, password: string) {
+      const response = await check(await call('/api/login', {}, { email, password, useCookie }));
+      if (!useCookie) keep(await response.json());
+    },
+    async logOut() {
+      if (useCookie) await check(await call('/api/logout', { method: 'POST' }));
+      forget();
+    },
+  };
+}

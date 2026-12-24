@@ -62,20 +62,34 @@ People update the app and their server at different times, so an older app has t
 * Adding something raises `Current`. Breaking something raises `OldestSupported` too.
 * Never change what an existing field means. Add a new field instead.
 * When unsure whether a change breaks an older app, raise `OldestSupported`.
-* The version is a number the app sends with each request. It isn't part of the address, so routes look like `/items`, not `/v1/items`.
+* The version is a number the app sends with each request. It isn't part of the address, so routes look like `/api/items`, not `/api/v1/items`.
 * The app's types and version number are generated from the server, never edited by hand.
 
 ## Repo Layout
 * `backend/`: the server and its tests. Each feature gets a folder in `Features/`, with one file per action.
-* `frontend/`: the app for phones and the website. It gets added with WM-005.
+* `frontend/`: the Expo app, for phones and the website. Screens are in `src/app/`.
 * `docs/`: these documents.
 
 ## How To Run The Project Locally
-You need the .NET 11 SDK.
+You need the .NET 11 SDK and Node 24.
 
-1. Clone the repository with `git clone https://github.com/m-GDEV/WardrobeManager` and run `cd WardrobeManager/backend`
-2. Run `dotnet watch --project WardrobeManager.Api`
-3. Go to `http://localhost:5100/health`. It should say "Healthy"
+1. Clone the repository with `git clone https://github.com/m-GDEV/WardrobeManager`
+2. Start the server: in `backend`, run `dotnet watch --project WardrobeManager.Api`
+3. Start the website: in `frontend`, run `npm install` once, then `npm run web`
+4. Go to `http://localhost:8081`
+
+The server keeps its data in `backend/WardrobeManager.Api/data`. Delete that folder to start over.
+
+### On A Phone
+The phone and the computer have to be on the same network.
+
+1. Start the server with `dotnet run --project WardrobeManager.Api --urls http://0.0.0.0:5100`
+2. In `frontend`, run `npm start`, and scan the code with the [Expo Go](https://expo.dev/go) app
+3. Enter `http://<the computer's address>:5100` as the server address
 
 ## How To Run Tests
-Run `dotnet test` in the `backend` folder.
+* Server: `dotnet test` in `backend`
+* App: `npm test`, `npm run types` and `npm run lint` in `frontend`
+
+### Changing The Database
+In `backend/WardrobeManager.Api`, run `dotnet tool restore` once, then `dotnet ef migrations add <Name> -o Data/Migrations`.
