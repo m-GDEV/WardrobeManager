@@ -22,6 +22,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/withTrustedNetwork",
       "expo-router",
       "expo-status-bar",
       "expo-font",

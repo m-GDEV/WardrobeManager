@@ -18,7 +18,10 @@ public static class SetUp
     public static void Map(IEndpointRouteBuilder api)
     {
         api.MapGet("/setup", Status).AllowAnonymous();
-        api.MapPost("/setup", Create).AllowAnonymous();
+        api.MapPost("/setup", Create).AllowAnonymous()
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<SetUpStatus> Status(AppDb db, CancellationToken stop) =>

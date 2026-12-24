@@ -1,9 +1,11 @@
 using WardrobeManager.Api.Features.Account;
+using WardrobeManager.Api.Features.Versions;
 using WardrobeManager.Api.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddDatabase();
 builder.AddLogin();
+builder.AddApiDescription();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
@@ -19,10 +21,13 @@ await app.UpgradeDatabaseAsync();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 if (app.Environment.IsDevelopment()) app.UseCors();
+app.UseVersionCheck();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+GetVersion.Map(app);
 
 // Every endpoint in here needs a login unless it says otherwise.
 var api = app.MapGroup("/api").RequireAuthorization();

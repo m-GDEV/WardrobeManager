@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using WardrobeManager.Api.Data;
 using WardrobeManager.Api.Infrastructure;
@@ -13,7 +14,10 @@ public record LogInRequest(
 
 public static class LogIn
 {
-    public static void Map(IEndpointRouteBuilder api) => api.MapPost("/login", Handle).AllowAnonymous();
+    public static void Map(IEndpointRouteBuilder api) => api.MapPost("/login", Handle).AllowAnonymous()
+        .Produces<AccessTokenResponse>()
+        .ProducesProblem(StatusCodes.Status401Unauthorized)
+        .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
     private static async Task<IResult> Handle(LogInRequest request, UserManager<User> users, SignInManager<User> logins)
     {
