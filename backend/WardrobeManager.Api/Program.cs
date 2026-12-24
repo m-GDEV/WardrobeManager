@@ -1,6 +1,35 @@
+using WardrobeManager.Api.Features.Account;
+using WardrobeManager.Api.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
+builder.AddDatabase();
+builder.AddLogin();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddValidation();
+builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
+// While developing, the website runs on its own port. Otherwise the server hosts it.
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .WithOrigins("http://localhost:8081").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
 var app = builder.Build();
+await app.UpgradeDatabaseAsync();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+if (app.Environment.IsDevelopment()) app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapHealthChecks("/health");
+
+// Every endpoint in here needs a login unless it says otherwise.
+var api = app.MapGroup("/api").RequireAuthorization();
+SetUp.Map(api);
+LogIn.Map(api);
+RefreshLogin.Map(api);
+LogOut.Map(api);
+GetMe.Map(api);
+
 app.Run();

@@ -1,0 +1,40 @@
+import { DMSerifDisplay_400Regular, useFonts } from '@expo-google-fonts/dm-serif-display';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
+import { SessionProvider, useSession } from '@/server/session';
+import { Button, Page } from '@/ui/form';
+import { useTheme } from '@/ui/theme';
+
+export default function Layout() {
+  return (
+    <SessionProvider>
+      <StatusBar style="auto" />
+      <Screens />
+    </SessionProvider>
+  );
+}
+
+function Screens() {
+  const t = useTheme();
+  const { state, refresh, canChangeServer, changeServer } = useSession();
+  const [fontsLoaded, fontsFailed] = useFonts({ DMSerifDisplay_400Regular });
+
+  if (state.at === 'starting' || !(fontsLoaded || fontsFailed)) return <View style={{ flex: 1, backgroundColor: t.page }} />;
+  if (state.at === 'noAnswer') {
+    return (
+      <Page title="No answer" intro={state.message}>
+        <Button label="Try again" onPress={refresh} />
+        {canChangeServer && <Button quiet label="Change server" onPress={changeServer} />}
+      </Page>
+    );
+  }
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.page } }}>
+      <Stack.Protected guard={state.at === 'home'}><Stack.Screen name="index" /></Stack.Protected>
+      <Stack.Protected guard={state.at === 'logIn'}><Stack.Screen name="login" /></Stack.Protected>
+      <Stack.Protected guard={state.at === 'setUp'}><Stack.Screen name="setup" /></Stack.Protected>
+      <Stack.Protected guard={state.at === 'connect'}><Stack.Screen name="connect" /></Stack.Protected>
+    </Stack>
+  );
+}
