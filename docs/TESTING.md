@@ -2,8 +2,6 @@
 
 A test is worth having when it would catch a real break. A test that only repeats the code, checks a constant, or confirms that one method calls another gets deleted.
 
-These rules are for the code written for 1.0. The tests of the old code go away together with it.
-
 ## Unit tests
 
 For methods with real logic, such as the outfit generator, date rules or the version check. No database and no web server.

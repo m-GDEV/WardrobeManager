@@ -32,13 +32,13 @@ Follow along in the [1.0 milestone](https://github.com/m-GDEV/WardrobeManager/mi
 
 ## Can I use it now?
 
-Not yet. The last version, 0.1.6, is an early one with a different design, and its Add page crashes, so you can't put clothes in it. Data from 0.1.x won't carry over to 1.0 either.
+Not yet. The last version, 0.1.6, is an early one with a different design, and its Add page crashes, so you can't put clothes in it. Data from 0.1.x won't carry over to 1.0 either. The old code is still available under the [`old-app` tag](https://github.com/m-GDEV/WardrobeManager/tree/old-app).
 
 To hear when 1.0 is ready, click **Watch** at the top of this page, then **Custom** and **Releases**.
 
 ## Contributing
 
-Ideas and bug reports are welcome, so please [open an issue](https://github.com/m-GDEV/WardrobeManager/issues/new). Code has to wait until 1.0 is out, because most of what is here will be replaced. The project's rules are in [CONTRIBUTING.md](docs/CONTRIBUTING.md).
+Ideas and bug reports are welcome, so please [open an issue](https://github.com/m-GDEV/WardrobeManager/issues/new). Code has to wait until 1.0 is out, because the app is still taking shape. The project's rules are in [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## Licence and credits
 
