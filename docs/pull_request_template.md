@@ -1,3 +1,10 @@
+# What was the issue
+
+# What changed
+
+# Solution Review
+<!-- Images and/or video of the before and after, if applicable -->
+
 General Acceptance Criteria 
 
 * [ ] Responsive UI & Consistent Theme
