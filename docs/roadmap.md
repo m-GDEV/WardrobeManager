@@ -28,6 +28,9 @@ WardrobeManager is being rebuilt for 1.0, with a new phone app and a new backend
 * Household accounts
 * Location, language and currency settings
 * Storage and image quality settings
+* More colour themes
+* A short tutorial for new users
+* OpenTelemetry support
 * An iPhone app
 * Google Play and F-Droid
 
