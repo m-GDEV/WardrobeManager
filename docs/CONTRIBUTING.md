@@ -6,25 +6,25 @@ If you have a suggestion that would make this better, please fork the repo and c
 
  Don't forget to give the project a star! Thanks again!
  1. Fork the Project on Github
- 2. Create your Feature Branch named after its ticket (`git checkout -b TS-030`)
- 3. Commit your Changes (`git commit -m 'TS-030 - Return a DTO from GET /user'`)
- 4. Push to the Branch (`git push origin TS-030`)
+ 2. Create your Feature Branch named after its ticket (`git checkout -b WM-005`)
+ 3. Commit your Changes (`git commit -m 'WM-005 - Refuse a second setup'`)
+ 4. Push to the Branch (`git push origin WM-005`)
  5. Open a Pull Request on Github
 
 ## Workflow Rules
 
 ### Tickets
 Work is tracked as GitHub issues, numbered in order.
-* User stories: `US-XXX - <summary>`, e.g. `US-014 - Filter by Season`
-* Tasks: `TS-XXX - <summary>`, e.g. `TS-030 - Fix API security issues`
+* Every ticket is named `WM-XXX - <summary>`, e.g. `WM-005 - Create the account and log in`.
+* `US-XXX` and `TS-XXX` tickets are from before the 1.0 rebuild and are all closed.
 
 ### Branches
-* A pull request for a ticket uses the ticket code as its branch name, e.g. `TS-030`.
+* A pull request for a ticket uses the ticket code as its branch name, e.g. `WM-005`.
 * Work with no ticket uses a short descriptive name, e.g. `fix-dialog-scroll`.
 * Never push to `master`. Every change goes through a pull request.
 
 ### Commits
-* Commits for a ticket start with the ticket code: `TS-003 - Description here`.
+* Commits for a ticket start with the ticket code: `WM-005 - Description here`.
 * The body says why the change was made, when that isn't obvious.
 * Stage files by name. Don't run `git add -A` without checking what it picks up.
 
