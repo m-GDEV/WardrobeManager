@@ -7,7 +7,7 @@
 [![Forks](https://img.shields.io/github/forks/m-GDEV/WardrobeManager.svg?style=flat)](https://github.com/m-GDEV/WardrobeManager/network/members)
 ![GitHub Repo stars](https://img.shields.io/github/stars/m-GDEV/WardrobeManager?style=flat&link=https%3A%2F%2Fgithub.com%2Fm-GDEV%2FWardrobeManager%2Fstargazers)
 [![Issues](https://img.shields.io/github/issues/m-GDEV/WardrobeManager.svg)](https://github.com/m-GDEV/WardrobeManager/issues)
-[![MIT License](https://img.shields.io/github/license/m-GDEV/WardrobeManager.svg)](https://github.com/m-GDEV/WardrobeManager/blob/master/LICENSE.txt)
+[![AGPL 3.0 License](https://img.shields.io/github/license/m-GDEV/WardrobeManager.svg)](https://github.com/m-GDEV/WardrobeManager/blob/master/LICENSE.txt)
 ![Website](https://img.shields.io/website?url=https%3A%2F%2Fwardrobemanager.connectwithmusa.com%2F&up_message=active&down_message=inactive&label=demo&link=https%3A%2F%2Fwardrobemanager.connectwithmusa.com%2F)
 
 ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/m-GDEV/WardrobeManager/BuildAndPushApiDockerImage.yml?branch=master&style=flat&label=API%20Docker%20Image%20Build&link=https%3A%2F%2Fgithub.com%2Fm-GDEV%2FWardrobeManager%2Factions%2Fworkflows%2FBuildAndPushApiDockerImage.yml)
@@ -63,6 +63,8 @@
 
 <!-- ABOUT THE PROJECT -->
 # About The Project
+
+> **A rebuild is under way.** Version 1.0 is a fresh start, with a new phone app and a new backend. Data from 0.1.x will not carry over. Ideas and bug reports are welcome, but please hold off on code until 1.0 is out, because most of what is here will be replaced.
 
 Wardrobe Manager simplifies clothing organization and outfit planning. Add and manage clothing items with images, track wear frequency, and specify preferred combinations. Set wash schedules, mark favorites, and filter by season. This fully open-source application helps optimize wardrobe choices and plan outfits effortlessly. Easily self-hostable, Wardrobe Manager puts you in control of your clothing data and helps you build the perfect look, every time.
 
@@ -163,27 +165,7 @@ docker compose up -d
 <!-- ROADMAP -->
 # Roadmap
 
-- [x] Add, view, edit, and delete clothing items
-- [x] Login with multiple user accounts
-- [x] Customize UI using over 20+ different themes
-- [x] Advanced filtering & searching of clothing items
-- [x] Ability to deploy application with Docker Compose (update readme)
-- [x] Use native authentication, do not rely on Auth0
-- [ ] Figure out how to sync client & server versions
-- [ ] Responsive UI
-- [ ] Write tests
-- [ ] Outfits
-  - [ ] Create "outfits", collection of multiple clothing items
-  - [ ] Generate outfits dynamically
-  - [ ] Group outfits together by colour theme (neutral, vibrant, etc)
-  - [ ] Dynamically generate outfits based on color theme (neutral, vibrant, etc)
-- [ ] Generate thumbnails & use them
-- [ ] Image processing
-  - [ ] Use image processing to detect most common color in image of clothing item
-  - [ ] Use image processing to "magically" remove backound of uploaded images
-- [ ] Maybe: user management & admin dashboard
-
-See the [open projects](https://github.com/m-GDEV/WardrobeManager/projects) for a full list of proposed features & a more detailed roadmap.
+The current work is the 1.0 rebuild. Ideas for later are in [docs/roadmap.md](docs/roadmap.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -200,16 +182,7 @@ See the [open projects](https://github.com/m-GDEV/WardrobeManager/projects) for 
 4. Run both projects with 'dotnet watch' launch profile
 5. Profit
 
-Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
-
-If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
-Don't forget to give the project a star! Thanks again!
-
-1. Fork the Project on Github
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request on Github
+Code contributions open again after 1.0. Until then, please [open an issue](https://github.com/m-GDEV/WardrobeManager/issues/new) with ideas or bugs. The project's rules are in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -224,7 +197,7 @@ Don't forget to give the project a star! Thanks again!
 <!-- LICENSE -->
 # License
 
-Distributed under the GPL 3.0 License. See `LICENSE.txt` for more information.
+Distributed under the AGPL 3.0 License. See `LICENSE.txt` for more information.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
