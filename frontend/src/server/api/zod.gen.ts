@@ -18,6 +18,14 @@ export const zHttpValidationProblemDetails = z.object({
     errors: z.optional(z.record(z.string(), z.array(z.string())))
 });
 
+export const zItemSummary = z.object({
+    id: z.uuid(),
+    photoId: z.uuid(),
+    width: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    height: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    createdAt: z.iso.datetime()
+});
+
 export const zLogInRequest = z.object({
     email: z.string().check(z.maxLength(256), z.regex(/\S/)),
     password: z.string().check(z.maxLength(128), z.regex(/\S/)),
@@ -56,6 +64,13 @@ export const zSetUpStatus = z.object({
     isNeeded: z.boolean()
 });
 
+export const zStream = z.string();
+
+export const zUploadedPhoto = z.object({
+    itemId: z.uuid(),
+    photoId: z.uuid()
+});
+
 /**
  * OK
  */
@@ -91,3 +106,29 @@ export const zPostApiRefreshResponse = zAccessTokenResponse;
  * OK
  */
 export const zGetApiMeResponse = zMe;
+
+export const zPutApiUploadsByUploadIdBody = zStream;
+
+export const zPutApiUploadsByUploadIdPath = z.object({
+    uploadId: z.uuid()
+});
+
+/**
+ * OK
+ */
+export const zPutApiUploadsByUploadIdResponse = zUploadedPhoto;
+
+export const zGetApiPhotosByPhotoIdBySizePath = z.object({
+    photoId: z.uuid(),
+    size: z.string().check(z.regex(/^(small|large|original)$/))
+});
+
+/**
+ * OK
+ */
+export const zGetApiPhotosByPhotoIdBySizeResponse = zStream;
+
+/**
+ * OK
+ */
+export const zGetApiItemsResponse = z.array(zItemSummary);

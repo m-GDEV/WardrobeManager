@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224075258_CreateAccount";
+    public override string LastMigrationId => "20261225092227_AddItemsAndPhotos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -82,6 +82,79 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("UserToken");
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.Item", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "CreatedAt");
+
+                b.ToTable("Item");
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.ItemPhoto", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FileHash")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Format")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Height")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("ItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("UploadId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Width")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ItemId", "SortOrder");
+
+                b.HasIndex("ItemId", "UserId");
+
+                b.HasIndex("UserId", "UploadId")
+                    .IsUnique();
+
+                b.ToTable("ItemPhoto", t =>
+                    {
+                        t.HasCheckConstraint("CK_ItemPhoto_FileHash", "length(FileHash) = 64");
+
+                        t.HasCheckConstraint("CK_ItemPhoto_Format", "Format IN ('Jpeg', 'Png', 'Heic')");
+
+                        t.HasCheckConstraint("CK_ItemPhoto_Size", "Width > 0 AND Height > 0");
+
+                        t.HasCheckConstraint("CK_ItemPhoto_SortOrder", "SortOrder >= 0");
+                    });
             });
 
         modelBuilder.Entity("WardrobeManager.Api.Data.User", b =>
@@ -185,6 +258,30 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.Item", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.ItemPhoto", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.Item", null)
+                    .WithMany("Photos")
+                    .HasForeignKey("ItemId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.Item", b =>
+            {
+                b.Navigation("Photos");
             });
 #pragma warning restore 612, 618
     }

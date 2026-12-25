@@ -88,18 +88,41 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
     return renewing;
   }
 
-  async function get<T>(path: string): Promise<T> {
-    if (useCookie) return (await check(await call(path))).json();
+  /** What proves the login in a request. The browser adds its cookie by itself. */
+  async function loginHeaders(): Promise<Record<string, string>> {
+    if (useCookie) return {};
+    return { Authorization: `Bearer ${access.token !== '' && now() < access.until ? access.token : await renew()}` };
+  }
 
-    const withToken = (token: string) => call(path, { headers: { Authorization: `Bearer ${token}` } });
-    const hasToken = access.token !== '' && now() < access.until;
-    let response = await withToken(hasToken ? access.token : await renew());
-    if (response.status === 401 && hasToken) response = await withToken(await renew());
-    return (await check(response)).json();
+  async function withLogin(request: (login: Record<string, string>) => Promise<Response>): Promise<Response> {
+    const before = access.token;
+    let response = await request(await loginHeaders());
+    // The server can refuse a token early, for example after it lost its keys.
+    if (response.status === 401 && !useCookie && access.token === before) response = await request({ Authorization: `Bearer ${await renew()}` });
+    return check(response);
+  }
+
+  async function get<T>(path: string): Promise<T> {
+    return (await withLogin((login) => call(path, { headers: login }))).json();
+  }
+
+  /** Sending a photo works differently on the phone and in a browser, so the caller does that part. */
+  async function upload(path: string, transfer: (url: string, headers: Record<string, string>) => Promise<Response>) {
+    await withLogin(async (login) => {
+      try {
+        return await transfer(address() + path, { 'Api-Version': String(apiVersion), ...login });
+      } catch {
+        throw new NoConnection();
+      }
+    });
   }
 
   return {
     get,
+    upload,
+    loginHeaders,
+    urlOf: (path: string) => address() + path,
+    address,
     forget,
     mayBeLoggedIn: () => useCookie || store.get(REFRESH_TOKEN) !== null,
     getVersion: async (): Promise<ServerVersion> => (await check(await call('/api/version'))).json(),

@@ -22,6 +22,14 @@ export type HttpValidationProblemDetails = {
     };
 };
 
+export type ItemSummary = {
+    id: string;
+    photoId: string;
+    width: number;
+    height: number;
+    createdAt: string;
+};
+
 export type LogInRequest = {
     email: string;
     password: string;
@@ -58,6 +66,13 @@ export type SetUpRequest = {
 
 export type SetUpStatus = {
     isNeeded: boolean;
+};
+
+export type Stream = Blob | File;
+
+export type UploadedPhoto = {
+    itemId: string;
+    photoId: string;
 };
 
 export type GetApiVersionData = {
@@ -213,3 +228,95 @@ export type GetApiMeResponses = {
 };
 
 export type GetApiMeResponse = GetApiMeResponses[keyof GetApiMeResponses];
+
+export type PutApiUploadsByUploadIdData = {
+    body: Stream;
+    path: {
+        uploadId: string;
+    };
+    query?: never;
+    url: '/api/uploads/{uploadId}';
+};
+
+export type PutApiUploadsByUploadIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Payload Too Large
+     */
+    413: ProblemDetails;
+};
+
+export type PutApiUploadsByUploadIdError = PutApiUploadsByUploadIdErrors[keyof PutApiUploadsByUploadIdErrors];
+
+export type PutApiUploadsByUploadIdResponses = {
+    /**
+     * OK
+     */
+    200: UploadedPhoto;
+};
+
+export type PutApiUploadsByUploadIdResponse = PutApiUploadsByUploadIdResponses[keyof PutApiUploadsByUploadIdResponses];
+
+export type GetApiPhotosByPhotoIdBySizeData = {
+    body?: never;
+    path: {
+        photoId: string;
+        size: string;
+    };
+    query?: never;
+    url: '/api/photos/{photoId}/{size}';
+};
+
+export type GetApiPhotosByPhotoIdBySizeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetApiPhotosByPhotoIdBySizeError = GetApiPhotosByPhotoIdBySizeErrors[keyof GetApiPhotosByPhotoIdBySizeErrors];
+
+export type GetApiPhotosByPhotoIdBySizeResponses = {
+    /**
+     * OK
+     */
+    200: Stream;
+};
+
+export type GetApiPhotosByPhotoIdBySizeResponse = GetApiPhotosByPhotoIdBySizeResponses[keyof GetApiPhotosByPhotoIdBySizeResponses];
+
+export type GetApiItemsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/items';
+};
+
+export type GetApiItemsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiItemsError = GetApiItemsErrors[keyof GetApiItemsErrors];
+
+export type GetApiItemsResponses = {
+    /**
+     * OK
+     */
+    200: Array<ItemSummary>;
+};
+
+export type GetApiItemsResponse = GetApiItemsResponses[keyof GetApiItemsResponses];
