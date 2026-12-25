@@ -43,7 +43,8 @@ public static class DeleteItem
         await using var transaction = await db.Database.BeginTransactionAsync();
         db.Items.Remove(item);
         await db.SaveChangesAsync();
-        // The database takes the item out of its outfits. An outfit without any items is no use.
+        // The database takes the item out of its outfits and plans. Those without any items are no use.
+        await db.PlannedOutfits.Where(p => p.UserId == userId && p.Items.Count == 0).ExecuteDeleteAsync();
         await db.Outfits.Where(o => o.UserId == userId && o.Items.Count == 0).ExecuteDeleteAsync();
         await transaction.CommitAsync();
 

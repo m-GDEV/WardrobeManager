@@ -37,6 +37,10 @@ export const zChangePasswordRequest = z.object({
     newPassword: z.string().check(z.minLength(8), z.maxLength(128), z.regex(/\S/))
 });
 
+export const zChangePlanItemsRequest = z.object({
+    itemIds: z.array(z.uuid()).check(z.minLength(1), z.maxLength(30))
+});
+
 export const zClothingGroup = z.enum([
     'hat',
     'outerwear',
@@ -148,7 +152,29 @@ export const zItemDetails = z.object({
     colourIds: z.array(z.uuid()),
     seasonIds: z.array(z.uuid()),
     photos: z.array(zPhotoSummary),
-    outfits: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+    outfits: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    days: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    timesWorn: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    lastWorn: z.nullable(z.iso.date())
+});
+
+export const zPlanDetails = z.object({
+    id: z.uuid(),
+    date: z.iso.date(),
+    copiedFromOutfitId: z.nullable(z.uuid()),
+    name: z.nullable(z.string()),
+    isSkipped: z.boolean(),
+    items: z.array(zItemSummary)
+});
+
+export const zPlannedOutfitId = z.object({
+    id: z.uuid()
+});
+
+export const zPlanOutfitRequest = z.object({
+    date: z.nullable(z.iso.date().check(z.regex(/\S/))),
+    outfitId: z.nullable(z.uuid()),
+    itemIds: z.nullable(z.array(z.uuid()).check(z.maxLength(30)))
 });
 
 export const zProblemDetails = z.object({
@@ -215,6 +241,10 @@ export const zSetUpRequest = z.object({
 
 export const zSetUpStatus = z.object({
     isNeeded: z.boolean()
+});
+
+export const zSkipPlanRequest = z.object({
+    isSkipped: z.nullable(z.boolean())
 });
 
 export const zStream = z.string();
@@ -384,6 +414,10 @@ export const zGetApiItemsByIdPath = z.object({
     id: z.uuid()
 });
 
+export const zGetApiItemsByIdQuery = z.object({
+    today: z.optional(z.iso.date())
+});
+
 /**
  * OK
  */
@@ -488,6 +522,63 @@ export const zPutApiOutfitsByIdPath = z.object({
  * No Content
  */
 export const zPutApiOutfitsByIdResponse = z.void();
+
+export const zGetApiPlansQuery = z.object({
+    from: z.iso.date(),
+    to: z.iso.date()
+});
+
+/**
+ * OK
+ */
+export const zGetApiPlansResponse = z.array(zPlanDetails);
+
+export const zPostApiPlansBody = zPlanOutfitRequest;
+
+/**
+ * OK
+ */
+export const zPostApiPlansResponse = zPlannedOutfitId;
+
+export const zDeleteApiPlansByIdPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zDeleteApiPlansByIdResponse = z.void();
+
+export const zGetApiPlansByIdPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * OK
+ */
+export const zGetApiPlansByIdResponse = zPlanDetails;
+
+export const zPutApiPlansByIdItemsBody = zChangePlanItemsRequest;
+
+export const zPutApiPlansByIdItemsPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zPutApiPlansByIdItemsResponse = z.void();
+
+export const zPutApiPlansByIdSkippedBody = zSkipPlanRequest;
+
+export const zPutApiPlansByIdSkippedPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zPutApiPlansByIdSkippedResponse = z.void();
 
 /**
  * OK
