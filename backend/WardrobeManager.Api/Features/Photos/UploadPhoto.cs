@@ -10,7 +10,7 @@ namespace WardrobeManager.Api.Features.Photos;
 public record UploadedPhoto(Guid ItemId, Guid PhotoId);
 
 /// <summary>
-/// Adds an item from one photo. The app chooses the upload's id, so it can safely send the same upload again
+/// Adds an item from one photo, or adds the photo to an item that already exists. The app chooses the upload's id, so it can safely send the same upload again
 /// when it didn't get an answer.
 /// </summary>
 public static class UploadPhoto
@@ -23,10 +23,11 @@ public static class UploadPhoto
         .Produces<UploadedPhoto>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .ProducesProblem(StatusCodes.Status401Unauthorized)
+        .ProducesProblem(StatusCodes.Status404NotFound)
         .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
     private static async Task<IResult> Handle(
-        Guid uploadId, HttpRequest request, ClaimsPrincipal login, AppDb db, PhotoStore store, PhotoReader reader, TimeProvider time, CancellationToken stop)
+        Guid uploadId, Guid? itemId, HttpRequest request, ClaimsPrincipal login, AppDb db, PhotoStore store, PhotoReader reader, TimeProvider time, CancellationToken stop)
     {
         var userId = login.GetUserId();
         if (await FindAsync(db, userId, uploadId) is { } earlier)
@@ -46,11 +47,27 @@ public static class UploadPhoto
             await using var transaction = await db.Database.BeginTransactionAsync(stop);
             if (await FindAsync(db, userId, uploadId) is { } justNow) return Results.Ok(justNow);
 
+            Item? item = null;
+            var sortOrder = 0;
+            if (itemId is not null)
+            {
+                item = await db.Items.SingleOrDefaultAsync(i => i.Id == itemId && i.UserId == userId, stop);
+                if (item is null) return Results.Problem("The item for this photo doesn't exist any more.", statusCode: StatusCodes.Status404NotFound);
+
+                var photos = db.ItemPhotos.Where(p => p.ItemId == itemId);
+                if (await photos.CountAsync(stop) >= Item.MaxPhotos)
+                    return Results.Problem($"An item can have {Item.MaxPhotos} photos at most.", statusCode: StatusCodes.Status400BadRequest);
+                sortOrder = await photos.MaxAsync(p => (int?)p.SortOrder, stop) + 1 ?? 0;
+            }
+
             var now = time.GetUtcNow().UtcDateTime;
+            if (item is null) db.Items.Add(item = new Item { Id = Guid.NewGuid(), UserId = userId, CreatedAt = now });
             var photo = new ItemPhoto
             {
                 Id = Guid.NewGuid(),
+                ItemId = item.Id,
                 UserId = userId,
+                SortOrder = sortOrder,
                 UploadId = uploadId,
                 FileHash = hash,
                 Format = details.Format,
@@ -58,8 +75,7 @@ public static class UploadPhoto
                 Height = details.Height,
                 CreatedAt = now,
             };
-            var item = new Item { Id = Guid.NewGuid(), UserId = userId, CreatedAt = now, Photos = { photo } };
-            db.Items.Add(item);
+            db.ItemPhotos.Add(photo);
             await db.SaveChangesAsync(stop);
 
             // From here on the files are in their final place, so they go again if the database can't finish.
