@@ -1,0 +1,68 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import type { AllLists, ItemDetails, ItemSummary } from '@/server/api/types.gen';
+import { server } from '@/server/session';
+import { useLoad } from '@/server/useLoad';
+import { Problem, useSubmit } from '@/ui/form';
+import { ItemForm } from '@/ui/itemForm';
+import { useIsWide } from '@/ui/layout';
+import { Photo } from '@/ui/photo';
+import { Screen } from '@/ui/screen';
+import { Failed } from '@/ui/states';
+import { useTheme } from '@/ui/theme';
+
+/** Goes through the unfinished items one by one. */
+export default function ReviewDetails() {
+  const t = useTheme();
+  const router = useRouter();
+  const { data: all, problem, load } = useLoad<ItemSummary[]>('/api/items');
+  const { data: lists } = useLoad<AllLists>('/api/lists');
+  // The list from when the page opened, so it doesn't shift while the user works through it.
+  const [ids, setIds] = useState<string[]>();
+  const [at, setAt] = useState(0);
+  if (all && !ids) setIds(all.filter((item) => item.needsReview).map((item) => item.id));
+
+  const id = ids?.[at];
+  const next = () => (ids && at + 1 < ids.length ? setAt(at + 1) : router.dismissTo('/review'));
+  return (
+    <Screen title="Details" back="/review">
+      {!ids && !!problem && <Failed message={problem} retry={load} />}
+      {ids && id && lists && (
+        <>
+          <Text role="status" style={{ color: t.quiet, fontSize: 16 }}>{at + 1} of {ids.length}</Text>
+          <OneItem key={id} id={id} lists={lists} next={next} />
+        </>
+      )}
+      {ids?.length === 0 && <Text style={{ color: t.text, fontSize: 16 }}>Every item has its details.</Text>}
+    </Screen>
+  );
+}
+
+function OneItem({ id, lists, next }: { id: string; lists: AllLists; next: () => void }) {
+  const isWide = useIsWide();
+  const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}`);
+  const finish = useSubmit(async () => { await server.put('/api/items/complete', { itemIds: [id], isComplete: true }); next(); });
+  if (!item) return problem ? <Failed message={problem} retry={load} /> : null;
+  return (
+    <View style={[styles.item, isWide && styles.sideBySide]}>
+      <Photo id={item.photos[0]!.id} size="large" width={isWide ? 260 : 200} label={item.name ?? 'This item'} whole />
+      <View style={{ flex: 1, gap: 14 }}>
+        <Problem>{finish.problem}</Problem>
+        <ItemForm
+          item={item}
+          lists={lists}
+          saved={next}
+          saveLabel="Save and next"
+          extra={{ label: 'Mark as finished', onPress: finish.submit }}
+          cancel={{ label: 'Skip for now', onPress: next }}
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  item: { gap: 20 },
+  sideBySide: { flexDirection: 'row', gap: 32 },
+});

@@ -1,9 +1,10 @@
 import { ServerError } from '../server/client';
 
 /** One photo on its way to the server. Its id goes along, so sending it twice never adds it twice. */
-export type Upload = { id: string; name: string; server: string; problem?: string; /** Set when the photo belongs to an item that already exists. */ itemId?: string };
+export type Upload = { id: string; name: string; server: string; problem?: string; /** Set when the photo belongs to an item that already exists. */ itemId?: string; /** The server already has this photo. */ isDuplicate?: boolean; allowDuplicate?: boolean };
 
-export const pathOf = ({ id, itemId }: Upload) => `/api/uploads/${id}${itemId ? `?itemId=${itemId}` : ''}`;
+export const pathOf = ({ id, itemId, allowDuplicate }: Upload) =>
+  `/api/uploads/${id}?allowDuplicate=${!!allowDuplicate}${itemId ? `&itemId=${itemId}` : ''}`;
 
 /** Where the photos wait. On the phone that's storage, so they survive closing the app. */
 export type Place = {
@@ -35,6 +36,8 @@ export function createQueue(place: Place, server: () => string) {
 
   const without = (id: string) => progress.uploads.filter((upload) => upload.id !== id);
 
+  const replace = (changed: Upload) => update({ uploads: progress.uploads.map((upload) => (upload.id === changed.id ? changed : upload)) });
+
   /** Sends one photo at a time, until none is left or the server can't be reached. */
   async function run() {
     if (isRunning) return;
@@ -49,7 +52,8 @@ export function createQueue(place: Place, server: () => string) {
           await place.send(next);
         } catch (error) {
           if (isTemporary(error)) throw error;
-          update({ uploads: progress.uploads.map((upload) => (upload.id === next.id ? { ...upload, problem: (error as Error).message } : upload)) });
+          const isDuplicate = error instanceof ServerError && error.status === 409;
+          replace({ ...next, problem: (error as Error).message, isDuplicate });
           continue;
         }
         update({ uploads: without(next.id), added: progress.added + 1 });
@@ -68,6 +72,10 @@ export function createQueue(place: Place, server: () => string) {
     run,
     add(uploads: Upload[]) {
       update({ uploads: [...progress.uploads, ...uploads] });
+      void run();
+    },
+    addAnyway(upload: Upload) {
+      replace({ ...upload, problem: undefined, isDuplicate: undefined, allowDuplicate: true });
       void run();
     },
     remove(upload: Upload) {

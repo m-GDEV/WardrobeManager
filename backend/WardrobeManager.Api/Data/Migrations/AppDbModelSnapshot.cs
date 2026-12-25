@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225103154_AddFavouritesAndDeleting";
+    public override string LastMigrationId => "20261225103601_AddReview";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -168,6 +168,9 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsFavourite")
                     .HasColumnType("INTEGER");
 
+                b.Property<bool>("IsMarkedComplete")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Name")
                     .HasColumnType("TEXT");
 
@@ -255,6 +258,8 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.HasIndex("ItemId", "SortOrder");
 
                 b.HasIndex("ItemId", "UserId");
+
+                b.HasIndex("UserId", "FileHash");
 
                 b.HasIndex("UserId", "UploadId")
                     .IsUnique();

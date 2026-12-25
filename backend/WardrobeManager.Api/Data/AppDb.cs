@@ -64,6 +64,8 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
                 .HasForeignKey(p => new { p.ItemId, p.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
             photo.HasIndex(p => new { p.ItemId, p.SortOrder });
             photo.HasIndex(p => new { p.UserId, p.UploadId }).IsUnique();
+            // Not unique, because the user may add the same photo again on purpose.
+            photo.HasIndex(p => new { p.UserId, p.FileHash });
         });
 
         model.Entity<Category>(category =>

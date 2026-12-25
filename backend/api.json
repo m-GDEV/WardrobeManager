@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "6"
+    "version": "7"
   },
   "paths": {
     "/api/version": {
@@ -342,6 +342,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "allowDuplicate",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "requestBody": {
@@ -392,6 +399,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -782,6 +799,70 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/items/type": {
+      "put": {
+        "tags": [
+          "SortItems"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/items/complete": {
+      "put": {
+        "tags": [
+          "SortItems"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkCompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -1732,7 +1813,8 @@
           "colourIds",
           "seasonIds",
           "isFavourite",
-          "deletedAt"
+          "deletedAt",
+          "needsReview"
         ],
         "type": "object",
         "properties": {
@@ -1798,6 +1880,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "needsReview": {
+            "type": "boolean"
           }
         }
       },
@@ -1821,6 +1906,30 @@
           },
           "useCookie": {
             "type": "boolean"
+          }
+        }
+      },
+      "MarkCompleteRequest": {
+        "required": [
+          "itemIds",
+          "isComplete"
+        ],
+        "type": "object",
+        "properties": {
+          "itemIds": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "isComplete": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -1992,6 +2101,32 @@
           }
         }
       },
+      "SetTypeRequest": {
+        "required": [
+          "itemIds",
+          "categoryId"
+        ],
+        "type": "object",
+        "properties": {
+          "itemIds": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "categoryId": {
+            "pattern": "\\S",
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "SetUpRequest": {
         "required": [
           "name",
@@ -2154,6 +2289,9 @@
     },
     {
       "name": "SetUp"
+    },
+    {
+      "name": "SortItems"
     },
     {
       "name": "UpdateItem"
