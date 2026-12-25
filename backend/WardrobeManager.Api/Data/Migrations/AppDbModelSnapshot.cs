@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225104110_AddBackgroundRemoval";
+    public override string LastMigrationId => "20261225105318_AddOutfits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -305,6 +305,50 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.ToTable("ItemSeason");
             });
 
+        modelBuilder.Entity("WardrobeManager.Api.Data.Outfit", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "CreatedAt");
+
+                b.ToTable("Outfit", t =>
+                    {
+                        t.HasCheckConstraint("CK_Outfit_Name", "length(trim(Name)) BETWEEN 1 AND 100");
+                    });
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.OutfitItem", b =>
+            {
+                b.Property<Guid>("OutfitId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("OutfitId", "ItemId");
+
+                b.HasIndex("ItemId", "UserId");
+
+                b.HasIndex("OutfitId", "UserId");
+
+                b.ToTable("OutfitItem");
+            });
+
         modelBuilder.Entity("WardrobeManager.Api.Data.Season", b =>
             {
                 b.Property<Guid>("Id")
@@ -512,6 +556,32 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("WardrobeManager.Api.Data.Outfit", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.OutfitItem", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("WardrobeManager.Api.Data.Outfit", null)
+                    .WithMany("Items")
+                    .HasForeignKey("OutfitId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("WardrobeManager.Api.Data.Season", b =>
             {
                 b.HasOne("WardrobeManager.Api.Data.User", null)
@@ -528,6 +598,11 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.Navigation("Photos");
 
                 b.Navigation("Seasons");
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.Outfit", b =>
+            {
+                b.Navigation("Items");
             });
 #pragma warning restore 612, 618
     }

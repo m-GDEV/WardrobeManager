@@ -40,8 +40,12 @@ public static class DeleteItem
         if (item.DeletedAt is null)
             return Results.Problem("Only items in Recently deleted can be deleted forever.", statusCode: StatusCodes.Status409Conflict);
 
+        await using var transaction = await db.Database.BeginTransactionAsync();
         db.Items.Remove(item);
         await db.SaveChangesAsync();
+        // The database takes the item out of its outfits. An outfit without any items is no use.
+        await db.Outfits.Where(o => o.UserId == userId && o.Items.Count == 0).ExecuteDeleteAsync();
+        await transaction.CommitAsync();
 
         // The files go last. If that fails, they only take up space. The other way around, an item could be left without its photos.
         foreach (var photo in item.Photos) store.Find(photo.Id).Delete();
