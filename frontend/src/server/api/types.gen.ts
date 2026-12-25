@@ -189,6 +189,10 @@ export type SetUpStatus = {
 
 export type Stream = Blob | File;
 
+export type SuggestedColours = {
+    colourIds: Array<string>;
+};
+
 export type UpdateItemRequest = {
     name: null | string;
     categoryId: null | string;
@@ -559,6 +563,37 @@ export type DeleteApiPhotosByPhotoIdResponses = {
 };
 
 export type DeleteApiPhotosByPhotoIdResponse = DeleteApiPhotosByPhotoIdResponses[keyof DeleteApiPhotosByPhotoIdResponses];
+
+export type GetApiPhotosByPhotoIdColoursData = {
+    body?: never;
+    path: {
+        photoId: string;
+    };
+    query?: never;
+    url: '/api/photos/{photoId}/colours';
+};
+
+export type GetApiPhotosByPhotoIdColoursErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetApiPhotosByPhotoIdColoursError = GetApiPhotosByPhotoIdColoursErrors[keyof GetApiPhotosByPhotoIdColoursErrors];
+
+export type GetApiPhotosByPhotoIdColoursResponses = {
+    /**
+     * OK
+     */
+    200: SuggestedColours;
+};
+
+export type GetApiPhotosByPhotoIdColoursResponse = GetApiPhotosByPhotoIdColoursResponses[keyof GetApiPhotosByPhotoIdColoursResponses];
 
 export type PutApiPhotosByPhotoIdBackgroundData = {
     body: ChangeBackgroundRequest;

@@ -202,6 +202,10 @@ export const zSetUpStatus = z.object({
 
 export const zStream = z.string();
 
+export const zSuggestedColours = z.object({
+    colourIds: z.array(z.uuid())
+});
+
 export const zUpdateItemRequest = z.object({
     name: z.nullable(z.string().check(z.maxLength(100))),
     categoryId: z.nullable(z.uuid()),
@@ -312,6 +316,15 @@ export const zDeleteApiPhotosByPhotoIdPath = z.object({
  * No Content
  */
 export const zDeleteApiPhotosByPhotoIdResponse = z.void();
+
+export const zGetApiPhotosByPhotoIdColoursPath = z.object({
+    photoId: z.uuid()
+});
+
+/**
+ * OK
+ */
+export const zGetApiPhotosByPhotoIdColoursResponse = zSuggestedColours;
 
 export const zPutApiPhotosByPhotoIdBackgroundBody = zChangeBackgroundRequest;
 

@@ -57,6 +57,7 @@ ChangePassword.Map(api);
 UploadPhoto.Map(api);
 GetPhoto.Map(api);
 ArrangePhotos.Map(api);
+SuggestColours.Map(api);
 ChangeBackground.Map(api);
 GetItems.Map(api);
 GetItem.Map(api);

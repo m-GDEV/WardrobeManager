@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "8"
+    "version": "9"
   },
   "paths": {
     "/api/version": {
@@ -595,6 +595,56 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photos/{photoId}/colours": {
+      "get": {
+        "tags": [
+          "SuggestColours"
+        ],
+        "parameters": [
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestedColours"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2324,6 +2374,21 @@
         "type": "string",
         "format": "binary"
       },
+      "SuggestedColours": {
+        "required": [
+          "colourIds"
+        ],
+        "type": "object",
+        "properties": {
+          "colourIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "UpdateItemRequest": {
         "required": [
           "name",
@@ -2451,6 +2516,9 @@
     },
     {
       "name": "SortItems"
+    },
+    {
+      "name": "SuggestColours"
     },
     {
       "name": "UpdateItem"
