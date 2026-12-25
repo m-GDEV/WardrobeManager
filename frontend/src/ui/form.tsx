@@ -1,4 +1,4 @@
-import { useState, type PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { messageOf, reports } from '@/server/session';
@@ -81,7 +81,7 @@ export function useSubmit<Given extends unknown[]>(action: (...given: Given) => 
   return { busy, problem, setProblem, submit };
 }
 
-export function Note({ children }: { children: string }) {
+export function Note({ children }: { children: ReactNode }) {
   const t = useTheme();
   return <Text style={{ color: t.text, fontSize: 15, lineHeight: 22, borderLeftWidth: 2, borderColor: t.accent, paddingLeft: 12 }}>{children}</Text>;
 }

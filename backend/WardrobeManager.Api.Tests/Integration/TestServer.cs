@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -10,6 +11,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using WardrobeManager.Api.Features.Photos;
+using WardrobeManager.Api.Features.Updates;
 
 namespace WardrobeManager.Api.Tests.Integration;
 
@@ -27,10 +29,28 @@ public sealed class TestServer(string? dataFolder = null) : WebApplicationFactor
     public string DataFolder { get; } = dataFolder ?? Directory.CreateTempSubdirectory("wardrobe-test-").FullName;
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
 
+    /// <summary>What GitHub answers when the server asks for a newer release. Tests never ask the real one.</summary>
+    public Func<HttpResponseMessage> GitHub { get; set; } = () => new HttpResponseMessage(HttpStatusCode.NotFound);
+
+    public int GitHubRequests { get; private set; }
+
+    private sealed class FakeGitHub(TestServer server) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken stop)
+        {
+            server.GitHubRequests++;
+            return Task.FromResult(server.GitHub());
+        }
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("DataFolder", DataFolder);
-        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(Clock);
+            services.AddHttpClient(UpdateCheck.Client).ConfigurePrimaryHttpMessageHandler(() => new FakeGitHub(this));
+        });
     }
 
     public static object Account(string name = "Sam", string email = Email, string password = Password) => new { name, email, password };

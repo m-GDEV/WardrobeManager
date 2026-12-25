@@ -11,4 +11,7 @@ public class User : IdentityUser<Guid>
 
     /// <summary>What the switch for new photos starts with.</summary>
     public bool RemoveBackgroundsByDefault { get; set; }
+
+    /// <summary>Lets the server ask GitHub for a newer release.</summary>
+    public bool ChecksForUpdates { get; set; } = true;
 }
