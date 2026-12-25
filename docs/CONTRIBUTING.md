@@ -71,6 +71,9 @@ After changing the API:
 
 CI compares `backend/api.json` with `master`, and fails if the version wasn't raised. It can't see a change in meaning, so that stays up to you.
 
+### App packages
+Add packages to the app with `npx expo install <name>`, not `npm install`. It picks the version that fits our Expo version. `react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler` are only listed to keep those versions: Expo Router brings them in, and npm would pick ones that don't build.
+
 ## Repo Layout
 * `backend/`: the server and its tests. Each feature gets a folder in `Features/`, with one file per action.
 * `frontend/`: the Expo app, for phones and the website. Screens are in `src/app/`.
