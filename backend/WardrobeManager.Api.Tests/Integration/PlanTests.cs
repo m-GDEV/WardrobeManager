@@ -79,6 +79,10 @@ public class PlanTests
         Assert.That(await WornAsync(_shirt, "2026-12-26"), Is.EqualTo((2, (DateOnly?)new DateOnly(2026, 12, 25))));
         Assert.That(await WornAsync(_boots, "2026-12-26"), Is.EqualTo((0, (DateOnly?)null)));
         Assert.That((await ItemAsync(_shirt, "2026-12-26")).Days, Is.EqualTo(3));
+
+        await _client.DeleteAsync($"/api/items/{_boots}");
+        var all = (await _client.GetFromJsonAsync<ItemDetails[]>("/api/items/details?today=2026-12-26", TestServer.Json))!;
+        Assert.That(all.Select(i => (i.Id, i.TimesWorn)), Is.EquivalentTo(new[] { (_shirt, 2), (_jeans, 1) }), "The whole closet at once says the same.");
     }
 
     [Test]

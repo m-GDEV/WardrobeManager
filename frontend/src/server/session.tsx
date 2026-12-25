@@ -1,8 +1,9 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { findServer } from './address';
 import type { ChangeNameRequest, Me, SetUpRequest } from './api/types.gen';
-import { createClient, ServerError } from './client';
+import { createClient, NoConnection, ServerError } from './client';
+import { offline } from './offline';
 import { store } from './store';
 import { compareVersions } from './version';
 
@@ -12,7 +13,22 @@ export const isWeb = Platform.OS === 'web';
 // The website is hosted by its own server. While developing it runs separately, so the address is passed in.
 const address = () => (isWeb ? (process.env.EXPO_PUBLIC_SERVER_URL ?? '') : (store.get(ADDRESS) ?? ''));
 
-export const server = createClient({ store, address, useCookie: isWeb });
+let update: ReturnType<typeof setTimeout> | undefined;
+/** Waits a moment, because changes often come in groups. */
+function updateCopy(delay = 5000) {
+  clearTimeout(update);
+  update = setTimeout(() => void offline.update(server), delay);
+}
+
+export const server = createClient({ store, address, useCookie: isWeb, changed: updateCopy });
+
+/** Without an answer from the server, the user can still look around in what the phone kept. */
+function stateFromCopy(): State | undefined {
+  const me = server.mayBeLoggedIn() ? (offline.answer('/api/me') as Me | undefined) : undefined;
+  return me && { at: 'home', me, isUpdateAvailable: false };
+}
+
+export const isOffline = (error: unknown) => error instanceof NoConnection || (error instanceof ServerError && error.status >= 500);
 
 type State =
   | { at: 'starting' | 'connect' | 'setUp' | 'logIn' }
@@ -28,14 +44,17 @@ async function findState(): Promise<State> {
 
     if (server.mayBeLoggedIn()) {
       try {
-        return { at: 'home', me: await server.get<Me>('/api/me'), isUpdateAvailable: fit === 'updateAvailable' };
+        const me = await server.get<Me>('/api/me');
+        updateCopy(1000);
+        return { at: 'home', me, isUpdateAvailable: fit === 'updateAvailable' };
       } catch (error) {
         if (!(error instanceof ServerError && [400, 401].includes(error.status))) throw error;
       }
     }
+    offline.clear();
     return { at: (await server.isSetUpNeeded()) ? 'setUp' : 'logIn' };
   } catch (error) {
-    return { at: 'noAnswer', message: messageOf(error) };
+    return (isOffline(error) && stateFromCopy()) || { at: 'noAnswer', message: messageOf(error) };
   }
 }
 
@@ -47,8 +66,16 @@ function useSessionValue() {
   useEffect(() => {
     let current = true;
     void findState().then((next) => { if (current) setState(next); });
-    return () => { current = false; };
+    // No connection can take long to notice. The answer still counts when it comes later.
+    const slow = setTimeout(() => setState((now) => (now.at === 'starting' ? (stateFromCopy() ?? now) : now)), 2500);
+    return () => { current = false; clearTimeout(slow); };
   }, []);
+  const isHome = state.at === 'home';
+  useEffect(() => {
+    if (!isHome) return;
+    const opened = AppState.addEventListener('change', (now) => { if (now === 'active') updateCopy(1000); });
+    return () => opened.remove();
+  }, [isHome]);
 
   return useMemo(() => ({
     state,
@@ -57,7 +84,10 @@ function useSessionValue() {
     serverAddress: address(),
     async connect(address: string) {
       // A login belongs to one server, so never send it to another.
-      if (address !== store.get(ADDRESS)) server.forget();
+      if (address !== store.get(ADDRESS)) {
+        server.forget();
+        offline.clear();
+      }
       store.set(ADDRESS, address);
       await refresh();
     },
@@ -87,6 +117,7 @@ function useSessionValue() {
     },
     async logOut() {
       await server.logOut();
+      offline.clear();
       await refresh();
     },
   }), [state, refresh]);

@@ -10,7 +10,7 @@ import { Failed } from '@/ui/states';
 export default function EditPlanned() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: plan, problem, load } = useLoad<PlanDetails>(`/api/plans/${id}`);
+  const { data: plan, problem, load } = useLoad<PlanDetails>(`/api/plans/${id}`, 0, { isForm: true });
   const all = useCloset();
   const failed = (!plan && problem) || all.problem;
 

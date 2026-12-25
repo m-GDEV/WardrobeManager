@@ -885,6 +885,33 @@ export type PutApiItemsByIdResponses = {
 
 export type PutApiItemsByIdResponse = PutApiItemsByIdResponses[keyof PutApiItemsByIdResponses];
 
+export type GetApiItemsDetailsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        today?: string;
+    };
+    url: '/api/items/details';
+};
+
+export type GetApiItemsDetailsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiItemsDetailsError = GetApiItemsDetailsErrors[keyof GetApiItemsDetailsErrors];
+
+export type GetApiItemsDetailsResponses = {
+    /**
+     * OK
+     */
+    200: Array<ItemDetails>;
+};
+
+export type GetApiItemsDetailsResponse = GetApiItemsDetailsResponses[keyof GetApiItemsDetailsResponses];
+
 export type PutApiItemsTypeData = {
     body: SetTypeRequest;
     path?: never;
