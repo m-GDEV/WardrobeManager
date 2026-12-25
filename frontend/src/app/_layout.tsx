@@ -4,12 +4,11 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { isWeb, SessionProvider, useSession } from '@/server/session';
 import { Button, Page } from '@/ui/form';
-import { useTheme } from '@/ui/theme';
+import { useIsDark, useSystemColours, useTheme } from '@/ui/theme';
 
 export default function Layout() {
   return (
     <SessionProvider>
-      <StatusBar style="auto" />
       <Screens />
     </SessionProvider>
   );
@@ -19,6 +18,9 @@ function Screens() {
   const t = useTheme();
   const { state, refresh, canChangeServer, changeServer } = useSession();
   const [fontsLoaded, fontsFailed] = useFonts({ DMSerifDisplay_400Regular });
+
+  const isDark = useIsDark();
+  useSystemColours();
 
   if (state.at === 'starting' || !(fontsLoaded || fontsFailed)) return <View style={{ flex: 1, backgroundColor: t.page }} />;
   if (state.at === 'noAnswer') {
@@ -50,11 +52,14 @@ function Screens() {
     );
   }
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.page } }}>
-      <Stack.Protected guard={state.at === 'home'}><Stack.Screen name="index" /></Stack.Protected>
-      <Stack.Protected guard={state.at === 'logIn'}><Stack.Screen name="login" /></Stack.Protected>
-      <Stack.Protected guard={state.at === 'setUp'}><Stack.Screen name="setup" /></Stack.Protected>
-      <Stack.Protected guard={state.at === 'connect'}><Stack.Screen name="connect" /></Stack.Protected>
-    </Stack>
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.page } }}>
+        <Stack.Protected guard={state.at === 'home'}><Stack.Screen name="(tabs)" /></Stack.Protected>
+        <Stack.Protected guard={state.at === 'logIn'}><Stack.Screen name="login" /></Stack.Protected>
+        <Stack.Protected guard={state.at === 'setUp'}><Stack.Screen name="setup" /></Stack.Protected>
+        <Stack.Protected guard={state.at === 'connect'}><Stack.Screen name="connect" /></Stack.Protected>
+      </Stack>
+    </>
   );
 }

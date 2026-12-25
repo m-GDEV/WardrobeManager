@@ -7,7 +7,7 @@ import { headingFont, useTheme } from './theme';
 export function Page({ title, intro, children }: PropsWithChildren<{ title: string; intro?: string }>) {
   const t = useTheme();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.page }}>
+    <SafeAreaView role="main" style={{ flex: 1, backgroundColor: t.page }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
           <View style={{ gap: 8 }}>
@@ -28,7 +28,7 @@ export function Field({ label, hint, secret, problem, onBlur, ...input }: TextIn
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: t.text, fontSize: 15 }}>{label}</Text>
-      <View style={[styles.field, { backgroundColor: t.field, borderColor: focused || problem ? t.accent : t.line }]}>
+      <View style={[styles.field, { backgroundColor: t.field, borderColor: focused || problem ? t.accent : t.fieldLine }]}>
         <TextInput
           {...input}
           aria-label={label}

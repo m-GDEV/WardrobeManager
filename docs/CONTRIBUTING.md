@@ -73,6 +73,14 @@ After changing the API:
 
 CI compares `backend/api.json` with `master`, and fails if the version wasn't raised. It can't see a change in meaning, so that stays up to you.
 
+### Screens
+Every screen behind the login uses `Screen`, and the parts in `src/ui/states.tsx`:
+* **Loading:** boxes where the content will appear, only when it takes a moment.
+* **Empty:** a line drawing, what's missing, and a button for the next step.
+* **Something failed:** what was already loaded stays, with a bar on top to try again.
+
+Colours come from `src/ui/colours.ts`. A test checks that text and field borders have enough contrast, in light and dark mode.
+
 ### App packages
 Add packages to the app with `npx expo install <name>`, not `npm install`. It picks the version that fits our Expo version. `react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler` are only listed to keep those versions: Expo Router brings them in, and npm would pick ones that don't build.
 
