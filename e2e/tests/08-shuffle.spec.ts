@@ -14,7 +14,9 @@ test('shuffle an outfit for today', async ({ page }) => {
   await page.getByRole('radio', { name: 'Bottoms' }).click();
   await page.getByRole('radio', { name: 'Jeans' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Jeans').first()).toBeVisible();
+  // Leaving while the app still changes the address would stop the test.
+  await expect(page).not.toHaveURL(/edit/);
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Shuffle' }).first().click();
