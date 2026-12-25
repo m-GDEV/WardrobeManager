@@ -20,10 +20,10 @@ export function readFilters(name: string): Partial<Filters> {
 }
 export const keepFilters = (name: string, filters: Filters) => store.set(`filters-${name}`, JSON.stringify({ ...filters, text: '' }));
 
-type Props = { items: ItemSummary[]; lists: AllLists; found: number; filters: Filters; onChange: (filters: Filters) => void; canSort?: boolean };
+type Props = { items: ItemSummary[]; lists: AllLists; found: number; filters: Filters; onChange: (filters: Filters) => void; /** The rows of an outfit already decide the kind, and keep their own order. */ forOutfit?: boolean };
 
 /** Types and colours are always one tap away. The rest is behind a button. It only offers what the closet has. */
-export function FilterBar({ items, lists, found, filters, onChange, canSort = true }: Props) {
+export function FilterBar({ items, lists, found, filters, onChange, forOutfit = false }: Props) {
   const t = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const change = (some: Partial<Filters>) => onChange({ ...filters, ...some });
@@ -56,7 +56,7 @@ export function FilterBar({ items, lists, found, filters, onChange, canSort = tr
         </Pressable>
       </View>
 
-      {groups.length > 0 && (
+      {!forOutfit && groups.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sideways} contentContainerStyle={styles.sidewaysContent}>
           <Choices inOneRow optional label="Kind of clothing" options={groups.map((id) => ({ id, label: groupNames[id] }))} chosen={filters.group ? [filters.group] : []} onChange={([group]) => change({ group, categoryIds: [] })} />
         </ScrollView>
@@ -88,7 +88,7 @@ export function FilterBar({ items, lists, found, filters, onChange, canSort = tr
             <Switch label="Only clothes marked with these seasons" hint="Otherwise, clothes without a season show too." isOn={filters.onlyMarkedSeasons} onChange={(onlyMarkedSeasons) => change({ onlyMarkedSeasons })} />
           )}
           <Switch label="Only favourites" isOn={filters.onlyFavourites} onChange={(onlyFavourites) => change({ onlyFavourites })} />
-          {canSort && (
+          {!forOutfit && (
             <View style={{ gap: 8 }}>
               <Text style={{ color: t.quiet, fontSize: 15 }}>Sort by</Text>
               <Choices label="Sort by" options={sorts.map((id) => ({ id, label: sortNames[id] }))} chosen={[filters.sort]} onChange={([sort]) => { if (sort) change({ sort }); }} />

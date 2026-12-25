@@ -204,7 +204,8 @@ function Actions({ item }: { item: ItemDetails }) {
   });
   return (
     <View style={{ gap: 12 }}>
-      <Button label="Edit" onPress={() => router.push(`/item/${item.id}/edit`)} />
+      <Button label="Build an outfit with this" onPress={() => router.push(`/outfit/new?item=${item.id}`)} />
+      <Button quiet label="Edit" onPress={() => router.push(`/item/${item.id}/edit`)} />
       <Button quiet label="Delete" onPress={submit} disabled={busy} />
       <Problem>{problem}</Problem>
     </View>
@@ -220,10 +221,11 @@ function DeletedActions({ item, changed }: { item: ItemDetails; changed: () => P
     await server.remove(`/api/items/${item.id}/forever`);
     router.dismissTo('/deleted');
   });
+  const outfits = item.outfits === 0 ? '' : ` It also disappears from ${item.outfits === 1 ? 'one outfit' : `${item.outfits} outfits`}.`;
   if (isAsking) {
     return (
       <View style={{ gap: 12 }}>
-        <Text role="alert" style={{ color: t.text, fontSize: 16, lineHeight: 24 }}>{`This deletes the item and its original ${item.photos.length === 1 ? 'photo' : 'photos'}. It can't be undone.`}</Text>
+        <Text role="alert" style={{ color: t.text, fontSize: 16, lineHeight: 24 }}>{`This deletes the item and its original ${item.photos.length === 1 ? 'photo' : 'photos'}.${outfits} It can't be undone.`}</Text>
         <Button label="Delete forever" onPress={deleteForever.submit} disabled={deleteForever.busy} />
         <Button quiet label="Keep it" onPress={() => setIsAsking(false)} />
         <Problem>{deleteForever.problem}</Problem>

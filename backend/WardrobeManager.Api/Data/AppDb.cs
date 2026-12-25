@@ -14,6 +14,8 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
     public DbSet<ItemColour> ItemColours => Set<ItemColour>();
     public DbSet<Season> Seasons => Set<Season>();
     public DbSet<ItemSeason> ItemSeasons => Set<ItemSeason>();
+    public DbSet<Outfit> Outfits => Set<Outfit>();
+    public DbSet<OutfitItem> OutfitItems => Set<OutfitItem>();
 
     // SQLite forgets that a time is UTC, and then the app would read it as local time.
     protected override void ConfigureConventions(ModelConfigurationBuilder conventions) =>
@@ -121,6 +123,22 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
             link.HasKey(l => new { l.ItemId, l.SeasonId });
             link.HasOne<Item>().WithMany(i => i.Seasons).HasForeignKey(l => new { l.ItemId, l.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
             link.HasOne<Season>().WithMany().HasForeignKey(l => new { l.SeasonId, l.UserId }).HasPrincipalKey(s => new { s.Id, s.UserId });
+        });
+
+        model.Entity<Outfit>(outfit =>
+        {
+            outfit.ToTable("Outfit", t => t.HasCheckConstraint("CK_Outfit_Name", $"length(trim(Name)) BETWEEN 1 AND {Outfit.NameMaxLength}"));
+            outfit.Property(o => o.Id).ValueGeneratedNever();
+            outfit.HasOne<User>().WithMany().HasForeignKey(o => o.UserId);
+            outfit.HasIndex(o => new { o.UserId, o.CreatedAt });
+        });
+
+        model.Entity<OutfitItem>(link =>
+        {
+            link.ToTable("OutfitItem");
+            link.HasKey(l => new { l.OutfitId, l.ItemId });
+            link.HasOne<Outfit>().WithMany(o => o.Items).HasForeignKey(l => new { l.OutfitId, l.UserId }).HasPrincipalKey(o => new { o.Id, o.UserId });
+            link.HasOne<Item>().WithMany().HasForeignKey(l => new { l.ItemId, l.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
         });
 
         // Identity's login code expects these three, even though they stay empty for now.

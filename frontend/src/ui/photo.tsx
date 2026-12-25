@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { isWeb, server } from '@/server/session';
 import { useTheme } from './theme';
 
-/** A photo from the server, which only gives it out to the owner. It fills a box of 4 by 5, or with whole it fits inside. With cutOut, it's only the clothes, without their background. */
-export function Photo({ id, size, width, label, whole, cutOut }: { id: string; size: 'small' | 'large'; width: number; label: string; whole?: boolean; cutOut?: boolean }) {
+/** A photo from the server, which only gives it out to the owner. It fills a box of 4 by 5 unless it gets another height, or with whole it fits inside. With cutOut, it's only the clothes, without their background. */
+export function Photo({ id, size, width, height = width * 1.25, label, whole, cutOut }: { id: string; size: 'small' | 'large'; width: number; height?: number; label: string; whole?: boolean; cutOut?: boolean }) {
   const t = useTheme();
   const version = cutOut ? `${size}-cutout` : size;
   // The browser sends its cookie by itself. With headers, it would load the photo again on every visit.
@@ -21,7 +21,7 @@ export function Photo({ id, size, width, label, whole, cutOut }: { id: string; s
       accessibilityLabel={label}
       contentFit={whole || cutOut ? 'contain' : 'cover'}
       transition={150}
-      style={{ width, height: width * 1.25, backgroundColor: cutOut ? t.cutOut : t.placeholder }}
+      style={{ width, height, backgroundColor: cutOut ? t.cutOut : t.placeholder }}
     />
   );
 }

@@ -122,6 +122,13 @@ export const zMe = z.object({
     removeBackgroundsByDefault: z.boolean()
 });
 
+export const zOutfitDetails = z.object({
+    id: z.uuid(),
+    name: z.nullable(z.string()),
+    createdAt: z.iso.datetime(),
+    items: z.array(zItemSummary)
+});
+
 export const zPhotoSummary = z.object({
     id: z.uuid(),
     width: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
@@ -140,7 +147,8 @@ export const zItemDetails = z.object({
     notes: z.nullable(z.string()),
     colourIds: z.array(z.uuid()),
     seasonIds: z.array(z.uuid()),
-    photos: z.array(zPhotoSummary)
+    photos: z.array(zPhotoSummary),
+    outfits: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
 });
 
 export const zProblemDetails = z.object({
@@ -162,6 +170,15 @@ export const zRenameCategoryRequest = z.object({
 export const zSaveColourRequest = z.object({
     name: z.string().check(z.maxLength(50), z.regex(/\S/)),
     hex: z.string().check(z.regex(/^(?:#[0-9a-fA-F]{6})?$/))
+});
+
+export const zSavedOutfit = z.object({
+    id: z.uuid()
+});
+
+export const zSaveOutfitRequest = z.object({
+    name: z.nullable(z.string().check(z.maxLength(100))),
+    itemIds: z.array(z.uuid()).check(z.minLength(1), z.maxLength(30))
 });
 
 export const zSaveSeasonRequest = z.object({
@@ -430,6 +447,47 @@ export const zDeleteApiItemsByIdForeverResponse = z.void();
  * OK
  */
 export const zGetApiListsResponse = zAllLists;
+
+/**
+ * OK
+ */
+export const zGetApiOutfitsResponse = z.array(zOutfitDetails);
+
+export const zPostApiOutfitsBody = zSaveOutfitRequest;
+
+/**
+ * OK
+ */
+export const zPostApiOutfitsResponse = zSavedOutfit;
+
+export const zDeleteApiOutfitsByIdPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zDeleteApiOutfitsByIdResponse = z.void();
+
+export const zGetApiOutfitsByIdPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * OK
+ */
+export const zGetApiOutfitsByIdResponse = zOutfitDetails;
+
+export const zPutApiOutfitsByIdBody = zSaveOutfitRequest;
+
+export const zPutApiOutfitsByIdPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zPutApiOutfitsByIdResponse = z.void();
 
 /**
  * OK
