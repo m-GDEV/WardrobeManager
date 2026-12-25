@@ -1,0 +1,39 @@
+{
+  "valid": {
+    "required": "x", "length": "four", "email": "sam@example.com", "number": 5,
+    "choice": "secondOne", "list": [1], "pattern": "#00ff00", "optional": "text"
+  },
+  "changes": [
+    { "field": "required", "value": "", "ok": false },
+    { "field": "required", "value": "   ", "ok": false },
+    { "field": "required", "value": null, "ok": false },
+    { "field": "required", "value": 5, "ok": false },
+    { "field": "length", "value": "12", "ok": false },
+    { "field": "length", "value": "123", "ok": true },
+    { "field": "length", "value": "12345", "ok": true },
+    { "field": "length", "value": "123456", "ok": false },
+    { "field": "email", "value": "sam", "ok": false },
+    { "field": "email", "value": "@example.com", "ok": false },
+    { "field": "email", "value": "sam@", "ok": false },
+    { "field": "email", "value": "a@b@c", "ok": false },
+    { "field": "email", "value": "sam@home", "ok": true },
+    { "field": "number", "value": 0, "ok": false },
+    { "field": "number", "value": 1, "ok": true },
+    { "field": "number", "value": 10, "ok": true },
+    { "field": "number", "value": 11, "ok": false },
+    { "field": "number", "value": 1.5, "ok": false },
+    { "field": "number", "value": "5", "ok": false },
+    { "field": "choice", "value": "first", "ok": true },
+    { "field": "choice", "value": "third", "ok": false },
+    { "field": "choice", "value": 0, "ok": false },
+    { "field": "list", "value": [], "ok": false },
+    { "field": "list", "value": [1, 2], "ok": true },
+    { "field": "list", "value": [1, 2, 3], "ok": false },
+    { "field": "pattern", "value": "#00ff0", "ok": false },
+    { "field": "pattern", "value": "x#00ff00", "ok": false },
+    { "field": "pattern", "value": "", "ok": true },
+    { "field": "pattern", "value": null, "ok": true },
+    { "field": "optional", "value": "123456", "ok": false },
+    { "field": "optional", "value": null, "ok": true }
+  ]
+}

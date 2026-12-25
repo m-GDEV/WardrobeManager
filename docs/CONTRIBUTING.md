@@ -52,8 +52,10 @@ Solution Review says how to run the change and what to try. It has images or vid
 ### Validation
 Bad data must never reach the database. Every rule is checked in up to three places:
 * **Server:** checks everything and has the final say. Simple rules, such as required fields and maximum lengths, are written once on the request classes. Rules that need the database, such as "this category is yours", live only here.
-* **App:** checks the simple rules before sending. These checks are generated from the server's API description, never written by hand.
+* **App:** checks the simple rules before sending. These checks are generated from the server's API description, never written by hand. Forms use them through `useForm`.
 * **Database:** required columns, foreign keys, and unique and check constraints.
+
+The generated checks support `[Required]`, `[MinLength]`, `[MaxLength]`, `[EmailAddress]`, `[Range]` with whole numbers, `[RegularExpression]` and enums. Any other rule makes a test fail. To add one, extend `InputRules.cs`, and add it to the example and cases in `WardrobeManager.Api.Tests/Rules/`, which both sides are tested with.
 
 A change to several rows happens in one transaction. An upload is opened as an image before it is accepted, whatever its file name says.
 

@@ -9,7 +9,7 @@ export type Store = {
 
 /** The server answered, but not with what we asked for. The message can be shown to the user. */
 export class ServerError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly fields: Record<string, string> = {}) {
     super(message);
   }
 }
@@ -58,8 +58,11 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
   async function check(response: Response): Promise<Response> {
     if (response.ok) return response;
     const problem: HttpValidationProblemDetails = await response.json().catch(() => ({}));
-    const message = Object.values(problem.errors ?? {})[0]?.[0] ?? problem.detail;
-    throw new ServerError(response.status, message ?? `The server answered with error ${response.status}.`);
+    // The server names fields the C# way, such as Name instead of name.
+    const fields = Object.fromEntries(Object.entries(problem.errors ?? {})
+      .map(([field, messages]) => [field.charAt(0).toLowerCase() + field.slice(1), messages[0] ?? '']));
+    const message = Object.values(fields)[0] ?? problem.detail ?? `The server answered with error ${response.status}.`;
+    throw new ServerError(response.status, message, fields);
   }
 
   function keep(tokens: AccessTokenResponse) {

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Microsoft.OpenApi;
@@ -11,10 +12,10 @@ namespace WardrobeManager.Api.Infrastructure;
 public static class ApiVersion
 {
     /// <summary>Raise this when the API changes in any way.</summary>
-    public const int Current = 1;
+    public const int Current = 2;
 
     /// <summary>Raise this to <see cref="Current"/> when a change breaks older apps.</summary>
-    public const int OldestSupported = 1;
+    public const int OldestSupported = 2;
 
     public const string Header = "Api-Version";
     public const string Address = "/api/version";
@@ -23,11 +24,17 @@ public static class ApiVersion
     public static void AddApiDescription(this WebApplicationBuilder builder)
     {
         // By default numbers may also arrive as text, which would make every number in the app "number or string".
-        builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+        // A fixed choice travels as its name, because numbers would change meaning when someone reorders the list.
+        builder.Services.ConfigureHttpJsonOptions(o =>
+        {
+            o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+            o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+        });
 
         builder.Services.AddOpenApi(options =>
         {
             options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+            options.AddSchemaTransformer(InputRules.Describe);
             options.AddDocumentTransformer((description, _, _) =>
             {
                 description.Info = new OpenApiInfo { Title = "Wardrobe Manager", Version = Current.ToString() };

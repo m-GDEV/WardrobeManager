@@ -7,7 +7,7 @@ using WardrobeManager.Api.Infrastructure;
 
 namespace WardrobeManager.Api.Features.Account;
 
-public record RefreshLoginRequest([Required] string RefreshToken);
+public record RefreshLoginRequest([Required, MaxLength(4096)] string RefreshToken);
 
 /// <summary>Gives the phone app new tokens. Each new refresh token is valid for another 90 days.</summary>
 public static class RefreshLogin

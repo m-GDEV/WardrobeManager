@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "1"
+    "version": "2"
   },
   "paths": {
     "/api/version": {
@@ -292,9 +292,13 @@
         "type": "object",
         "properties": {
           "email": {
+            "maxLength": 256,
+            "pattern": "\\S",
             "type": "string"
           },
           "password": {
+            "maxLength": 128,
+            "pattern": "\\S",
             "type": "string"
           },
           "useCookie": {
@@ -360,6 +364,8 @@
         "type": "object",
         "properties": {
           "refreshToken": {
+            "maxLength": 4096,
+            "pattern": "\\S",
             "type": "string"
           }
         }
@@ -390,12 +396,19 @@
         "type": "object",
         "properties": {
           "name": {
+            "maxLength": 100,
+            "pattern": "\\S",
             "type": "string"
           },
           "email": {
+            "maxLength": 256,
+            "pattern": "^[^@\\r\\n]+@[^@\\r\\n]+$",
             "type": "string"
           },
           "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "pattern": "\\S",
             "type": "string"
           }
         }
@@ -430,5 +443,5 @@
       "name": "WardrobeManager.Api"
     }
   ],
-  "x-oldest-supported": 1
+  "x-oldest-supported": 2
 }
