@@ -60,7 +60,7 @@ export default function Review() {
               return (
                 <Pressable key={item.id} role="checkbox" aria-checked={isSelected} aria-label={item.name ?? `Item ${i + 1}${type ? `, ${type}` : ''}`} onPress={() => toggle(item.id)} style={{ gap: 6 }}>
                   <View style={{ borderWidth: 4, borderColor: isSelected ? t.accent : 'transparent' }}>
-                    <Photo id={item.photoId} size="small" width={size - 8} label="" />
+                    <Photo id={item.photoId} size="small" width={size - 8} label="" cutOut={item.background === 'done'} />
                     {isSelected && <Text style={[styles.check, { backgroundColor: t.accent, color: t.onAccent }]}>✓</Text>}
                   </View>
                   {!!type && <Text numberOfLines={1} style={{ color: t.quiet, fontSize: 14, width: size }}>{type}</Text>}

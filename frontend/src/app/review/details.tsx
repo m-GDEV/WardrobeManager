@@ -46,7 +46,7 @@ function OneItem({ id, lists, next }: { id: string; lists: AllLists; next: () =>
   if (!item) return problem ? <Failed message={problem} retry={load} /> : null;
   return (
     <View style={[styles.item, isWide && styles.sideBySide]}>
-      <Photo id={item.photos[0]!.id} size="large" width={isWide ? 260 : 200} label={item.name ?? 'This item'} whole />
+      <Photo id={item.photos[0]!.id} size="large" width={isWide ? 260 : 200} label={item.name ?? 'This item'} whole cutOut={item.photos[0]!.background === 'done'} />
       <View style={{ flex: 1, gap: 14 }}>
         <Problem>{finish.problem}</Problem>
         <ItemForm

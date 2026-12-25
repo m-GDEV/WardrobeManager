@@ -185,8 +185,8 @@ public class ItemTests
         return (await response.Content.ReadFromJsonAsync<UploadedPhoto>())!;
     }
 
-    private async Task<ItemSummary[]> ListAsync(string address) => (await _client.GetFromJsonAsync<ItemSummary[]>(address))!;
-    private async Task<ItemDetails> GetAsync(Guid id) => (await _client.GetFromJsonAsync<ItemDetails>($"/api/items/{id}"))!;
+    private async Task<ItemSummary[]> ListAsync(string address) => (await _client.GetFromJsonAsync<ItemSummary[]>(address, TestServer.Json))!;
+    private async Task<ItemDetails> GetAsync(Guid id) => (await _client.GetFromJsonAsync<ItemDetails>($"/api/items/{id}", TestServer.Json))!;
     private async Task<Guid[]> PhotosAsync(Guid id) => [.. (await GetAsync(id)).Photos.Select(p => p.Id)];
     private string[] PhotoFolders() =>
         [.. Directory.GetDirectories(Path.Combine(_server.DataFolder, "photos")).Select(d => Path.GetFileName(d)!).Where(name => name != "unfinished")];

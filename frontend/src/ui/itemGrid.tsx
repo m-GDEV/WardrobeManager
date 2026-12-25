@@ -24,7 +24,7 @@ export function ItemGrid({ items, isInner = false }: { items?: ItemSummary[]; is
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
       {items.map((item) => (
         <Link key={item.id} href={`/item/${item.id}`} asChild>
-          <Pressable role="link"><Photo id={item.photoId} size="small" width={size} label={item.name ?? 'A piece of clothing'} /></Pressable>
+          <Pressable role="link"><Photo id={item.photoId} size="small" width={size} label={item.name ?? 'A piece of clothing'} cutOut={item.background === 'done'} /></Pressable>
         </Link>
       ))}
     </View>

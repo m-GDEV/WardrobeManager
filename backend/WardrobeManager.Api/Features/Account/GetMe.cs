@@ -4,7 +4,10 @@ using WardrobeManager.Api.Data;
 
 namespace WardrobeManager.Api.Features.Account;
 
-public record Me(string Name, string Email);
+public record Me(string Name, string Email, bool RemoveBackgroundsByDefault)
+{
+    public static Me From(User user) => new(user.Name, user.Email!, user.RemoveBackgroundsByDefault);
+}
 
 public static class GetMe
 {
@@ -13,5 +16,5 @@ public static class GetMe
         .ProducesProblem(StatusCodes.Status401Unauthorized);
 
     private static async Task<IResult> Handle(ClaimsPrincipal login, UserManager<User> users) =>
-        await users.GetUserAsync(login) is { } user ? Results.Ok(new Me(user.Name, user.Email!)) : Results.Unauthorized();
+        await users.GetUserAsync(login) is { } user ? Results.Ok(Me.From(user)) : Results.Unauthorized();
 }

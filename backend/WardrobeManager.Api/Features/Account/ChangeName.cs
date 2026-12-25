@@ -21,7 +21,7 @@ public static class ChangeName
         user.Name = request.Name.Trim();
         var result = await users.UpdateAsync(user);
         return result.Succeeded
-            ? Results.Ok(new Me(user.Name, user.Email!))
+            ? Results.Ok(Me.From(user))
             : Results.Problem("Your name was changed somewhere else at the same moment. Try again.", statusCode: StatusCodes.Status409Conflict);
     }
 }
