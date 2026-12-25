@@ -41,7 +41,7 @@ export default function ReviewDetails() {
 
 function OneItem({ id, lists, next }: { id: string; lists: AllLists; next: () => void }) {
   const isWide = useIsWide();
-  const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}`);
+  const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}`, 0, { isForm: true });
   const finish = useSubmit(async () => { await server.put('/api/items/complete', { itemIds: [id], isComplete: true }); next(); });
   if (!item) return problem ? <Failed message={problem} retry={load} /> : null;
   return (

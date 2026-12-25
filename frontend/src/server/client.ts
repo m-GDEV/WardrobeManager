@@ -31,9 +31,11 @@ type Options = {
   useCookie: boolean;
   fetch?: typeof fetch;
   now?: () => number;
+  /** Something on the server changed. */
+  changed?: () => void;
 };
 
-export function createClient({ store, address, useCookie, fetch: sendNow = fetch, now = Date.now }: Options) {
+export function createClient({ store, address, useCookie, fetch: sendNow = fetch, now = Date.now, changed = () => {} }: Options) {
   let access = { token: '', until: 0 };
   let renewing: Promise<string> | undefined;
 
@@ -111,14 +113,20 @@ export function createClient({ store, address, useCookie, fetch: sendNow = fetch
     return (await withLogin((login) => call(path, { headers: login }))).json();
   }
 
-  const send = (method: 'POST' | 'PUT') => (path: string, body: object = {}) => withLogin((login) => call(path, { method, headers: login }, body));
+  async function change(request: Parameters<typeof withLogin>[0]) {
+    const response = await withLogin(request);
+    changed();
+    return response;
+  }
+
+  const send = (method: 'POST' | 'PUT') => (path: string, body: object = {}) => change((login) => call(path, { method, headers: login }, body));
   const post = send('POST');
   const put = send('PUT');
-  const remove = async (path: string) => { await withLogin((login) => call(path, { method: 'DELETE', headers: login })); };
+  const remove = async (path: string) => { await change((login) => call(path, { method: 'DELETE', headers: login })); };
 
   /** Sending a photo works differently on the phone and in a browser, so the caller does that part. */
   async function upload(path: string, transfer: (url: string, headers: Record<string, string>) => Promise<Response>) {
-    return withLogin(async (login) => {
+    return change(async (login) => {
       try {
         return await transfer(address() + path, { 'Api-Version': String(apiVersion), ...login });
       } catch {

@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "14"
+    "version": "15"
   },
   "paths": {
     "/api/version": {
@@ -864,7 +864,7 @@
     "/api/items/{id}": {
       "get": {
         "tags": [
-          "GetItem"
+          "WardrobeManager.Api"
         ],
         "parameters": [
           {
@@ -1000,6 +1000,48 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/items/details": {
+      "get": {
+        "tags": [
+          "WardrobeManager.Api"
+        ],
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ItemDetails"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3549,9 +3591,6 @@
     },
     {
       "name": "FavouriteItem"
-    },
-    {
-      "name": "GetItem"
     },
     {
       "name": "GetLists"
