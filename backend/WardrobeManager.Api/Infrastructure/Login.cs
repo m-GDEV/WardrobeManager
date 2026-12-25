@@ -36,8 +36,7 @@ public static class Login
             .AddSignInManager();
 
         var login = builder.Services.AddAuthentication(CookieOrToken)
-            .AddPolicyScheme(CookieOrToken, null, o => o.ForwardDefaultSelector = context =>
-                context.Request.Headers.ContainsKey("Authorization") ? Token : Cookie)
+            .AddPolicyScheme(CookieOrToken, null, o => o.ForwardDefaultSelector = context => SchemeOf(context.Request))
             .AddBearerToken(Token, o =>
             {
                 o.BearerTokenExpiration = AccessTokenLifetime;
@@ -55,6 +54,20 @@ public static class Login
 
         builder.Services.AddAuthorization();
     }
+
+    /// <summary>A new password has to end older logins right away. By themselves, they would keep working for up to 30 minutes.</summary>
+    public static void UseLoginCheck(this WebApplication app) => app.Use(async (context, next) =>
+    {
+        if (context.User.Identity?.IsAuthenticated == true)
+        {
+            var logins = context.RequestServices.GetRequiredService<SignInManager<User>>();
+            if (await logins.ValidateSecurityStampAsync(context.User) is null) context.User = new ClaimsPrincipal(new ClaimsIdentity());
+        }
+
+        await next();
+    });
+
+    public static string SchemeOf(HttpRequest request) => request.Headers.ContainsKey("Authorization") ? Token : Cookie;
 
     public static Guid GetUserId(this ClaimsPrincipal login) => Guid.Parse(login.FindFirstValue(ClaimTypes.NameIdentifier)!);
 

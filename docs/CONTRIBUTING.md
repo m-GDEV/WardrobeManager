@@ -9,6 +9,7 @@ The rules below apply to everyone who works on the project, AI agents included. 
 ### Tickets
 Work is tracked as GitHub issues, numbered in order.
 * Every ticket is named `WM-XXX - <summary>`, e.g. `WM-005 - Create the account and log in`.
+* A pull request closes its ticket, with `Closes #<number>` in the description. If something small is left over, move it to the ticket where it belongs, so that finished work never stays open.
 * `US-XXX` and `TS-XXX` tickets are from before the 1.0 rebuild and are all closed.
 
 ### Branches
@@ -123,6 +124,13 @@ WARDROBE_PORT=5201 docker compose --project-name wardrobe-test up --build --deta
 Open it in a private window. Browsers share cookies between ports, so logging in would log you out of the other one. To remove the test build and its data, run `docker compose --project-name wardrobe-test down --volumes`. Without that name, the same command deletes your real data.
 
 For https, put a proxy such as Caddy or nginx in front. The server believes `X-Forwarded-Proto` only from private networks.
+
+### Forgotten Password
+The login screen shows this command too. Run it in the folder with `compose.yaml`, while the server is running:
+```bash
+docker compose exec app reset-password
+```
+It shows the account's email and a new password, and logs out every device. Without Docker, run `dotnet run --project WardrobeManager.Api -- reset-password` in `backend`.
 
 ### As An Installed App
 Expo Go is enough for most changes. Some things need the real app, such as your own certificates, or closing the app during an upload.

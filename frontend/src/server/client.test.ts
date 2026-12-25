@@ -30,6 +30,7 @@ describe('the phone login', () => {
         versions.add((init!.headers as Record<string, string>)['Api-Version']);
         if (path === '/login') return tokens();
         if (path === '/refresh') return refresh();
+        if (path === '/me/password') return tokens();
         const sent = (init!.headers as Record<string, string>).Authorization;
         return sent === `Bearer ${validToken}` ? json(200, { name: 'Sam' }) : json(401);
       },
@@ -98,6 +99,22 @@ describe('the phone login', () => {
 
     await expect(server.get('/api/me')).rejects.toBeInstanceOf(ServerError);
     expect(server.mayBeLoggedIn()).toBe(false);
+  });
+
+  it('keeps the new login after changing the password, also when a renewal was still on its way', async () => {
+    const server = client();
+    await server.logIn('sam@example.com', 'password');
+    let refuse = () => {};
+    refresh = () => new Promise((resolve) => { refuse = () => resolve(json(401)); });
+    validToken = 'something else';
+    const request = server.get('/api/me');
+    await new Promise((done) => setTimeout(done));
+
+    await server.changePassword({ currentPassword: 'password', newPassword: 'a new password' });
+    refuse();
+
+    expect(await request).toEqual({ name: 'Sam' });
+    expect(saved.get('refreshToken')).toBe('refresh-2');
   });
 
   it.each([

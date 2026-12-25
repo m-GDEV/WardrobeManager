@@ -1,4 +1,4 @@
-import type { AccessTokenResponse, HttpValidationProblemDetails, LogInRequest, RefreshLoginRequest, ServerVersion, SetUpRequest, SetUpStatus } from './api/types.gen';
+import type { AccessTokenResponse, ChangeNameRequest, ChangePasswordRequest, HttpValidationProblemDetails, LogInRequest, Me, RefreshLoginRequest, ServerVersion, SetUpRequest, SetUpStatus } from './api/types.gen';
 import { apiVersion } from './api/version.gen';
 
 export type Store = {
@@ -42,8 +42,8 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
     const timer = setTimeout(() => stop.abort(), TIMEOUT);
     try {
       return await send(address() + path, {
-        ...init,
         ...(body && { method: 'POST', body: JSON.stringify(body) }),
+        ...init,
         headers: { 'Api-Version': String(apiVersion), ...init.headers, ...(body && { 'Content-Type': 'application/json' }) },
         credentials: useCookie ? 'include' : 'omit',
         signal: stop.signal,
@@ -80,9 +80,14 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
   /** Requests that run out at the same moment share one renewal. */
   function renew(): Promise<string> {
     renewing ??= (async () => {
-      const response = await call('/api/refresh', {}, { refreshToken: store.get(REFRESH_TOKEN) ?? '' } satisfies RefreshLoginRequest);
+      const refreshToken = store.get(REFRESH_TOKEN) ?? '';
+      const response = await call('/api/refresh', {}, { refreshToken } satisfies RefreshLoginRequest);
       // Only a clear no ends the login. A server that is down or restarting doesn't.
-      if (response.status === 400 || response.status === 401) forget();
+      if (response.status === 400 || response.status === 401) {
+        // Changing the password in the meantime gave us a new login, so that one stays.
+        if (store.get(REFRESH_TOKEN) !== refreshToken && access.token) return access.token;
+        forget();
+      }
       return keep(await (await check(response)).json());
     })().finally(() => { renewing = undefined; });
     return renewing;
@@ -105,6 +110,8 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
   async function get<T>(path: string): Promise<T> {
     return (await withLogin((login) => call(path, { headers: login }))).json();
   }
+
+  const put = (path: string, body: object) => withLogin((login) => call(path, { method: 'PUT', headers: login }, body));
 
   /** Sending a photo works differently on the phone and in a browser, so the caller does that part. */
   async function upload(path: string, transfer: (url: string, headers: Record<string, string>) => Promise<Response>) {
@@ -133,6 +140,12 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
     setUp: async (account: SetUpRequest) => { await check(await call('/api/setup', {}, account)); },
     async logIn(email: string, password: string) {
       const response = await check(await call('/api/login', {}, { email, password, useCookie } satisfies LogInRequest));
+      if (!useCookie) keep(await response.json());
+    },
+    changeName: async (change: ChangeNameRequest): Promise<Me> => (await put('/api/me/name', change)).json(),
+    /** The server logs out every other device, and gives this one a new login. */
+    async changePassword(change: ChangePasswordRequest) {
+      const response = await put('/api/me/password', change);
       if (!useCookie) keep(await response.json());
     },
     async logOut() {
