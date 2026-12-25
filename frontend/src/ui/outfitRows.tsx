@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { cleanFilters, filterItems, isFiltering, type Filters } from '@/filters';
+import { cleanFilters, describeFilters, filterItems, forOutfit, isFiltering, type Filters } from '@/filters';
 import { addRow, kindFinder, kindName, kinds, MAX_ROWS, optionsFor, type Kind, type Row } from '@/outfits';
 import type { AllLists, ItemSummary } from '@/server/api/types.gen';
+import { canShuffle, shuffleRows } from '@/shuffle';
 import { Choices } from './choices';
 import { Icon } from './drawings';
 import { FilterBar, keepFilters, readFilters } from './filterBar';
+import { Button } from './form';
 import { ItemPicture, labelOf } from './itemPicture';
 import { useTheme } from './theme';
+import { missText, useTogether } from './useShuffle';
 
 const WIDTH = 136;
 const GAP = 10;
@@ -32,7 +35,10 @@ export function OutfitRows({ closet, lists, before, rows, onChange }: Props) {
   const [chosenFilters, setChosenFilters] = useState<Partial<Filters>>(() => readFilters('outfit'));
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
-  const filters: Filters = { ...cleanFilters(chosenFilters, lists), text: chosenFilters.text ?? '', group: undefined, categoryIds: [], sort: 'newest' };
+  const [locked, setLocked] = useState<string[]>([]);
+  const [note, setNote] = useState('');
+  const together = useTogether();
+  const filters = forOutfit({ ...cleanFilters(chosenFilters, lists), text: chosenFilters.text ?? '' });
   const found = filterItems(closet, lists, filters);
   const known = [...closet, ...before];
   const kindOf = kindFinder(lists);
@@ -43,11 +49,22 @@ export function OutfitRows({ closet, lists, before, rows, onChange }: Props) {
     onChange(next === rows ? addRow(rows, kind, closet, lists) : next);
     setIsAdding(false);
   };
+  const shuffle = () => {
+    const next = shuffleRows(rows, locked, { closet, found, lists, together });
+    setNote(missText(next));
+    onChange(next.rows);
+  };
 
   return (
     <View style={{ gap: 18 }}>
+      {canShuffle({ closet, lists }) && (
+        <View style={{ gap: 10 }}>
+          <Button quiet label="Shuffle" onPress={shuffle} />
+          {!!note && <Text role="status" style={{ color: t.text, fontSize: 15, lineHeight: 22 }}>{note}</Text>}
+        </View>
+      )}
       <Pressable role="button" aria-expanded={isFilterOpen} onPress={() => setIsFilterOpen(!isFilterOpen)} style={styles.link}>
-        <Text style={{ color: t.accent, fontSize: 15 }}>{isFilterOpen ? 'Hide the filters' : isFiltering(filters) ? 'Filters are on' : 'Filter the clothes'}</Text>
+        <Text style={{ color: t.accent, fontSize: 15 }}>{isFilterOpen ? 'Hide the filters' : isFiltering(filters) ? `Filters: ${describeFilters(filters, lists)}` : 'Filter the clothes'}</Text>
       </Pressable>
       {isFilterOpen && <FilterBar items={closet} lists={lists} found={found.length} filters={filters} forOutfit onChange={(next) => { setChosenFilters(next); keepFilters('outfit', next); }} />}
 
@@ -57,6 +74,8 @@ export function OutfitRows({ closet, lists, before, rows, onChange }: Props) {
           row={row}
           options={optionsFor(row, rows, found, known, lists)}
           onChoose={(itemId) => onChange(rows.map((other) => (other.key === row.key ? { ...other, itemId } : other)))}
+          isLocked={locked.includes(row.key)}
+          onLock={() => setLocked((now) => (now.includes(row.key) ? now.filter((key) => key !== row.key) : [...now, row.key]))}
           onRemove={() => onChange(rows.filter((other) => other.key !== row.key))}
         />
       ))}
@@ -76,7 +95,7 @@ export function OutfitRows({ closet, lists, before, rows, onChange }: Props) {
   );
 }
 
-function RowOfClothes({ row, options, onChoose, onRemove }: { row: Row; options: ItemSummary[]; onChoose: (itemId: string) => void; onRemove: () => void }) {
+function RowOfClothes({ row, options, isLocked, onChoose, onLock, onRemove }: { row: Row; options: ItemSummary[]; isLocked: boolean; onChoose: (itemId: string) => void; onLock: () => void; onRemove: () => void }) {
   const t = useTheme();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [width, setWidth] = useState(0);
@@ -111,6 +130,9 @@ function RowOfClothes({ row, options, onChoose, onRemove }: { row: Row; options:
         </Text>
         <Arrow name="back" label={`Previous: ${name}`} disabled={index === 0} onPress={() => go(index - 1)} />
         <Arrow name="open" label={`Next: ${name}`} disabled={index >= options.length - 1} onPress={() => go(index + 1)} />
+        <Pressable role="button" aria-label={`Keep when shuffling: ${name}`} aria-pressed={isLocked} onPress={onLock} style={styles.icon}>
+          <Icon name={isLocked ? 'lock' : 'unlock'} colour={isLocked ? t.accent : t.quiet} filled={isLocked} />
+        </Pressable>
         <Pressable role="button" aria-label={`Leave out: ${name}`} onPress={onRemove} style={styles.icon}><Icon name="close" colour={t.quiet} /></Pressable>
       </View>
       <ScrollView
