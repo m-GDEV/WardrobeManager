@@ -55,6 +55,7 @@ public static class Database
         try
         {
             await db.Database.MigrateAsync();
+            await StartingLists.AddMissingAsync(db, app.Services.GetRequiredService<TimeProvider>().GetUtcNow());
         }
         catch (Exception problem)
         {

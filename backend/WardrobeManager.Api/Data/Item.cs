@@ -3,9 +3,21 @@ namespace WardrobeManager.Api.Data;
 /// <summary>One piece of clothing.</summary>
 public class Item
 {
+    public const int NameMaxLength = 100;
+    public const int SizeMaxLength = 30;
+    public const int NotesMaxLength = 2000;
+
     public Guid Id { get; init; }
     public required Guid UserId { get; init; }
     public DateTime CreatedAt { get; init; }
 
+    // A new item is only a photo. The rest stays empty until the user fills it in.
+    public Guid? CategoryId { get; set; }
+    public string? Name { get; set; }
+    public string? Size { get; set; }
+    public string? Notes { get; set; }
+
     public List<ItemPhoto> Photos { get; } = [];
+    public List<ItemColour> Colours { get; } = [];
+    public List<ItemSeason> Seasons { get; } = [];
 }

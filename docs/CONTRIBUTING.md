@@ -35,7 +35,7 @@ Solution Review says how to run the change and what to try. A visible change alw
 
 * One pull request is one thing a person can pull and try, with its API, screen and tests together.
 * Most are 300 to 800 lines, not counting generated files. Split anything above 1,000. Every line should earn its place.
-* Only one open pull request at a time may change the database or the API.
+* Only one open pull request at a time may change the database or the API, or one stack of them. In a stack the order is fixed, so they can't clash.
 * At most 3 pull requests waiting for review at a time.
 * Include tests that would catch a real break. [TESTING.md](TESTING.md) says which kind to write.
 * Any change to a screen gets checked in a real browser, at desktop and phone size.

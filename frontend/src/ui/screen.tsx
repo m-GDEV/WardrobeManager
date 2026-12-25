@@ -1,13 +1,22 @@
-import { Link, useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, type PropsWithChildren, type ReactElement } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View, type RefreshControlProps } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type RefreshControlProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from './drawings';
 import { useIsWide } from './layout';
 import { headingFont, useTheme } from './theme';
 
+type Props = PropsWithChildren<{
+  title: string;
+  bar?: ReactElement | false;
+  /** For pages that open from another one. It's where Back goes when there is nothing to go back to, for example after a reload. */
+  back?: Href;
+  refreshControl?: ReactElement<RefreshControlProps>;
+}>;
+
 /** Every page behind the login: a big title on top, and room for a bar above it. */
-export function Screen({ title, bar, refreshControl, children }: PropsWithChildren<{ title: string; bar?: ReactElement | false; refreshControl?: ReactElement<RefreshControlProps> }>) {
+export function Screen({ title, bar, back, refreshControl, children }: Props) {
+  const router = useRouter();
   const t = useTheme();
   const isWide = useIsWide();
   const { top } = useSafeAreaInsets();
@@ -15,10 +24,16 @@ export function Screen({ title, bar, refreshControl, children }: PropsWithChildr
   return (
     <View role="main" style={{ flex: 1, backgroundColor: t.page, paddingTop: top }}>
       {bar}
-      <ScrollView contentContainerStyle={[styles.content, isWide && styles.wide]} refreshControl={refreshControl} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, isWide && styles.wide, isWide && !!back && styles.centred]} refreshControl={refreshControl} keyboardShouldPersistTaps="handled">
+        {back && (
+          <Pressable role="button" onPress={() => (router.canGoBack() ? router.back() : router.replace(back))} style={styles.back}>
+            <Icon name="back" colour={t.accent} />
+            <Text style={{ color: t.accent, fontSize: 16 }}>Back</Text>
+          </Pressable>
+        )}
         <View style={styles.top}>
           <Text role="heading" aria-level={1} style={{ fontFamily: headingFont, fontSize: isWide ? 48 : 40, color: t.text }}>{title}</Text>
-          {!isWide && title !== 'Settings' && (
+          {!isWide && !back && title !== 'Settings' && (
             <Link href="/settings" aria-label="Settings" style={styles.settings}><Icon name="settings" colour={t.text} /></Link>
           )}
         </View>
@@ -31,6 +46,8 @@ export function Screen({ title, bar, refreshControl, children }: PropsWithChildr
 const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: 20, gap: 20 },
   wide: { padding: 40, gap: 28, width: '100%', maxWidth: 1200 },
+  centred: { maxWidth: 760, alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   settings: { padding: 12, marginRight: -12 },
+  back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 10, paddingRight: 12, marginVertical: -10, marginLeft: -6 },
 });

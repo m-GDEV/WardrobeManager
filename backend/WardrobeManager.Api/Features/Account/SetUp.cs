@@ -40,6 +40,8 @@ public static class SetUp
         if (!result.Succeeded)
             return Results.ValidationProblem(result.Errors.ToDictionary(e => e.Code, e => new[] { e.Description }));
 
+        StartingLists.Add(db, user.Id, time.GetUtcNow());
+        await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return Results.NoContent();
     }

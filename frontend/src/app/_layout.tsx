@@ -55,7 +55,10 @@ function Screens() {
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.page } }}>
-        <Stack.Protected guard={state.at === 'home'}><Stack.Screen name="(tabs)" /></Stack.Protected>
+        <Stack.Protected guard={state.at === 'home'}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="lists/[kind]" />
+        </Stack.Protected>
         <Stack.Protected guard={state.at === 'logIn'}><Stack.Screen name="login" /></Stack.Protected>
         <Stack.Protected guard={state.at === 'setUp'}><Stack.Screen name="setup" /></Stack.Protected>
         <Stack.Protected guard={state.at === 'connect'}><Stack.Screen name="connect" /></Stack.Protected>

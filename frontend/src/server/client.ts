@@ -33,7 +33,7 @@ type Options = {
   now?: () => number;
 };
 
-export function createClient({ store, address, useCookie, fetch: send = fetch, now = Date.now }: Options) {
+export function createClient({ store, address, useCookie, fetch: sendNow = fetch, now = Date.now }: Options) {
   let access = { token: '', until: 0 };
   let renewing: Promise<string> | undefined;
 
@@ -41,7 +41,7 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), TIMEOUT);
     try {
-      return await send(address() + path, {
+      return await sendNow(address() + path, {
         ...(body && { method: 'POST', body: JSON.stringify(body) }),
         ...init,
         headers: { 'Api-Version': String(apiVersion), ...init.headers, ...(body && { 'Content-Type': 'application/json' }) },
@@ -111,7 +111,10 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
     return (await withLogin((login) => call(path, { headers: login }))).json();
   }
 
-  const put = (path: string, body: object) => withLogin((login) => call(path, { method: 'PUT', headers: login }, body));
+  const send = (method: 'POST' | 'PUT') => (path: string, body: object) => withLogin((login) => call(path, { method, headers: login }, body));
+  const post = send('POST');
+  const put = send('PUT');
+  const remove = async (path: string) => { await withLogin((login) => call(path, { method: 'DELETE', headers: login })); };
 
   /** Sending a photo works differently on the phone and in a browser, so the caller does that part. */
   async function upload(path: string, transfer: (url: string, headers: Record<string, string>) => Promise<Response>) {
@@ -126,6 +129,9 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
 
   return {
     get,
+    post,
+    put,
+    remove,
     upload,
     loginHeaders,
     urlOf: (path: string) => address() + path,

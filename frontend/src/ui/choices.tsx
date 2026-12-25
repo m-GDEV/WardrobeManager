@@ -1,0 +1,63 @@
+import { Pressable, StyleSheet, Text, View, type KeyDownEvent } from 'react-native';
+import { isWeb } from '@/server/session';
+import { useTheme } from './theme';
+
+// In a browser, the space bar should pick a choice. React Native only does that for buttons.
+export const pickWithSpace = isWeb && {
+  onKeyDown: (event: KeyDownEvent) => {
+    if (event.nativeEvent.key !== ' ') return;
+    event.preventDefault();
+    (event.target as unknown as HTMLElement).click();
+  },
+};
+
+type Option<T extends string> = { id: T; label: string; hex?: string };
+
+type Props<T extends string> = {
+  label: string;
+  options: Option<T>[];
+  chosen: readonly T[];
+  onChange: (chosen: T[]) => void;
+  /** Any number of them. Otherwise it's one at a time. */
+  many?: boolean;
+  /** Pressing the chosen one again clears it. */
+  optional?: boolean;
+};
+
+/** Buttons to choose from, next to each other. A colour shows a dot. */
+export function Choices<T extends string>({ label, options, chosen, onChange, many, optional }: Props<T>) {
+  const t = useTheme();
+  const press = (id: T) => {
+    if (many) onChange(chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id]);
+    else if (!chosen.includes(id)) onChange([id]);
+    else if (optional) onChange([]);
+  };
+  return (
+    <View role={many ? 'group' : 'radiogroup'} aria-label={label} style={styles.choices} {...pickWithSpace}>
+      {options.map(({ id, label: name, hex }) => {
+        const isChosen = chosen.includes(id);
+        return (
+          <Pressable
+            key={id}
+            role={many ? 'checkbox' : 'radio'}
+            aria-checked={isChosen}
+            onPress={() => press(id)}
+            style={[styles.choice, { borderColor: isChosen ? t.accent : t.fieldLine, backgroundColor: isChosen ? t.accent : 'transparent' }]}>
+            {hex && <Dot hex={hex} />}
+            <Text style={{ color: isChosen ? t.onAccent : t.text, fontSize: 15 }}>{name}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Dot({ hex, size = 18 }: { hex: string; size?: number }) {
+  const t = useTheme();
+  return <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: t.fieldLine, backgroundColor: hex }} />;
+}
+
+const styles = StyleSheet.create({
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11 },
+});

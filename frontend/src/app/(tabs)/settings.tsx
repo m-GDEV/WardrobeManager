@@ -1,20 +1,15 @@
+import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type KeyDownEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { zChangeNameRequest, zChangePasswordRequest } from '@/server/api/zod.gen';
-import { isWeb, server, useSession } from '@/server/session';
+import { server, useSession } from '@/server/session';
+import { listKinds, listTitles } from '@/lists';
+import { Choices } from '@/ui/choices';
+import { Icon } from '@/ui/drawings';
 import { Button, Field, Problem, useSubmit } from '@/ui/form';
 import { Screen } from '@/ui/screen';
 import { looks, setLook, useLook, useTheme } from '@/ui/theme';
 import { useForm } from '@/ui/useForm';
-
-// In a browser, the space bar should pick a choice. React Native only does that for buttons.
-const pickWithSpace = isWeb && {
-  onKeyDown: (event: KeyDownEvent) => {
-    if (event.nativeEvent.key !== ' ') return;
-    event.preventDefault();
-    (event.target as unknown as HTMLElement).click();
-  },
-};
 
 const labels = { auto: 'Same as device', light: 'Light', dark: 'Dark' };
 
@@ -30,22 +25,19 @@ export default function Settings() {
   return (
     <Screen title="Settings">
       <View style={styles.section}>
-        <Text role="heading" aria-level={2} id="look" style={[styles.heading, { color: t.text }]}>Look</Text>
-        <View role="radiogroup" aria-labelledby="look" style={styles.choices} {...pickWithSpace}>
-          {looks.map((choice) => {
-            const isChosen = choice === look;
-            return (
-              <Pressable
-                key={choice}
-                role="radio"
-                aria-checked={isChosen}
-                onPress={() => setLook(choice)}
-                style={[styles.choice, { borderColor: isChosen ? t.accent : t.fieldLine, backgroundColor: isChosen ? t.accent : 'transparent' }]}>
-                <Text style={{ color: isChosen ? t.onAccent : t.text, fontSize: 15 }}>{labels[choice]}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Look</Text>
+        <Choices label="Look" options={looks.map((id) => ({ id, label: labels[id] }))} chosen={[look]} onChange={([next]) => { if (next) setLook(next); }} />
+      </View>
+      <View style={styles.section}>
+        <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Your lists</Text>
+        {listKinds.map((kind) => (
+          <Link key={kind} href={`/lists/${kind}`} asChild>
+            <Pressable role="link" style={{ ...styles.list, borderColor: t.line }}>
+              <Text style={{ color: t.text, fontSize: 16 }}>{listTitles[kind]}</Text>
+              <Icon name="open" colour={t.quiet} />
+            </Pressable>
+          </Link>
+        ))}
       </View>
       <View style={styles.section}>
         <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Account</Text>
@@ -120,6 +112,5 @@ const styles = StyleSheet.create({
   form: { gap: 14, paddingVertical: 8 },
   section: { gap: 14, maxWidth: 460, marginBottom: 16 },
   heading: { fontSize: 19, fontWeight: '600' },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  choice: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12 },
+  list: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, paddingBottom: 12 },
 });

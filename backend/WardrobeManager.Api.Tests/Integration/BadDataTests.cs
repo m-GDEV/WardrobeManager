@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WardrobeManager.Api.Data;
@@ -43,7 +44,7 @@ public class BadDataTests
 
         foreach (var body in bodies)
         {
-            var request = new HttpRequestMessage(new HttpMethod(method), address)
+            var request = new HttpRequestMessage(new HttpMethod(method), Regex.Replace(address, "{.+?}", Guid.Empty.ToString()))
             {
                 Content = new StringContent(body, Encoding.UTF8, new MediaTypeHeaderValue("application/json")),
             };
