@@ -1,6 +1,6 @@
 import { Link, useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, type PropsWithChildren, type ReactElement } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type RefreshControlProps } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type RefreshControlProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from './drawings';
 import { useIsWide } from './layout';
@@ -28,7 +28,8 @@ export function Screen({ title, bar, action, back, refreshControl, footer, side,
   const { top, bottom } = useSafeAreaInsets();
   useFocusEffect(useCallback(() => { if (Platform.OS === 'web') document.title = `${title} - Wardrobe Manager`; }, [title]));
   const page = (
-    <View role="main" style={{ flex: 1, backgroundColor: t.page, paddingTop: top }}>
+    // Without this, the phone's keyboard covers the field the user is typing in.
+    <KeyboardAvoidingView role="main" behavior="padding" style={{ flex: 1, backgroundColor: t.page, paddingTop: top }}>
       {bar}
       <ScrollView contentContainerStyle={[styles.content, isWide && styles.wide, isWide && !!back && styles.centred]} refreshControl={refreshControl} keyboardShouldPersistTaps="handled">
         {back && (
@@ -47,7 +48,7 @@ export function Screen({ title, bar, action, back, refreshControl, footer, side,
         {children}
       </ScrollView>
       {footer && <View style={[styles.footer, { borderColor: t.line, paddingBottom: 14 + (back ? bottom : 0) }]}>{footer}</View>}
-    </View>
+    </KeyboardAvoidingView>
   );
   // Always in the same place, so the page doesn't lose its scroll position when something appears beside it.
   return <View style={{ flex: 1, flexDirection: 'row', backgroundColor: t.page }}>{page}{side}</View>;

@@ -76,6 +76,11 @@ function useSessionValue() {
     return () => { current = false; clearTimeout(slow); };
   }, []);
   const isHome = state.at === 'home';
+  const isStarting = state.at === 'starting';
+  useEffect(() => {
+    // Only a logout stops the reports. When a screen breaks, all of this disappears, and that's exactly when they are needed.
+    if (!isHome && !isStarting) reports.stop();
+  }, [isHome, isStarting]);
   useEffect(() => {
     if (!isHome) return;
     reports.start();
@@ -83,7 +88,7 @@ function useSessionValue() {
       updateCopy(1000);
       reports.start();
     });
-    return () => { reports.stop(); opened.remove(); };
+    return () => opened.remove();
   }, [isHome]);
 
   return useMemo(() => ({
