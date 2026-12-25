@@ -9,6 +9,15 @@ export const zAccessTokenResponse = z.object({
     refreshToken: z.string()
 });
 
+export const zChangeNameRequest = z.object({
+    name: z.string().check(z.maxLength(100), z.regex(/\S/))
+});
+
+export const zChangePasswordRequest = z.object({
+    currentPassword: z.string().check(z.maxLength(128), z.regex(/\S/)),
+    newPassword: z.string().check(z.minLength(8), z.maxLength(128), z.regex(/\S/))
+});
+
 export const zHttpValidationProblemDetails = z.object({
     type: z.nullish(z.string()),
     title: z.nullish(z.string()),
@@ -106,6 +115,20 @@ export const zPostApiRefreshResponse = zAccessTokenResponse;
  * OK
  */
 export const zGetApiMeResponse = zMe;
+
+export const zPutApiMeNameBody = zChangeNameRequest;
+
+/**
+ * OK
+ */
+export const zPutApiMeNameResponse = zMe;
+
+export const zPutApiMePasswordBody = zChangePasswordRequest;
+
+/**
+ * OK
+ */
+export const zPutApiMePasswordResponse = zAccessTokenResponse;
 
 export const zPutApiUploadsByUploadIdBody = zStream;
 
