@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "9"
+    "version": "10"
   },
   "paths": {
     "/api/version": {
@@ -1169,6 +1169,35 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AllLists"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export": {
+      "get": {
+        "tags": [
+          "ExportCloset"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
                 }
               }
             }
@@ -2486,6 +2515,9 @@
     },
     {
       "name": "DeleteItem"
+    },
+    {
+      "name": "ExportCloset"
     },
     {
       "name": "FavouriteItem"

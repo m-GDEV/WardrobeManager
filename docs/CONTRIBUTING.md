@@ -133,7 +133,7 @@ docker compose exec app reset-password
 It shows the account's email and a new password, and logs out every device. Without Docker, run `dotnet run --project WardrobeManager.Api -- reset-password` in `backend`.
 
 ### Back Up And Restore
-The data folder holds everything: the database, the photos and the keys for logins. Back up the whole folder, and keep a copy on another computer.
+The data folder holds everything: the database, the photos and the keys for logins. Back up the whole folder, and keep a copy on another computer. "Export everything" in Settings is for reading your data elsewhere. It can't be restored.
 
 With Docker, this writes it to one file. The server has to be stopped, so nothing changes halfway:
 ```bash
