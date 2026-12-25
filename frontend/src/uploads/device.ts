@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { AppState } from 'react-native';
 import { server } from '@/server/session';
 import { store } from '@/server/store';
-import type { Place, Upload } from './queue';
+import { pathOf, type Place, type Upload } from './queue';
 
 const LIST = 'uploads';
 
@@ -22,7 +22,7 @@ export const place: Place = {
     return uploads;
   },
   write: (uploads) => store.set(LIST, JSON.stringify(uploads)),
-  send: (upload) => server.upload(`/api/uploads/${upload.id}`, async (url, headers) => {
+  send: (upload) => server.upload(pathOf(upload), async (url, headers) => {
     const answer = await new File(folder(), upload.id).upload(url, {
       httpMethod: 'PUT',
       uploadType: UploadType.BINARY_CONTENT,

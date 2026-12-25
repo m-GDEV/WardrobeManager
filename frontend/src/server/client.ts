@@ -111,7 +111,7 @@ export function createClient({ store, address, useCookie, fetch: sendNow = fetch
     return (await withLogin((login) => call(path, { headers: login }))).json();
   }
 
-  const send = (method: 'POST' | 'PUT') => (path: string, body: object) => withLogin((login) => call(path, { method, headers: login }, body));
+  const send = (method: 'POST' | 'PUT') => (path: string, body: object = {}) => withLogin((login) => call(path, { method, headers: login }, body));
   const post = send('POST');
   const put = send('PUT');
   const remove = async (path: string) => { await withLogin((login) => call(path, { method: 'DELETE', headers: login })); };

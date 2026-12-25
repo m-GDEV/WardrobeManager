@@ -29,3 +29,6 @@ export const entriesOf = (lists: AllLists, kind: ListKind): Entry[] => (kind ===
 export const pathOf = (kind: ListKind) => (kind === 'types' ? '/api/categories' : `/api/${kind}`);
 
 export const countItems = (count: number) => (count === 1 ? '1 item' : `${count} items`);
+
+/** The entries an item has, in the order of the list. */
+export const chosenIn = <T extends { id: string }>(entries: T[], ids: string[]) => entries.filter(({ id }) => ids.includes(id));
