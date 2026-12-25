@@ -285,7 +285,7 @@ export const zPutApiUploadsByUploadIdResponse = zUploadedPhoto;
 
 export const zGetApiPhotosByPhotoIdBySizePath = z.object({
     photoId: z.uuid(),
-    size: z.string().check(z.regex(/^(small|large|small-cutout|large-cutout|original)$/))
+    size: z.string()
 });
 
 /**

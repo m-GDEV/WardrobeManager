@@ -7,7 +7,7 @@ namespace WardrobeManager.Api.Features.Photos;
 
 public static class GetPhoto
 {
-    public static void Map(IEndpointRouteBuilder api) => api.MapGet("/photos/{photoId:guid}/{size:regex(^(small|large|small-cutout|large-cutout|original)$)}", Handle)
+    public static void Map(IEndpointRouteBuilder api) => api.MapGet("/photos/{photoId:guid}/{size}", Handle)
         .Produces<Stream>(StatusCodes.Status200OK, "image/webp", "image/jpeg", "image/png", "image/heic")
         .ProducesProblem(StatusCodes.Status401Unauthorized)
         .ProducesProblem(StatusCodes.Status404NotFound);
@@ -26,7 +26,8 @@ public static class GetPhoto
             "large" => (files.Large, "image/webp"),
             "small-cutout" => (files.SmallCutOut, "image/webp"),
             "large-cutout" => (files.LargeCutOut, "image/webp"),
-            _ => (files.Original, $"image/{photo.Format.ToString().ToLowerInvariant()}"),
+            "original" => (files.Original, $"image/{photo.Format.ToString().ToLowerInvariant()}"),
+            _ => (null, null),
         };
 
         if (!File.Exists(path)) return Results.NotFound();

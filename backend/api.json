@@ -457,7 +457,6 @@
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^(small|large|small-cutout|large-cutout|original)$",
               "type": "string"
             }
           }
