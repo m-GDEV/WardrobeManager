@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { apiVersion } from './api/version.gen';
 import { createClient, NoConnection, ServerError } from './client';
 
 const json = (status: number, body: object = {}) => new Response(JSON.stringify(body), { status });
@@ -9,6 +10,7 @@ describe('the phone login', () => {
   let calls: string[];
   let refresh: () => Response | Promise<Response>;
   let validToken: string;
+  let versions: Set<string | undefined>;
 
   const client = () => {
     let count = 0;
@@ -25,6 +27,7 @@ describe('the phone login', () => {
       fetch: async (url, init) => {
         const path = String(url).replace('http://server/api', '');
         calls.push(path);
+        versions.add((init!.headers as Record<string, string>)['Api-Version']);
         if (path === '/login') return tokens();
         if (path === '/refresh') return refresh();
         const sent = (init!.headers as Record<string, string>).Authorization;
@@ -37,6 +40,7 @@ describe('the phone login', () => {
     time = 0;
     saved = new Map();
     calls = [];
+    versions = new Set();
   });
 
   it('renews by itself when the token has run out', async () => {
@@ -56,6 +60,15 @@ describe('the phone login', () => {
 
     expect(await server.get('/api/me')).toEqual({ name: 'Sam' });
     expect(calls).toEqual(['/login', '/me', '/refresh', '/me']);
+  });
+
+  it('sends its version with every request', async () => {
+    const server = client();
+    await server.logIn('sam@example.com', 'password');
+    time += 16 * 60 * 1000;
+    await server.get('/api/me');
+
+    expect(versions).toEqual(new Set([String(apiVersion)]));
   });
 
   it('renews once for many requests at the same time', async () => {
@@ -79,6 +92,7 @@ describe('the phone login', () => {
   it.each([
     ['is down', () => Promise.reject(new TypeError('Network request failed')), NoConnection],
     ['is restarting', () => json(502), ServerError],
+    ['has another version', () => json(426), ServerError],
   ])('survives when the server %s', async (_, answer, error) => {
     saved.set('refreshToken', 'still good');
     const server = client();

@@ -1,7 +1,5 @@
-export type Me = { name: string; email: string };
-export type Account = { name: string; email: string; password: string };
-type Tokens = { accessToken: string; refreshToken: string; expiresIn: number };
-type Problem = { detail?: string; errors?: Record<string, string[]> };
+import type { AccessTokenResponse, HttpValidationProblemDetails, LogInRequest, RefreshLoginRequest, ServerVersion, SetUpRequest, SetUpStatus } from './api/types.gen';
+import { apiVersion } from './api/version.gen';
 
 export type Store = {
   get: (key: string) => string | null;
@@ -46,7 +44,7 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
       return await send(address() + path, {
         ...init,
         ...(body && { method: 'POST', body: JSON.stringify(body) }),
-        headers: { ...init.headers, ...(body && { 'Content-Type': 'application/json' }) },
+        headers: { 'Api-Version': String(apiVersion), ...init.headers, ...(body && { 'Content-Type': 'application/json' }) },
         credentials: useCookie ? 'include' : 'omit',
         signal: stop.signal,
       });
@@ -59,12 +57,12 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
 
   async function check(response: Response): Promise<Response> {
     if (response.ok) return response;
-    const problem: Problem = await response.json().catch(() => ({}));
+    const problem: HttpValidationProblemDetails = await response.json().catch(() => ({}));
     const message = Object.values(problem.errors ?? {})[0]?.[0] ?? problem.detail;
     throw new ServerError(response.status, message ?? `The server answered with error ${response.status}.`);
   }
 
-  function keep(tokens: Tokens) {
+  function keep(tokens: AccessTokenResponse) {
     // Renew a little early, so a token doesn't run out on its way to the server.
     access = { token: tokens.accessToken, until: now() + (tokens.expiresIn - 30) * 1000 };
     store.set(REFRESH_TOKEN, tokens.refreshToken);
@@ -79,7 +77,7 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
   /** Requests that run out at the same moment share one renewal. */
   function renew(): Promise<string> {
     renewing ??= (async () => {
-      const response = await call('/api/refresh', {}, { refreshToken: store.get(REFRESH_TOKEN) ?? '' });
+      const response = await call('/api/refresh', {}, { refreshToken: store.get(REFRESH_TOKEN) ?? '' } satisfies RefreshLoginRequest);
       // Only a clear no ends the login. A server that is down or restarting doesn't.
       if (response.status === 400 || response.status === 401) forget();
       return keep(await (await check(response)).json());
@@ -101,10 +99,14 @@ export function createClient({ store, address, useCookie, fetch: send = fetch, n
     get,
     forget,
     mayBeLoggedIn: () => useCookie || store.get(REFRESH_TOKEN) !== null,
-    isSetUpNeeded: async (): Promise<boolean> => (await (await check(await call('/api/setup'))).json()).isNeeded,
-    setUp: async (account: Account) => { await check(await call('/api/setup', {}, account)); },
+    getVersion: async (): Promise<ServerVersion> => (await check(await call('/api/version'))).json(),
+    async isSetUpNeeded() {
+      const status: SetUpStatus = await (await check(await call('/api/setup'))).json();
+      return status.isNeeded;
+    },
+    setUp: async (account: SetUpRequest) => { await check(await call('/api/setup', {}, account)); },
     async logIn(email: string, password: string) {
-      const response = await check(await call('/api/login', {}, { email, password, useCookie }));
+      const response = await check(await call('/api/login', {}, { email, password, useCookie } satisfies LogInRequest));
       if (!useCookie) keep(await response.json());
     },
     async logOut() {

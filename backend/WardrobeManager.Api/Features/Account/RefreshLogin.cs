@@ -12,7 +12,9 @@ public record RefreshLoginRequest([Required] string RefreshToken);
 /// <summary>Gives the phone app new tokens. Each new refresh token is valid for another 90 days.</summary>
 public static class RefreshLogin
 {
-    public static void Map(IEndpointRouteBuilder api) => api.MapPost("/refresh", Handle).AllowAnonymous();
+    public static void Map(IEndpointRouteBuilder api) => api.MapPost("/refresh", Handle).AllowAnonymous()
+        .Produces<AccessTokenResponse>()
+        .ProducesProblem(StatusCodes.Status401Unauthorized);
 
     private static async Task<IResult> Handle(
         RefreshLoginRequest request, SignInManager<User> logins, IOptionsMonitor<BearerTokenOptions> options, TimeProvider time)

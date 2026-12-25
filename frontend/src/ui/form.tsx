@@ -80,6 +80,11 @@ export function useSubmit(action: () => Promise<void>) {
   return { busy, problem, setProblem, submit };
 }
 
+export function Note({ children }: { children: string }) {
+  const t = useTheme();
+  return <Text style={{ color: t.text, fontSize: 15, lineHeight: 22, borderLeftWidth: 2, borderColor: t.accent, paddingLeft: 12 }}>{children}</Text>;
+}
+
 export function Problem({ children }: { children: string }) {
   const t = useTheme();
   return children ? <Text role="alert" style={{ color: t.accent, fontSize: 15, lineHeight: 22 }}>{children}</Text> : null;
