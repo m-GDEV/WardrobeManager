@@ -75,3 +75,17 @@ export function cleanFilters(saved: Partial<Filters>, lists: AllLists): Filters 
     sort: sorts.find((sort) => sort === saved.sort) ?? 'newest',
   };
 }
+
+/** The rows of an outfit already decide the kind, and have their own order. */
+export const forOutfit = (filters: Filters): Filters => ({ ...filters, group: undefined, categoryIds: [], sort: 'newest' });
+
+/** The filters in words, such as "Navy, Winter, favourites". */
+export function describeFilters(filters: Filters, lists: AllLists): string {
+  const names = (ids: string[], entries: { id: string; name: string }[]) => entries.filter(({ id }) => ids.includes(id)).map(({ name }) => name);
+  return [
+    ...(filters.text.trim() ? [`"${filters.text.trim()}"`] : []),
+    ...names(filters.colourIds, lists.colours),
+    ...names(filters.seasonIds, lists.seasons),
+    ...(filters.onlyFavourites ? ['favourites'] : []),
+  ].join(', ');
+}

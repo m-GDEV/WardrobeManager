@@ -18,6 +18,8 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
     public DbSet<OutfitItem> OutfitItems => Set<OutfitItem>();
     public DbSet<PlannedOutfit> PlannedOutfits => Set<PlannedOutfit>();
     public DbSet<PlannedOutfitItem> PlannedOutfitItems => Set<PlannedOutfitItem>();
+    public DbSet<PreferredCombination> PreferredCombinations => Set<PreferredCombination>();
+    public DbSet<PreferredCombinationItem> PreferredCombinationItems => Set<PreferredCombinationItem>();
 
     // SQLite forgets that a time is UTC, and then the app would read it as local time.
     protected override void ConfigureConventions(ModelConfigurationBuilder conventions) =>
@@ -158,6 +160,21 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
             link.ToTable("PlannedOutfitItem");
             link.HasKey(l => new { l.PlannedOutfitId, l.ItemId });
             link.HasOne<PlannedOutfit>().WithMany(p => p.Items).HasForeignKey(l => new { l.PlannedOutfitId, l.UserId }).HasPrincipalKey(p => new { p.Id, p.UserId });
+            link.HasOne<Item>().WithMany().HasForeignKey(l => new { l.ItemId, l.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
+        });
+
+        model.Entity<PreferredCombination>(combination =>
+        {
+            combination.ToTable("PreferredCombination");
+            combination.Property(c => c.Id).ValueGeneratedNever();
+            combination.HasOne<User>().WithMany().HasForeignKey(c => c.UserId);
+        });
+
+        model.Entity<PreferredCombinationItem>(link =>
+        {
+            link.ToTable("PreferredCombinationItem");
+            link.HasKey(l => new { l.PreferredCombinationId, l.ItemId });
+            link.HasOne<PreferredCombination>().WithMany(c => c.Items).HasForeignKey(l => new { l.PreferredCombinationId, l.UserId }).HasPrincipalKey(c => new { c.Id, c.UserId });
             link.HasOne<Item>().WithMany().HasForeignKey(l => new { l.ItemId, l.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
         });
 

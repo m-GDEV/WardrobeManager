@@ -66,6 +66,11 @@ export type ColourSummary = {
     itemCount: number;
 };
 
+export type Combination = {
+    id: string;
+    itemIds: Array<string>;
+};
+
 export type Created = {
     id: string;
 };
@@ -189,6 +194,10 @@ export type RenameCategoryRequest = {
 export type SaveColourRequest = {
     name: string;
     hex: string;
+};
+
+export type SaveCombinationRequest = {
+    itemIds: Array<string>;
 };
 
 export type SavedOutfit = {
@@ -1350,6 +1359,91 @@ export type PutApiPlansByIdSkippedResponses = {
 };
 
 export type PutApiPlansByIdSkippedResponse = PutApiPlansByIdSkippedResponses[keyof PutApiPlansByIdSkippedResponses];
+
+export type GetApiCombinationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/combinations';
+};
+
+export type GetApiCombinationsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiCombinationsError = GetApiCombinationsErrors[keyof GetApiCombinationsErrors];
+
+export type GetApiCombinationsResponses = {
+    /**
+     * OK
+     */
+    200: Array<Combination>;
+};
+
+export type GetApiCombinationsResponse = GetApiCombinationsResponses[keyof GetApiCombinationsResponses];
+
+export type PostApiCombinationsData = {
+    body: SaveCombinationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/combinations';
+};
+
+export type PostApiCombinationsErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PostApiCombinationsError = PostApiCombinationsErrors[keyof PostApiCombinationsErrors];
+
+export type PostApiCombinationsResponses = {
+    /**
+     * OK
+     */
+    200: Combination;
+};
+
+export type PostApiCombinationsResponse = PostApiCombinationsResponses[keyof PostApiCombinationsResponses];
+
+export type DeleteApiCombinationsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/combinations/{id}';
+};
+
+export type DeleteApiCombinationsByIdErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteApiCombinationsByIdError = DeleteApiCombinationsByIdErrors[keyof DeleteApiCombinationsByIdErrors];
+
+export type DeleteApiCombinationsByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiCombinationsByIdResponse = DeleteApiCombinationsByIdResponses[keyof DeleteApiCombinationsByIdResponses];
 
 export type GetApiExportData = {
     body?: never;
