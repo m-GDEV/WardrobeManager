@@ -19,11 +19,11 @@ export function kindFinder(lists: AllLists) {
   return (item: Pick<ItemSummary, 'categoryId'>): Kind => (item.categoryId && groupOf.get(item.categoryId)) || 'none';
 }
 
-export const sortRows = (rows: Row[]) => rows.toSorted((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
+export const sortRows = (rows: Row[]) => [...rows].sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
 
 export function sortItems(items: ItemSummary[], lists: AllLists) {
   const kindOf = kindFinder(lists);
-  return items.toSorted((a, b) => kinds.indexOf(kindOf(a)) - kinds.indexOf(kindOf(b)));
+  return [...items].sort((a, b) => kinds.indexOf(kindOf(a)) - kinds.indexOf(kindOf(b)));
 }
 
 export const rowsOf = (items: Pick<ItemSummary, 'id' | 'categoryId'>[], lists: AllLists) => {

@@ -82,6 +82,11 @@ Every screen behind the login uses `Screen`, and the parts in `src/ui/states.tsx
 
 Colours come from `src/ui/colours.ts`. A test checks that text and field borders have enough contrast, in light and dark mode.
 
+### Code that runs on a phone
+The app runs on three JavaScript engines: a browser, Node for the tests, and Hermes on Android. Hermes misses newer functions, and no test on a computer notices. `tsconfig.json` only allows functions up to ES2022, so using a newer one fails the type check. Don't raise that without checking Hermes.
+
+A phone-sized browser window isn't a phone either. Try the keyboard, swiping, the camera and working offline on a real one.
+
 ### App packages
 Add packages to the app with `npx expo install <name>`, not `npm install`. It picks the version that fits our Expo version. `react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler` are only listed to keep those versions: Expo Router brings them in, and npm would pick ones that don't build.
 
