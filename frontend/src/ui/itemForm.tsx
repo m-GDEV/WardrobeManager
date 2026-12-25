@@ -14,10 +14,12 @@ type Props = {
   saved: () => void;
   saveLabel?: string;
   cancel: { label: string; onPress: () => void };
+  /** Sits between the two buttons. */
+  extra?: { label: string; onPress: () => void };
 };
 
 /** All details of an item. None of them has to be filled in. */
-export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel }: Props) {
+export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel, extra }: Props) {
   const { field, values, change, problemWith, submit, busy, problem } = useForm(zUpdateItemRequest, {
     name: item.name ?? '',
     categoryId: item.categoryId,
@@ -46,6 +48,7 @@ export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel }: Pro
       <Field label="Notes" {...field('notes')} multiline />
       <Problem>{problem}</Problem>
       <Button label={busy ? 'Saving' : saveLabel} onPress={submit} disabled={busy} />
+      {extra && <Button quiet label={extra.label} onPress={extra.onPress} disabled={busy} />}
       <Button quiet label={cancel.label} onPress={cancel.onPress} disabled={busy} />
     </View>
   );

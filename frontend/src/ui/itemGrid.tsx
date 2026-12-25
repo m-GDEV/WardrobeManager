@@ -5,10 +5,10 @@ import { useIsWide } from './layout';
 import { Photo } from './photo';
 import { PhotoPlaceholders } from './states';
 
-const GAP = 12;
+export const GAP = 12;
 
 /** How many photos fit next to each other. Pages that open from another one are narrower on a wide screen, and have no menu. */
-function useColumns(isInner: boolean) {
+export function useColumns(isInner: boolean) {
   const { width } = useWindowDimensions();
   const isWide = useIsWide();
   const room = !isWide ? width - 40 : isInner ? 680 : Math.min(width - 230, 1200) - 80;

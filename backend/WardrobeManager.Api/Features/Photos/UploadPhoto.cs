@@ -11,7 +11,7 @@ public record UploadedPhoto(Guid ItemId, Guid PhotoId);
 
 /// <summary>
 /// Adds an item from one photo, or adds the photo to an item that already exists. The app chooses the upload's id, so it can safely send the same upload again
-/// when it didn't get an answer.
+/// when it didn't get an answer. The exact same photo is refused, unless the app allows it.
 /// </summary>
 public static class UploadPhoto
 {
@@ -24,10 +24,11 @@ public static class UploadPhoto
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .ProducesProblem(StatusCodes.Status401Unauthorized)
         .ProducesProblem(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict)
         .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
     private static async Task<IResult> Handle(
-        Guid uploadId, Guid? itemId, HttpRequest request, ClaimsPrincipal login, AppDb db, PhotoStore store, PhotoReader reader, TimeProvider time, CancellationToken stop)
+        Guid uploadId, Guid? itemId, bool? allowDuplicate, HttpRequest request, ClaimsPrincipal login, AppDb db, PhotoStore store, PhotoReader reader, TimeProvider time, CancellationToken stop)
     {
         var userId = login.GetUserId();
         if (await FindAsync(db, userId, uploadId) is { } earlier)
@@ -46,6 +47,10 @@ public static class UploadPhoto
             // SQLite lets one transaction write at a time, so the same upload arriving twice waits here and finds the first.
             await using var transaction = await db.Database.BeginTransactionAsync(stop);
             if (await FindAsync(db, userId, uploadId) is { } justNow) return Results.Ok(justNow);
+
+            if (allowDuplicate != true && await db.ItemPhotos.AnyAsync(p => p.UserId == userId && p.FileHash == hash
+                && db.Items.Any(i => i.Id == p.ItemId && i.DeletedAt == null), stop))
+                return Results.Problem("This photo is already in your closet.", statusCode: StatusCodes.Status409Conflict);
 
             Item? item = null;
             var sortOrder = 0;
