@@ -16,16 +16,18 @@ type Props = PropsWithChildren<{
   refreshControl?: ReactElement<RefreshControlProps>;
   /** Stays in place below the page while it scrolls. */
   footer?: ReactElement | false;
+  /** Sits on the right of the page and scrolls by itself. */
+  side?: ReactElement | false;
 }>;
 
 /** Every page behind the login: a big title on top, and room for a bar above it. */
-export function Screen({ title, bar, action, back, refreshControl, footer, children }: Props) {
+export function Screen({ title, bar, action, back, refreshControl, footer, side, children }: Props) {
   const router = useRouter();
   const t = useTheme();
   const isWide = useIsWide();
   const { top, bottom } = useSafeAreaInsets();
   useFocusEffect(useCallback(() => { if (Platform.OS === 'web') document.title = `${title} - Wardrobe Manager`; }, [title]));
-  return (
+  const page = (
     <View role="main" style={{ flex: 1, backgroundColor: t.page, paddingTop: top }}>
       {bar}
       <ScrollView contentContainerStyle={[styles.content, isWide && styles.wide, isWide && !!back && styles.centred]} refreshControl={refreshControl} keyboardShouldPersistTaps="handled">
@@ -47,6 +49,8 @@ export function Screen({ title, bar, action, back, refreshControl, footer, child
       {footer && <View style={[styles.footer, { borderColor: t.line, paddingBottom: 14 + (back ? bottom : 0) }]}>{footer}</View>}
     </View>
   );
+  // Always in the same place, so the page doesn't lose its scroll position when something appears beside it.
+  return <View style={{ flex: 1, flexDirection: 'row', backgroundColor: t.page }}>{page}{side}</View>;
 }
 
 const styles = StyleSheet.create({

@@ -1,10 +1,14 @@
+import { usePathname, useRouter } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSession } from '@/server/session';
 import { Icon, type IconName } from '@/ui/drawings';
 import { useIsWide } from '@/ui/layout';
 import { headingFont, useTheme } from '@/ui/theme';
-import { useUploading } from '@/uploads';
+import { uploads, useUploading } from '@/uploads';
+import { onDrop } from '@/uploads/device';
 
 const tabs = [
   { name: 'index', href: '/', label: 'Today', icon: 'today' },
@@ -16,6 +20,7 @@ const tabs = [
 
 export default function TabsLayout() {
   useUploading();
+  useDroppedPhotos();
   const t = useTheme();
   const isWide = useIsWide();
   const { bottom } = useSafeAreaInsets();
@@ -35,6 +40,19 @@ export default function TabsLayout() {
       </TabList>
     </Tabs>
   );
+}
+
+/** Photos can be dropped on every page with a menu. The Add page does it itself, because it has its own switch for backgrounds. */
+function useDroppedPhotos() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { state } = useSession();
+  const removeBackground = state.at === 'home' && state.me.removeBackgroundsByDefault;
+  const isHere = tabs.some(({ href }) => href === pathname) && pathname !== '/add';
+  useEffect(() => (isHere ? onDrop((photos) => {
+    uploads.add(photos.map((photo) => ({ ...photo, removeBackground })));
+    router.navigate('/add');
+  }) : undefined), [isHere, removeBackground, router]);
 }
 
 function Tab({ label, icon, isWide, isLast, isFocused, style, ...link }: Omit<TabTriggerSlotProps, 'style' | 'ref'> & { style?: ViewStyle; label: string; icon: IconName; isWide: boolean; isLast: boolean }) {
