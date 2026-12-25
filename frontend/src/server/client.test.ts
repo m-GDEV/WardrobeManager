@@ -71,6 +71,17 @@ describe('the phone login', () => {
     expect(versions).toEqual(new Set([String(apiVersion)]));
   });
 
+  it('passes on which field the server refused', async () => {
+    const server = createClient({
+      store: { get: () => null, set: () => {}, remove: () => {} },
+      address: () => '',
+      useCookie: true,
+      fetch: async () => json(400, { errors: { Name: ['Too long.'] } }),
+    });
+
+    await expect(server.setUp({ name: '', email: '', password: '' })).rejects.toMatchObject({ message: 'Too long.', fields: { name: 'Too long.' } });
+  });
+
   it('renews once for many requests at the same time', async () => {
     saved.set('refreshToken', 'from last time');
 

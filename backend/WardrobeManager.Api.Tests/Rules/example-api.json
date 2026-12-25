@@ -1,0 +1,108 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Wardrobe Manager",
+    "version": "2"
+  },
+  "paths": {
+    "/example": {
+      "post": {
+        "tags": [
+          "testhost"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExampleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ExampleChoice": {
+        "enum": [
+          "first",
+          "secondOne"
+        ]
+      },
+      "ExampleRequest": {
+        "required": [
+          "required",
+          "length",
+          "email",
+          "number",
+          "choice",
+          "list",
+          "pattern",
+          "optional"
+        ],
+        "type": "object",
+        "properties": {
+          "required": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "length": {
+            "maxLength": 5,
+            "minLength": 3,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "email": {
+            "pattern": "^[^@\\r\\n]+@[^@\\r\\n]+$",
+            "type": "string"
+          },
+          "number": {
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/ExampleChoice"
+          },
+          "list": {
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "pattern": {
+            "pattern": "^(?:#[0-9a-f]{6})?$",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "optional": {
+            "maxLength": 5,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "testhost"
+    }
+  ],
+  "x-oldest-supported": 2
+}

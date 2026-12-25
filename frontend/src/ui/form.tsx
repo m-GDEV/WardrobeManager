@@ -21,20 +21,20 @@ export function Page({ title, intro, children }: PropsWithChildren<{ title: stri
   );
 }
 
-export function Field({ label, hint, secret, ...input }: TextInputProps & { label: string; hint?: string; secret?: boolean }) {
+export function Field({ label, hint, secret, problem, onBlur, ...input }: TextInputProps & { label: string; hint?: string; secret?: boolean; problem?: string }) {
   const t = useTheme();
   const [focused, setFocused] = useState(false);
   const [shown, setShown] = useState(false);
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: t.text, fontSize: 15 }}>{label}</Text>
-      <View style={[styles.field, { backgroundColor: t.field, borderColor: focused ? t.accent : t.line }]}>
+      <View style={[styles.field, { backgroundColor: t.field, borderColor: focused || problem ? t.accent : t.line }]}>
         <TextInput
           {...input}
           aria-label={label}
           secureTextEntry={secret && !shown}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={(event) => { setFocused(false); onBlur?.(event); }}
           style={[styles.input, { color: t.text }]}
         />
         {secret && (
@@ -43,7 +43,7 @@ export function Field({ label, hint, secret, ...input }: TextInputProps & { labe
           </Pressable>
         )}
       </View>
-      {!!hint && <Text style={{ color: t.quiet, fontSize: 14 }}>{hint}</Text>}
+      {problem ? <Problem>{problem}</Problem> : !!hint && <Text style={{ color: t.quiet, fontSize: 14 }}>{hint}</Text>}
     </View>
   );
 }

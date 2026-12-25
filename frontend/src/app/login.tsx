@@ -1,18 +1,20 @@
-import { useState } from 'react';
+import { omit } from 'zod/mini';
 import { useSession } from '@/server/session';
-import { Button, Field, Page, Problem, useSubmit } from '@/ui/form';
+import { zLogInRequest } from '@/server/api/zod.gen';
+import { Button, Field, Page, Problem } from '@/ui/form';
+import { useForm } from '@/ui/useForm';
+
+const rules = omit(zLogInRequest, { useCookie: true });
 
 export default function LogIn() {
   const { logIn, canChangeServer, changeServer } = useSession();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const { busy, problem, submit } = useSubmit(() => logIn(email, password));
+  const { field, submit, busy, problem } = useForm(rules, { email: '', password: '' }, ({ email, password }) => logIn(email, password));
   return (
     <Page title="Log in">
-      <Field label="Email" value={email} onChangeText={setEmail} inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect={false} />
-      <Field secret label="Password" value={password} onChangeText={setPassword} autoComplete="current-password" autoCapitalize="none" onSubmitEditing={submit} />
+      <Field label="Email" {...field('email')} inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect={false} />
+      <Field secret label="Password" {...field('password')} autoComplete="current-password" autoCapitalize="none" onSubmitEditing={submit} />
       <Problem>{problem}</Problem>
-      <Button label={busy ? 'Logging in' : 'Log in'} onPress={submit} disabled={busy || !email.trim() || !password} />
+      <Button label={busy ? 'Logging in' : 'Log in'} onPress={submit} disabled={busy} />
       {canChangeServer && <Button quiet label="Change server" onPress={changeServer} />}
     </Page>
   );
