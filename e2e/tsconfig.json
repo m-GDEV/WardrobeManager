@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "module": "preserve",
+    "target": "es2024",
+    "types": ["node"]
+  },
+  "include": ["tests", "playwright.config.ts"]
+}

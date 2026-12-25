@@ -1,0 +1,13 @@
+{
+  "name": "wardrobe-manager-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsc && ./run.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "typescript": "~6.0.3"
+  }
+}

@@ -8,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddDatabase();
 builder.AddLogin();
 builder.AddApiDescription();
+builder.AddWebsite();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
@@ -22,6 +23,7 @@ await app.UpgradeDatabaseAsync();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseWebsite();
 if (app.Environment.IsDevelopment()) app.UseCors();
 app.UseVersionCheck();
 app.UseAuthentication();
