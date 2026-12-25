@@ -7,6 +7,7 @@ import { store } from '@/server/store';
 import { pickWithSpace } from './choices';
 import { Icon } from './drawings';
 import { SIDE_WIDTH, useIsWide } from './layout';
+import { Rise } from './motion';
 import { Photo } from './photo';
 import { PhotoPlaceholders } from './states';
 import { useTheme } from './theme';
@@ -45,12 +46,12 @@ export function ItemGrid({ items, lists, view = 'large', isInner = false, isBesi
   const isList = view === 'list';
   return (
     <View style={isList ? { maxWidth: 680 } : styles.grid}>
-      {items.map((item) => (
-        <Pick key={item.id} href={isBeside ? `/closet?item=${item.id}` : `/item/${item.id}`} isPicked={item.id === picked}>
+      {items.map((item, i) => (
+        <Rise key={item.id} at={i}><Pick href={isBeside ? `/closet?item=${item.id}` : `/item/${item.id}`} isPicked={item.id === picked}>
           {isList && lists
             ? <Line item={item} lists={lists} />
             : <Photo id={item.photoId} size="small" width={size} label={item.name ?? 'A piece of clothing'} cutOut={item.background === 'done'} />}
-        </Pick>
+        </Pick></Rise>
       ))}
     </View>
   );

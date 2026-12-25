@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { nameOfDay, type Day } from '@/days';
 import { chosenIn } from '@/lists';
 import type { AllLists, ItemDetails, PhotoSummary } from '@/server/api/types.gen';
@@ -12,6 +13,7 @@ import { Icon } from './drawings';
 import { Button, Problem, useSubmit } from './form';
 import { useIsWide } from './layout';
 import { Matches } from './matches';
+import { usePop } from './motion';
 import { Photo } from './photo';
 import { useTheme } from './theme';
 import { uploads, useUploads } from '@/uploads';
@@ -58,8 +60,10 @@ export function Favourite({ item, changed }: { item: ItemDetails; changed?: () =
   const t = useTheme();
   // Shows the change right away, and takes it back if the server says no.
   const [isFavourite, setIsFavourite] = useState(item.isFavourite);
+  const { style, pop } = usePop();
   const { submit } = useSubmit(async () => {
     const next = !isFavourite;
+    if (next) pop();
     setIsFavourite(next);
     try {
       await server.put(`/api/items/${item.id}/favourite`, { isFavourite: next });
@@ -71,7 +75,7 @@ export function Favourite({ item, changed }: { item: ItemDetails; changed?: () =
   });
   return (
     <Pressable role="button" aria-label="Favourite" aria-pressed={isFavourite} onPress={submit} style={[styles.icon, { borderColor: t.accent, backgroundColor: isFavourite ? t.accent : 'transparent' }]}>
-      <Icon name="heart" size={30} colour={isFavourite ? t.onAccent : t.accent} filled={isFavourite} />
+      <Animated.View style={style}><Icon name="heart" size={30} colour={isFavourite ? t.onAccent : t.accent} filled={isFavourite} /></Animated.View>
     </Pressable>
   );
 }

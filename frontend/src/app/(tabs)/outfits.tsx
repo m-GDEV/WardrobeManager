@@ -24,7 +24,7 @@ export default function Outfits() {
       {!!outfits?.length && lists && (
         <>
           <View style={{ maxWidth: 460, width: '100%' }}><Button label="Build an outfit" onPress={() => router.push('/outfit/new')} /></View>
-          <OutfitGrid outfits={outfits} lists={lists} size={size} onPress={(id) => router.push(`/outfit/${id}`)} />
+          <OutfitGrid rises outfits={outfits} lists={lists} size={size} onPress={(id) => router.push(`/outfit/${id}`)} />
         </>
       )}
     </Screen>

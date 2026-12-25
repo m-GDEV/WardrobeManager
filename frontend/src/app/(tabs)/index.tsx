@@ -129,7 +129,7 @@ function DayPlan({ day, plans, others, lists, closet, changed, isQuiet = false }
         {plans.length === 0 && (isWide
           ? <View style={[styles.nothing, { height: isQuiet ? 180 : 340, borderColor: t.fieldLine }]}><Text style={{ color: t.quiet, fontSize: 16 }}>Nothing planned yet.</Text></View>
           : <Text style={{ color: t.quiet, fontSize: 16 }}>Nothing planned yet.</Text>)}
-        <OutfitGrid outfits={plans.map((plan) => ({ ...plan, note: plan.isSkipped ? 'Skipped' : undefined }))} lists={lists} size={size} onPress={(id) => router.push(`/planned/${id}`)} />
+        <OutfitGrid outfits={plans.map((plan) => ({ ...plan, note: plan.isSkipped ? 'Skipped' : undefined }))} lists={lists} size={size} dealt={shuffled} onPress={(id) => router.push(`/planned/${id}`)} />
       </View>
       <View style={[{ gap: 14 }, isBeside && { flex: 1, maxWidth: 320 }]}>
         {pieces.length > 0 && (

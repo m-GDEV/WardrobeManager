@@ -48,6 +48,6 @@ const icons = {
 };
 export type IconName = keyof typeof icons;
 
-export function Icon({ name, colour, filled, size = 24 }: { name: IconName; colour: string; filled?: boolean; size?: number }) {
-  return <Lines size={size} box={24} width={1.5} colour={colour} fill={filled ? colour : 'none'}>{icons[name].map((d) => <Path key={d} d={d} />)}</Lines>;
+export function Icon({ name, colour, filled, size = 24, width = 1.5 }: { name: IconName; colour: string; filled?: boolean; size?: number; /** Of the lines. */ width?: number }) {
+  return <Lines size={size} box={24} width={width} colour={colour} fill={filled ? colour : 'none'}>{icons[name].map((d) => <Path key={d} d={d} />)}</Lines>;
 }
