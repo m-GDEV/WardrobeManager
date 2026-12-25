@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225105318_AddOutfits";
+    public override string LastMigrationId => "20261225105859_AddPlannedOutfits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -349,6 +349,55 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.ToTable("OutfitItem");
             });
 
+        modelBuilder.Entity("WardrobeManager.Api.Data.PlannedOutfit", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("CopiedFromOutfitId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsSkipped")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CopiedFromOutfitId");
+
+                b.HasIndex("UserId", "Date");
+
+                b.ToTable("PlannedOutfit");
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.PlannedOutfitItem", b =>
+            {
+                b.Property<Guid>("PlannedOutfitId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("PlannedOutfitId", "ItemId");
+
+                b.HasIndex("ItemId", "UserId");
+
+                b.HasIndex("PlannedOutfitId", "UserId");
+
+                b.ToTable("PlannedOutfitItem");
+            });
+
         modelBuilder.Entity("WardrobeManager.Api.Data.Season", b =>
             {
                 b.Property<Guid>("Id")
@@ -582,6 +631,39 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("WardrobeManager.Api.Data.PlannedOutfit", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.Outfit", "CopiedFromOutfit")
+                    .WithMany()
+                    .HasForeignKey("CopiedFromOutfitId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("WardrobeManager.Api.Data.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("CopiedFromOutfit");
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.PlannedOutfitItem", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("WardrobeManager.Api.Data.PlannedOutfit", null)
+                    .WithMany("Items")
+                    .HasForeignKey("PlannedOutfitId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("WardrobeManager.Api.Data.Season", b =>
             {
                 b.HasOne("WardrobeManager.Api.Data.User", null)
@@ -601,6 +683,11 @@ partial class AppDbModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("WardrobeManager.Api.Data.Outfit", b =>
+            {
+                b.Navigation("Items");
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.PlannedOutfit", b =>
             {
                 b.Navigation("Items");
             });

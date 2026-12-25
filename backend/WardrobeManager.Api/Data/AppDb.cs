@@ -16,6 +16,8 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
     public DbSet<ItemSeason> ItemSeasons => Set<ItemSeason>();
     public DbSet<Outfit> Outfits => Set<Outfit>();
     public DbSet<OutfitItem> OutfitItems => Set<OutfitItem>();
+    public DbSet<PlannedOutfit> PlannedOutfits => Set<PlannedOutfit>();
+    public DbSet<PlannedOutfitItem> PlannedOutfitItems => Set<PlannedOutfitItem>();
 
     // SQLite forgets that a time is UTC, and then the app would read it as local time.
     protected override void ConfigureConventions(ModelConfigurationBuilder conventions) =>
@@ -138,6 +140,24 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
             link.ToTable("OutfitItem");
             link.HasKey(l => new { l.OutfitId, l.ItemId });
             link.HasOne<Outfit>().WithMany(o => o.Items).HasForeignKey(l => new { l.OutfitId, l.UserId }).HasPrincipalKey(o => new { o.Id, o.UserId });
+            link.HasOne<Item>().WithMany().HasForeignKey(l => new { l.ItemId, l.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
+        });
+
+        model.Entity<PlannedOutfit>(plan =>
+        {
+            plan.ToTable("PlannedOutfit");
+            plan.Property(p => p.Id).ValueGeneratedNever();
+            plan.HasOne<User>().WithMany().HasForeignKey(p => p.UserId);
+            // The plan stays when the outfit gets deleted.
+            plan.HasOne(p => p.CopiedFromOutfit).WithMany().HasForeignKey(p => p.CopiedFromOutfitId).OnDelete(DeleteBehavior.SetNull);
+            plan.HasIndex(p => new { p.UserId, p.Date });
+        });
+
+        model.Entity<PlannedOutfitItem>(link =>
+        {
+            link.ToTable("PlannedOutfitItem");
+            link.HasKey(l => new { l.PlannedOutfitId, l.ItemId });
+            link.HasOne<PlannedOutfit>().WithMany(p => p.Items).HasForeignKey(l => new { l.PlannedOutfitId, l.UserId }).HasPrincipalKey(p => new { p.Id, p.UserId });
             link.HasOne<Item>().WithMany().HasForeignKey(l => new { l.ItemId, l.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
         });
 

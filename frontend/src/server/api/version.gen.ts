@@ -1,3 +1,3 @@
 // This file is auto-generated from the server
 
-export const apiVersion = 11;
+export const apiVersion = 12;
