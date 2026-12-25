@@ -17,10 +17,12 @@ type Props = {
   cancel: { label: string; onPress: () => void };
   /** Sits between the two buttons. */
   extra?: { label: string; onPress: () => void };
+  /** Only what decides which clothes it goes with. */
+  isShort?: boolean;
 };
 
 /** All details of an item. None of them has to be filled in. */
-export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel, extra }: Props) {
+export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel, extra, isShort }: Props) {
   const { field, values, change, problemWith, submit, busy, problem } = useForm(zUpdateItemRequest, {
     name: item.name ?? '',
     categoryId: item.categoryId,
@@ -41,13 +43,17 @@ export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel, extra
         <Choices many label="Colours" options={lists.colours.map(({ id, name, hex }) => ({ id, label: name, hex }))} chosen={values.colourIds} onChange={(ids) => change('colourIds', ids)} />
       </Section>
       <Problem>{problemWith('colourIds') ?? ''}</Problem>
-      <Section title="Seasons">
-        <Choices many label="Seasons" options={lists.seasons.map(({ id, name }) => ({ id, label: name }))} chosen={values.seasonIds} onChange={(ids) => change('seasonIds', ids)} />
-      </Section>
-      <Problem>{problemWith('seasonIds') ?? ''}</Problem>
-      <Field label="Name" {...field('name')} />
-      <Field label="Size" {...field('size')} autoCapitalize="characters" />
-      <Field label="Notes" {...field('notes')} multiline />
+      {!isShort && (
+        <>
+          <Section title="Seasons">
+            <Choices many label="Seasons" options={lists.seasons.map(({ id, name }) => ({ id, label: name }))} chosen={values.seasonIds} onChange={(ids) => change('seasonIds', ids)} />
+          </Section>
+          <Problem>{problemWith('seasonIds') ?? ''}</Problem>
+          <Field label="Name" {...field('name')} />
+          <Field label="Size" {...field('size')} autoCapitalize="characters" />
+          <Field label="Notes" {...field('notes')} multiline />
+        </>
+      )}
       <Problem>{problem}</Problem>
       <Button label={busy ? 'Saving' : saveLabel} onPress={submit} disabled={busy} />
       {extra && <Button quiet label={extra.label} onPress={extra.onPress} disabled={busy} />}

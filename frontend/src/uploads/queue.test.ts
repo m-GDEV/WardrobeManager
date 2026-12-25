@@ -11,7 +11,7 @@ const photo = (id: string, server = 'home'): Upload => ({ id, name: `${id}.jpg`,
 const queue = () => createQueue({
   read: () => saved,
   write: (uploads) => { saved = uploads; },
-  send: async (upload) => { sent.push(upload.id); await send(upload); },
+  send: async (upload) => { sent.push(upload.id); await send(upload); return new Response(); },
   discard: (upload) => { discarded.push(upload.id); },
 }, () => 'home');
 

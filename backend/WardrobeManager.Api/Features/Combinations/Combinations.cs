@@ -33,7 +33,7 @@ public static class Combinations
         if (itemIds.Length < PreferredCombination.MinItems) return Refuse("Choose at least two items.");
 
         await using var transaction = await db.Database.BeginTransactionAsync();
-        if (await db.Items.CountAsync(i => i.UserId == userId && i.DeletedAt == null && itemIds.Contains(i.Id)) != itemIds.Length)
+        if (await db.Items.CountAsync(i => i.UserId == userId && i.DeletedAt == null && i.Ownership == OwnershipStatus.Owned && itemIds.Contains(i.Id)) != itemIds.Length)
             return Refuse("One of these items isn't in your closet any more. Choose another one.");
         // Saving the same items again changes nothing.
         var same = await db.PreferredCombinations.Where(c => c.UserId == userId && c.Items.Count == itemIds.Length && c.Items.All(i => itemIds.Contains(i.ItemId)))

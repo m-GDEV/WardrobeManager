@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { nameOfDay, type Day } from '@/days';
@@ -29,6 +29,7 @@ export default function Item() {
   useReloadWhile(!!item?.photos.some((photo) => photo.background === 'pending'), load);
 
   const type = lists?.categories.find((category) => category.id === item?.categoryId)?.name;
+  if (item?.ownership === 'considering' && !item.deletedAt) return <Redirect href={`/considering/${id}`} />;
   const title = item && lists ? (item.name ?? type ?? 'No name yet') : ' ';
   return (
     <Screen

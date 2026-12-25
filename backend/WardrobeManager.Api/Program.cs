@@ -68,6 +68,7 @@ GetItem.Map(api);
 UpdateItem.Map(api);
 SortItems.Map(api);
 FavouriteItem.Map(api);
+BuyItem.Map(api);
 DeleteItem.Map(api);
 GetLists.Map(api);
 GetOutfits.Map(api);
