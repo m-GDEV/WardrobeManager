@@ -71,6 +71,9 @@ After changing the API:
 
 CI compares `backend/api.json` with `master`, and fails if the version wasn't raised. It can't see a change in meaning, so that stays up to you.
 
+### App packages
+Add packages to the app with `npx expo install <name>`, not `npm install`. It picks the version that fits our Expo version. `react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler` are only listed to keep those versions: Expo Router brings them in, and npm would pick ones that don't build.
+
 ## Repo Layout
 * `backend/`: the server and its tests. Each feature gets a folder in `Features/`, with one file per action.
 * `frontend/`: the Expo app, for phones and the website. Screens are in `src/app/`.
@@ -92,6 +95,16 @@ The phone and the computer have to be on the same network.
 1. Start the server with `dotnet run --project WardrobeManager.Api --urls http://0.0.0.0:5100`
 2. In `frontend`, run `npm start`, and scan the code with the [Expo Go](https://expo.dev/go) app
 3. Enter `http://<the computer's address>:5100` as the server address
+
+### As An Installed App
+Expo Go is enough for most changes. Some things need the real app, such as your own certificates, or closing the app during an upload.
+
+1. On GitHub, go to Actions, "Build APK", "Run workflow", and pick a branch
+2. When it's finished, open the run and download the APK at the bottom of the page
+3. Open it on your phone. It installs over an older version signed with the same key
+
+### Signing Key
+Android only updates an app when the new version is signed with the same key. The key is stored in this repository's secrets, and the maintainer keeps a copy outside GitHub. `.github/scripts/create-signing-key.sh` created it, and never replaces an existing one. A fork without a key gets an app signed with Expo's public test key.
 
 ## How To Run Tests
 * Server: `dotnet test` in `backend`
