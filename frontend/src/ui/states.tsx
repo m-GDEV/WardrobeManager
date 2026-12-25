@@ -2,6 +2,7 @@ import { Link, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Drawing, type DrawingName } from './drawings';
+import { Button } from './form';
 import { headingFont, useTheme } from './theme';
 
 /** A screen without anything on it yet: a drawing, what's missing, and the next step. */
@@ -33,6 +34,18 @@ export function PhotoPlaceholders({ columns, size, gap }: { columns: number; siz
       {Array.from({ length: columns * 3 }, (_, i) => (
         <View key={i} style={{ width: size, height: size * 1.25, backgroundColor: t.placeholder }} />
       ))}
+    </View>
+  );
+}
+
+/** For when there is nothing to show yet. Otherwise use ProblemBar. */
+export function Failed({ message, retry }: { message: string; retry: () => void }) {
+  const t = useTheme();
+  return (
+    <View role="alert" style={styles.empty}>
+      <Text role="heading" aria-level={2} style={{ fontFamily: headingFont, fontSize: 28, color: t.text, textAlign: 'center' }}>{"This didn't load"}</Text>
+      <Text style={{ color: t.quiet, fontSize: 16, lineHeight: 24, textAlign: 'center' }}>{message}</Text>
+      <Button label="Try again" onPress={retry} />
     </View>
   );
 }

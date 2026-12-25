@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
@@ -54,6 +55,8 @@ public static class Login
 
         builder.Services.AddAuthorization();
     }
+
+    public static Guid GetUserId(this ClaimsPrincipal login) => Guid.Parse(login.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     private static Task Answer(HttpResponse response, int status)
     {

@@ -1,0 +1,109 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using WardrobeManager.Api.Data;
+using WardrobeManager.Api.Infrastructure;
+
+namespace WardrobeManager.Api.Features.Photos;
+
+public record UploadedPhoto(Guid ItemId, Guid PhotoId);
+
+/// <summary>
+/// Adds an item from one photo. The app chooses the upload's id, so it can safely send the same upload again
+/// when it didn't get an answer.
+/// </summary>
+public static class UploadPhoto
+{
+    public const int MaxBytes = 50_000_000;
+
+    public static void Map(IEndpointRouteBuilder api) => api.MapPut("/uploads/{uploadId:guid}", Handle)
+        .Accepts<Stream>("application/octet-stream", "image/*")
+        .WithMetadata(new RequestSizeLimitAttribute(MaxBytes))
+        .Produces<UploadedPhoto>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status401Unauthorized)
+        .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
+
+    private static async Task<IResult> Handle(
+        Guid uploadId, HttpRequest request, ClaimsPrincipal login, AppDb db, PhotoStore store, PhotoReader reader, TimeProvider time, CancellationToken stop)
+    {
+        var userId = login.GetUserId();
+        if (await FindAsync(db, userId, uploadId) is { } earlier)
+        {
+            // Some clients only read the answer after sending everything.
+            await request.Body.CopyToAsync(Stream.Null, stop);
+            return Results.Ok(earlier);
+        }
+
+        var files = store.StartNew();
+        try
+        {
+            var hash = await SaveOriginalAsync(request.Body, files.Original, stop);
+            var details = await reader.ReadAsync(files, stop);
+
+            // SQLite lets one transaction write at a time, so the same upload arriving twice waits here and finds the first.
+            await using var transaction = await db.Database.BeginTransactionAsync(stop);
+            if (await FindAsync(db, userId, uploadId) is { } justNow) return Results.Ok(justNow);
+
+            var now = time.GetUtcNow().UtcDateTime;
+            var photo = new ItemPhoto
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                UploadId = uploadId,
+                FileHash = hash,
+                Format = details.Format,
+                Width = details.Width,
+                Height = details.Height,
+                CreatedAt = now,
+            };
+            var item = new Item { Id = Guid.NewGuid(), UserId = userId, CreatedAt = now, Photos = { photo } };
+            db.Items.Add(item);
+            await db.SaveChangesAsync(stop);
+
+            // From here on the files are in their final place, so they go again if the database can't finish.
+            files = store.Keep(files, photo.Id);
+            await transaction.CommitAsync(CancellationToken.None);
+            files = null;
+            return Results.Ok(new UploadedPhoto(item.Id, photo.Id));
+        }
+        catch (NotAPhotoException problem)
+        {
+            return Results.Problem(problem.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+        // Usually the web server notices this before we do, and throws the same.
+        catch (BadHttpRequestException problem) when (problem.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            return Results.Problem($"This file is too large. The most is {MaxBytes / 1_000_000} MB.", statusCode: problem.StatusCode);
+        }
+        finally
+        {
+            files?.Delete();
+        }
+    }
+
+    private static Task<UploadedPhoto?> FindAsync(AppDb db, Guid userId, Guid uploadId) => db.ItemPhotos
+        .Where(p => p.UserId == userId && p.UploadId == uploadId)
+        .Select(p => new UploadedPhoto(p.ItemId, p.Id))
+        .SingleOrDefaultAsync();
+
+    /// <summary>Returns the file's hash.</summary>
+    private static async Task<string> SaveOriginalAsync(Stream body, string path, CancellationToken stop)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        var buffer = new byte[81920];
+        int read;
+        while ((read = await body.ReadAsync(buffer, stop)) > 0)
+        {
+            if (file.Length + read > MaxBytes) throw new BadHttpRequestException("Too large", StatusCodes.Status413PayloadTooLarge);
+            hash.AppendData(buffer, 0, read);
+            await file.WriteAsync(buffer.AsMemory(0, read), stop);
+        }
+
+        // The app deletes its copy once we answer, so the photo has to be on the disk by then.
+        file.Flush(flushToDisk: true);
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+}

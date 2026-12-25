@@ -24,9 +24,18 @@
     "plugins": [
       "./plugins/withTrustedNetwork",
       "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos of your clothes.",
+          "cameraPermission": "Take photos of your clothes.",
+          "microphonePermission": false
+        }
+      ],
       "expo-status-bar",
       "expo-font",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-image"
     ]
   }
 }

@@ -8,7 +8,7 @@ using WardrobeManager.Api.Data;
 
 namespace WardrobeManager.Api.Tests.Integration;
 
-/// <summary>Sends bad data to every endpoint that takes data. New endpoints are picked up from backend/api.json.</summary>
+/// <summary>Sends bad data to every endpoint that takes JSON. PhotoTests does the same for photos. New endpoints are picked up from backend/api.json.</summary>
 public class BadDataTests
 {
     private static readonly JsonObject Api = JsonNode.Parse(File.ReadAllText(TestFiles.PathTo("../api.json")))!.AsObject();
@@ -16,7 +16,7 @@ public class BadDataTests
     private static IEnumerable<TestCaseData> Endpoints() =>
         from path in Api["paths"]!.AsObject()
         from method in path.Value!.AsObject()
-        where method.Value!["requestBody"] is not null
+        where method.Value!["requestBody"]?["content"]?["application/json"] is not null
         select new TestCaseData(method.Key.ToUpperInvariant(), path.Key);
 
     [TestCaseSource(nameof(Endpoints))]

@@ -1,4 +1,6 @@
 using WardrobeManager.Api.Features.Account;
+using WardrobeManager.Api.Features.Items;
+using WardrobeManager.Api.Features.Photos;
 using WardrobeManager.Api.Features.Versions;
 using WardrobeManager.Api.Infrastructure;
 
@@ -36,5 +38,8 @@ LogIn.Map(api);
 RefreshLogin.Map(api);
 LogOut.Map(api);
 GetMe.Map(api);
+UploadPhoto.Map(api);
+GetPhoto.Map(api);
+GetItems.Map(api);
 
 app.Run();

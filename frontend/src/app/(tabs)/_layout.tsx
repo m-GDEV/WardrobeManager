@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/ui/drawings';
 import { useIsWide } from '@/ui/layout';
 import { headingFont, useTheme } from '@/ui/theme';
+import { useUploading } from '@/uploads';
 
 const tabs = [
   { name: 'index', href: '/', label: 'Today', icon: 'today' },
@@ -14,6 +15,7 @@ const tabs = [
 ] as const;
 
 export default function TabsLayout() {
+  useUploading();
   const t = useTheme();
   const isWide = useIsWide();
   const { bottom } = useSafeAreaInsets();

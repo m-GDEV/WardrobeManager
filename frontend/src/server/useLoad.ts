@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { ServerError } from './client';
 import { messageOf, server, useSession } from './session';
 
 /**
- * Loads something from the server. When loading again fails, the old data stays, so a screen can
- * show a bar above it instead of losing everything.
+ * Loads something from the server, each time the user opens the screen. When loading again fails, the old data stays, so a screen can
+ * show a bar above it instead of losing everything. A new version loads it again.
  */
-export function useLoad<T>(path: string) {
+export function useLoad<T>(path: string, version = 0) {
   const { refresh } = useSession();
   const [data, setData] = useState<T>();
   const [problem, setProblem] = useState('');
@@ -27,12 +28,12 @@ export function useLoad<T>(path: string) {
     }
   }, [path, refresh]);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const turns = latest;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- it only sets state after the server answers
     void load();
     return () => { turns.current++; };
-  }, [load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new version has to load again
+  }, [load, version]));
 
   return { data, problem, load };
 }
