@@ -11,6 +11,25 @@ export type AccessTokenResponse = {
     refreshToken: string;
 };
 
+export type AddCategoryRequest = {
+    group: null | ClothingGroup;
+    name: string;
+};
+
+export type AllLists = {
+    categories: Array<CategorySummary>;
+    colours: Array<ColourSummary>;
+    seasons: Array<SeasonSummary>;
+};
+
+export type CategorySummary = {
+    id: string;
+    group: ClothingGroup;
+    name: string;
+    isDefaultForGroup: boolean;
+    itemCount: number;
+};
+
 export type ChangeNameRequest = {
     name: string;
 };
@@ -18,6 +37,19 @@ export type ChangeNameRequest = {
 export type ChangePasswordRequest = {
     currentPassword: string;
     newPassword: string;
+};
+
+export type ClothingGroup = 'hat' | 'outerwear' | 'top' | 'bottom' | 'onePiece' | 'socksAndUnderwear' | 'shoe' | 'bag' | 'accessory' | 'sleepAndSwim' | 'sportswear';
+
+export type ColourSummary = {
+    id: string;
+    name: string;
+    hex: string;
+    itemCount: number;
+};
+
+export type Created = {
+    id: string;
 };
 
 export type HttpValidationProblemDetails = {
@@ -37,6 +69,11 @@ export type ItemSummary = {
     width: number;
     height: number;
     createdAt: string;
+    name: null | string;
+    categoryId: null | string;
+    size: null | string;
+    colourIds: Array<string>;
+    seasonIds: Array<string>;
 };
 
 export type LogInRequest = {
@@ -62,6 +99,25 @@ export type RefreshLoginRequest = {
     refreshToken: string;
 };
 
+export type RenameCategoryRequest = {
+    name: string;
+};
+
+export type SaveColourRequest = {
+    name: string;
+    hex: string;
+};
+
+export type SaveSeasonRequest = {
+    name: string;
+};
+
+export type SeasonSummary = {
+    id: string;
+    name: string;
+    itemCount: number;
+};
+
 export type ServerVersion = {
     current: number;
     oldestSupported: number;
@@ -78,6 +134,15 @@ export type SetUpStatus = {
 };
 
 export type Stream = Blob | File;
+
+export type UpdateItemRequest = {
+    name: null | string;
+    categoryId: null | string;
+    size: null | string;
+    notes: null | string;
+    colourIds: Array<string>;
+    seasonIds: Array<string>;
+};
 
 export type UploadedPhoto = {
     itemId: string;
@@ -391,3 +456,330 @@ export type GetApiItemsResponses = {
 };
 
 export type GetApiItemsResponse = GetApiItemsResponses[keyof GetApiItemsResponses];
+
+export type PutApiItemsByIdData = {
+    body: UpdateItemRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/items/{id}';
+};
+
+export type PutApiItemsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiItemsByIdError = PutApiItemsByIdErrors[keyof PutApiItemsByIdErrors];
+
+export type PutApiItemsByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiItemsByIdResponse = PutApiItemsByIdResponses[keyof PutApiItemsByIdResponses];
+
+export type GetApiListsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/lists';
+};
+
+export type GetApiListsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiListsError = GetApiListsErrors[keyof GetApiListsErrors];
+
+export type GetApiListsResponses = {
+    /**
+     * OK
+     */
+    200: AllLists;
+};
+
+export type GetApiListsResponse = GetApiListsResponses[keyof GetApiListsResponses];
+
+export type PostApiCategoriesData = {
+    body: AddCategoryRequest;
+    path?: never;
+    query?: never;
+    url: '/api/categories';
+};
+
+export type PostApiCategoriesErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+};
+
+export type PostApiCategoriesError = PostApiCategoriesErrors[keyof PostApiCategoriesErrors];
+
+export type PostApiCategoriesResponses = {
+    /**
+     * OK
+     */
+    200: Created;
+};
+
+export type PostApiCategoriesResponse = PostApiCategoriesResponses[keyof PostApiCategoriesResponses];
+
+export type DeleteApiCategoriesByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        replacementId?: string;
+    };
+    url: '/api/categories/{id}';
+};
+
+export type DeleteApiCategoriesByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteApiCategoriesByIdError = DeleteApiCategoriesByIdErrors[keyof DeleteApiCategoriesByIdErrors];
+
+export type DeleteApiCategoriesByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiCategoriesByIdResponse = DeleteApiCategoriesByIdResponses[keyof DeleteApiCategoriesByIdResponses];
+
+export type PutApiCategoriesByIdData = {
+    body: RenameCategoryRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/categories/{id}';
+};
+
+export type PutApiCategoriesByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiCategoriesByIdError = PutApiCategoriesByIdErrors[keyof PutApiCategoriesByIdErrors];
+
+export type PutApiCategoriesByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiCategoriesByIdResponse = PutApiCategoriesByIdResponses[keyof PutApiCategoriesByIdResponses];
+
+export type PostApiColoursData = {
+    body: SaveColourRequest;
+    path?: never;
+    query?: never;
+    url: '/api/colours';
+};
+
+export type PostApiColoursErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+};
+
+export type PostApiColoursError = PostApiColoursErrors[keyof PostApiColoursErrors];
+
+export type PostApiColoursResponses = {
+    /**
+     * OK
+     */
+    200: Created;
+};
+
+export type PostApiColoursResponse = PostApiColoursResponses[keyof PostApiColoursResponses];
+
+export type DeleteApiColoursByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        replacementId?: string;
+    };
+    url: '/api/colours/{id}';
+};
+
+export type DeleteApiColoursByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteApiColoursByIdError = DeleteApiColoursByIdErrors[keyof DeleteApiColoursByIdErrors];
+
+export type DeleteApiColoursByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiColoursByIdResponse = DeleteApiColoursByIdResponses[keyof DeleteApiColoursByIdResponses];
+
+export type PutApiColoursByIdData = {
+    body: SaveColourRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/colours/{id}';
+};
+
+export type PutApiColoursByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiColoursByIdError = PutApiColoursByIdErrors[keyof PutApiColoursByIdErrors];
+
+export type PutApiColoursByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiColoursByIdResponse = PutApiColoursByIdResponses[keyof PutApiColoursByIdResponses];
+
+export type PostApiSeasonsData = {
+    body: SaveSeasonRequest;
+    path?: never;
+    query?: never;
+    url: '/api/seasons';
+};
+
+export type PostApiSeasonsErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+};
+
+export type PostApiSeasonsError = PostApiSeasonsErrors[keyof PostApiSeasonsErrors];
+
+export type PostApiSeasonsResponses = {
+    /**
+     * OK
+     */
+    200: Created;
+};
+
+export type PostApiSeasonsResponse = PostApiSeasonsResponses[keyof PostApiSeasonsResponses];
+
+export type DeleteApiSeasonsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        replacementId?: string;
+    };
+    url: '/api/seasons/{id}';
+};
+
+export type DeleteApiSeasonsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteApiSeasonsByIdError = DeleteApiSeasonsByIdErrors[keyof DeleteApiSeasonsByIdErrors];
+
+export type DeleteApiSeasonsByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiSeasonsByIdResponse = DeleteApiSeasonsByIdResponses[keyof DeleteApiSeasonsByIdResponses];
+
+export type PutApiSeasonsByIdData = {
+    body: SaveSeasonRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/seasons/{id}';
+};
+
+export type PutApiSeasonsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiSeasonsByIdError = PutApiSeasonsByIdErrors[keyof PutApiSeasonsByIdErrors];
+
+export type PutApiSeasonsByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiSeasonsByIdResponse = PutApiSeasonsByIdResponses[keyof PutApiSeasonsByIdResponses];
