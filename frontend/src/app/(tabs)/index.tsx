@@ -13,6 +13,7 @@ import { PageLink } from '@/ui/pageLink';
 import { Screen } from '@/ui/screen';
 import { Empty, Failed, ProblemBar } from '@/ui/states';
 import { headingFont, useTheme } from '@/ui/theme';
+import { UpdateNote } from '@/ui/updateNote';
 import { missText, useShuffle } from '@/ui/useShuffle';
 
 export default function Today() {
@@ -30,6 +31,7 @@ export default function Today() {
       {state.at === 'home' && state.isUpdateAvailable && (
         <Note>{isWeb ? 'A newer version is ready. Reload the page to get it.' : 'A newer version of the app is available.'}</Note>
       )}
+      <UpdateNote />
       {!plans && !!problem && <Failed message={problem} retry={load} />}
       {isEmpty && <Empty drawing="washingLine" title="Nothing planned" text="Outfits start with clothes. Add a few first." action={{ label: 'Add clothes', href: '/add' }} />}
       {plans && lists && closet && !isEmpty && (

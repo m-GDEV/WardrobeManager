@@ -32,8 +32,8 @@ public class AccountTests
     {
         var response = await _client.PutAsJsonAsync("/api/me/name", new { name = "  Robin " });
 
-        Assert.That(await response.Content.ReadFromJsonAsync<Me>(), Is.EqualTo(new Me("Robin", TestServer.Email, false)));
-        Assert.That(await (await TestServer.GetMeAsync(_client)).Content.ReadFromJsonAsync<Me>(), Is.EqualTo(new Me("Robin", TestServer.Email, false)));
+        Assert.That(await response.Content.ReadFromJsonAsync<Me>(), Is.EqualTo(new Me("Robin", TestServer.Email, false, true)));
+        Assert.That(await (await TestServer.GetMeAsync(_client)).Content.ReadFromJsonAsync<Me>(), Is.EqualTo(new Me("Robin", TestServer.Email, false, true)));
     }
 
     [TestCase("/api/me/name", """{"name":"Robin"}""")]

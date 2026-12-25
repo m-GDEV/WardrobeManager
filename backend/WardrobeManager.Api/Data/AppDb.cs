@@ -36,6 +36,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
         model.Entity<User>(user =>
         {
             user.Property(u => u.Name).HasMaxLength(User.NameMaxLength);
+            user.Property(u => u.ChecksForUpdates).HasDefaultValue(true);
             user.ToTable("User", t => t.HasCheckConstraint("CK_User_Name", $"length(trim(Name)) BETWEEN 1 AND {User.NameMaxLength}"));
         });
 

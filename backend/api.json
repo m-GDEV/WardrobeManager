@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "16"
+    "version": "17"
   },
   "paths": {
     "/api/version": {
@@ -2510,6 +2510,84 @@
           }
         }
       }
+    },
+    "/api/updates": {
+      "get": {
+        "tags": [
+          "Updates"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerUpdate"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/updates": {
+      "put": {
+        "tags": [
+          "Updates"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3114,7 +3192,8 @@
         "required": [
           "name",
           "email",
-          "removeBackgroundsByDefault"
+          "removeBackgroundsByDefault",
+          "checksForUpdates"
         ],
         "type": "object",
         "properties": {
@@ -3125,6 +3204,9 @@
             "type": "string"
           },
           "removeBackgroundsByDefault": {
+            "type": "boolean"
+          },
+          "checksForUpdates": {
             "type": "boolean"
           }
         }
@@ -3368,6 +3450,21 @@
           }
         }
       },
+      "Release": {
+        "required": [
+          "version",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        }
+      },
       "RenameCategoryRequest": {
         "required": [
           "name"
@@ -3516,6 +3613,28 @@
           "itemCount": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ServerUpdate": {
+        "required": [
+          "version",
+          "newer"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "newer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Release"
+              }
+            ]
           }
         }
       },
@@ -3689,6 +3808,20 @@
           }
         }
       },
+      "UpdateSettingRequest": {
+        "required": [
+          "checkForUpdates"
+        ],
+        "type": "object",
+        "properties": {
+          "checkForUpdates": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "UploadedPhoto": {
         "required": [
           "itemId",
@@ -3780,6 +3913,9 @@
     },
     {
       "name": "UpdateItem"
+    },
+    {
+      "name": "Updates"
     },
     {
       "name": "UploadPhoto"

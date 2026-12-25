@@ -145,6 +145,7 @@ export type Me = {
     name: string;
     email: string;
     removeBackgroundsByDefault: boolean;
+    checksForUpdates: boolean;
 };
 
 export type OutfitDetails = {
@@ -203,6 +204,11 @@ export type RefreshLoginRequest = {
     refreshToken: string;
 };
 
+export type Release = {
+    version: string;
+    page: string;
+};
+
 export type RenameCategoryRequest = {
     name: string;
 };
@@ -239,6 +245,11 @@ export type SeasonSummary = {
     id: string;
     name: string;
     itemCount: number;
+};
+
+export type ServerUpdate = {
+    version: string;
+    newer: null | Release;
 };
 
 export type ServerVersion = {
@@ -278,6 +289,10 @@ export type UpdateItemRequest = {
     notes: null | string;
     colourIds: Array<string>;
     seasonIds: Array<string>;
+};
+
+export type UpdateSettingRequest = {
+    checkForUpdates: null | boolean;
 };
 
 export type UploadedPhoto = {
@@ -1896,3 +1911,57 @@ export type PostApiProblemsResponses = {
 };
 
 export type PostApiProblemsResponse = PostApiProblemsResponses[keyof PostApiProblemsResponses];
+
+export type GetApiUpdatesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/updates';
+};
+
+export type GetApiUpdatesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiUpdatesError = GetApiUpdatesErrors[keyof GetApiUpdatesErrors];
+
+export type GetApiUpdatesResponses = {
+    /**
+     * OK
+     */
+    200: ServerUpdate;
+};
+
+export type GetApiUpdatesResponse = GetApiUpdatesResponses[keyof GetApiUpdatesResponses];
+
+export type PutApiMeUpdatesData = {
+    body: UpdateSettingRequest;
+    path?: never;
+    query?: never;
+    url: '/api/me/updates';
+};
+
+export type PutApiMeUpdatesErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PutApiMeUpdatesError = PutApiMeUpdatesErrors[keyof PutApiMeUpdatesErrors];
+
+export type PutApiMeUpdatesResponses = {
+    /**
+     * OK
+     */
+    200: Me;
+};
+
+export type PutApiMeUpdatesResponse = PutApiMeUpdatesResponses[keyof PutApiMeUpdatesResponses];

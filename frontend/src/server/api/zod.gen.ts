@@ -136,7 +136,8 @@ export const zMarkCompleteRequest = z.object({
 export const zMe = z.object({
     name: z.string(),
     email: z.string(),
-    removeBackgroundsByDefault: z.boolean()
+    removeBackgroundsByDefault: z.boolean(),
+    checksForUpdates: z.boolean()
 });
 
 export const zOutfitDetails = z.object({
@@ -214,6 +215,11 @@ export const zRefreshLoginRequest = z.object({
     refreshToken: z.string().check(z.maxLength(4096), z.regex(/\S/))
 });
 
+export const zRelease = z.object({
+    version: z.string(),
+    page: z.string()
+});
+
 export const zRenameCategoryRequest = z.object({
     name: z.string().check(z.maxLength(50), z.regex(/\S/))
 });
@@ -258,6 +264,11 @@ export const zAllLists = z.object({
     seasons: z.array(zSeasonSummary)
 });
 
+export const zServerUpdate = z.object({
+    version: z.string(),
+    newer: z.nullable(zRelease)
+});
+
 export const zServerVersion = z.object({
     current: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
     oldestSupported: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
@@ -295,6 +306,10 @@ export const zUpdateItemRequest = z.object({
     notes: z.nullable(z.string().check(z.maxLength(2000))),
     colourIds: z.array(z.uuid()).check(z.maxLength(50)),
     seasonIds: z.array(z.uuid()).check(z.maxLength(50))
+});
+
+export const zUpdateSettingRequest = z.object({
+    checkForUpdates: z.nullable(z.boolean())
 });
 
 export const zUploadedPhoto = z.object({
@@ -769,3 +784,15 @@ export const zPostApiProblemsBody = zReportProblemRequest;
  * No Content
  */
 export const zPostApiProblemsResponse = z.void();
+
+/**
+ * OK
+ */
+export const zGetApiUpdatesResponse = zServerUpdate;
+
+export const zPutApiMeUpdatesBody = zUpdateSettingRequest;
+
+/**
+ * OK
+ */
+export const zPutApiMeUpdatesResponse = zMe;
