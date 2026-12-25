@@ -14,6 +14,7 @@ public class ExportTests
         await using var server = new TestServer();
         var client = await server.SetUpAndLogInAsync();
         var coat = await TestServer.UploadAsync(client);
+        server.Clock.Advance(TimeSpan.FromMinutes(1));
         var heic = await TestServer.UploadAsync(client, file: "sideways-with-location.heic");
         await client.DeleteAsync($"/api/items/{heic.ItemId}");
         var lists = (await client.GetFromJsonAsync<AllLists>("/api/lists", TestServer.Json))!;
