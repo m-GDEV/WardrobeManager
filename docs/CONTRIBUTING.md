@@ -30,7 +30,7 @@ Every pull request description uses these three sections:
 # Solution Review
 ```
 
-Solution Review says how to run the change and what to try. It has images or video of the before and after when the change is visible.
+Solution Review says how to run the change and what to try. A visible change always has screenshots, at phone and desktop size, of every new or changed screen and of what happens when something goes wrong. They should be enough to judge a small change without running it. Attach them with `gh pr edit <number> --attach`, so they stay out of the repository.
 
 * One pull request is one thing a person can pull and try, with its API, screen and tests together.
 * Most are 300 to 800 lines, not counting generated files. Split anything above 1,000. Every line should earn its place.
