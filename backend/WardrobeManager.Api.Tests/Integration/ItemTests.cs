@@ -50,6 +50,31 @@ public class ItemTests
     }
 
     [Test]
+    public async Task SomethingTheUserIsThinkingOfBuyingIsNotInTheCloset()
+    {
+        var coat = (await TestServer.UploadAsync(_client, isConsidering: true)).ItemId;
+        Assert.That(await ListAsync("/api/items"), Is.Empty);
+        Assert.That((await ListAsync("/api/items/considering")).Single().Id, Is.EqualTo(coat));
+        Assert.That((await GetAsync(coat)).Ownership, Is.EqualTo(OwnershipStatus.Considering));
+        await ExpectAsync(400, _client.PostAsJsonAsync("/api/outfits", new { itemIds = new[] { coat } }));
+        await ExpectAsync(400, _client.PostAsJsonAsync("/api/plans", new { date = "2026-12-25", itemIds = new[] { coat } }));
+        await ExpectAsync(400, _client.PostAsJsonAsync("/api/combinations", new { itemIds = new[] { coat, (await TestServer.UploadAsync(_client)).ItemId } }));
+
+        // Skipping it can be undone, and then the user is thinking of it again.
+        await ExpectAsync(204, _client.DeleteAsync($"/api/items/{coat}"));
+        await ExpectAsync(404, _client.PostAsync($"/api/items/{coat}/bought", null));
+        Assert.That(await ListAsync("/api/items/considering"), Is.Empty);
+        await ExpectAsync(204, _client.PostAsync($"/api/items/{coat}/restore", null));
+        Assert.That(await ListAsync("/api/items/considering"), Has.Length.EqualTo(1));
+
+        await ExpectAsync(204, _client.PostAsync($"/api/items/{coat}/bought", null));
+        Assert.That(await ListAsync("/api/items/considering"), Is.Empty);
+        Assert.That((await ListAsync("/api/items")).Select(i => i.Id), Does.Contain(coat));
+        await ExpectAsync(200, _client.PostAsJsonAsync("/api/outfits", new { itemIds = new[] { coat } }));
+        await ExpectAsync(404, _client.PostAsync($"/api/items/{Guid.NewGuid()}/bought", null));
+    }
+
+    [Test]
     public async Task DeletingForeverNeedsDeletingFirstAndRemovesTheFiles()
     {
         var photo = await TestServer.UploadAsync(_client);

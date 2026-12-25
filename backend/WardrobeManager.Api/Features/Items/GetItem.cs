@@ -12,7 +12,7 @@ public record PhotoSummary(Guid Id, int Width, int Height, BackgroundRemovalStat
 /// A day counts as worn once it's over. Two outfits with it on one day are one time.</summary>
 public record ItemDetails(
     Guid Id, DateTime CreatedAt, DateTime? DeletedAt, bool IsFavourite, string? Name, Guid? CategoryId, string? Size, string? Notes,
-    Guid[] ColourIds, Guid[] SeasonIds, PhotoSummary[] Photos, int Outfits, int Days, int TimesWorn, DateOnly? LastWorn);
+    Guid[] ColourIds, Guid[] SeasonIds, PhotoSummary[] Photos, int Outfits, int Days, int TimesWorn, DateOnly? LastWorn, OwnershipStatus Ownership);
 
 public static class GetItem
 {
@@ -33,7 +33,7 @@ public static class GetItem
                 i.Colours.Select(c => c.ColourId).ToArray(), i.Seasons.Select(s => s.SeasonId).ToArray(),
                 i.Photos.OrderBy(p => p.SortOrder).Select(p => new PhotoSummary(p.Id, p.Width, p.Height, p.Background)).ToArray(),
                 db.OutfitItems.Count(o => o.ItemId == i.Id), days.Select(p => p.Date).Distinct().Count(),
-                worn.Select(p => p.Date).Distinct().Count(), worn.Max(p => (DateOnly?)p.Date)))
+                worn.Select(p => p.Date).Distinct().Count(), worn.Max(p => (DateOnly?)p.Date), i.Ownership))
             .AsSplitQuery().SingleOrDefaultAsync(stop);
         return item is null ? Results.NotFound() : Results.Ok(item);
     }

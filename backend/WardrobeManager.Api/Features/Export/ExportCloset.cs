@@ -27,7 +27,7 @@ public static class ExportCloset
 
     /// <summary>Outfits, days and combinations use the number to say which items they have. It's also in the names of the photos.</summary>
     private record ExportedItem(
-        int Number, string? Name, string? Type, string? Size, string[] Colours, string[] Seasons, string? Notes, bool IsFavourite,
+        int Number, string? Name, string? Type, string? Size, string[] Colours, string[] Seasons, string? Notes, bool IsFavourite, OwnershipStatus Ownership,
         DateTime CreatedAt, DateTime? DeletedAt, string[] Photos);
 
     public static void Map(IEndpointRouteBuilder api) => api.MapGet("/export", Handle)
@@ -53,7 +53,7 @@ public static class ExportCloset
             var names = item.Photos.Select((photo, n) => $"photos/{i + 1:0000}-{ForFileName(item.Name ?? type ?? "item")}-{n + 1}.{Ending(photo.Format)}").ToArray();
             photos.AddRange(names.Zip(item.Photos.Select(p => p.Id)));
             return new ExportedItem(i + 1, item.Name, type, item.Size, [.. item.Colours.Select(c => colours[c.ColourId].Name).Order()],
-                [.. seasons.Values.Where(s => item.Seasons.Any(x => x.SeasonId == s.Id)).Select(s => s.Name)], item.Notes, item.IsFavourite,
+                [.. seasons.Values.Where(s => item.Seasons.Any(x => x.SeasonId == s.Id)).Select(s => s.Name)], item.Notes, item.IsFavourite, item.Ownership,
                 item.CreatedAt, item.DeletedAt, names);
         }).ToArray();
 

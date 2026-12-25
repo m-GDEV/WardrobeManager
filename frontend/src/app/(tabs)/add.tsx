@@ -1,15 +1,20 @@
-import { Link, useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { countItems } from '@/lists';
+import type { ItemSummary } from '@/server/api/types.gen';
 import { server, isWeb, useSession } from '@/server/session';
+import { useLoad } from '@/server/useLoad';
 import { Switch } from '@/ui/choices';
 import { Button, Problem, useSubmit } from '@/ui/form';
+import { PageLink } from '@/ui/pageLink';
 import { Screen } from '@/ui/screen';
 import { ProblemBar } from '@/ui/states';
 import { useTheme } from '@/ui/theme';
 import { uploads, useUploads } from '@/uploads';
-import { choosePhotos, onDrop, takePhoto } from '@/uploads/device';
+import { choosePhotos, onDrop, place, takePhoto } from '@/uploads/device';
 import type { Upload } from '@/uploads/queue';
+import { sendTryOut } from '@/uploads/tryOut';
 
 export default function Add() {
   const t = useTheme();
@@ -31,6 +36,7 @@ export default function Add() {
         {isWeb && <Text style={{ color: t.quiet, fontSize: 15 }}>You can also drop photos anywhere on this page.</Text>}
         <Switch label="Remove the background" hint="It takes a moment longer. The original always stays." isOn={removeBackground} onChange={setChanged} />
         <Problem>{take.problem || choose.problem}</Problem>
+        <Shop removeBackground={removeBackground} />
         {added > 0 && (
           <Text role="status" style={{ color: t.text, fontSize: 16 }}>
             {added === 1 ? '1 photo added. ' : `${added} photos added. `}
@@ -58,6 +64,37 @@ export default function Add() {
         ))}
       </View>
     </Screen>
+  );
+}
+
+/** The third way to add something: a photo in a shop, to see what it goes with before buying it. */
+function Shop({ removeBackground }: { removeBackground: boolean }) {
+  const t = useTheme();
+  const router = useRouter();
+  const { data: considering } = useLoad<ItemSummary[]>('/api/items/considering');
+  // Stays when sending fails, because the user may not be in the shop any more.
+  const [photo, setPhoto] = useState<Upload>();
+  const send = async (upload: Upload) => {
+    setPhoto(upload);
+    const id = await sendTryOut({ ...upload, removeBackground });
+    setPhoto(undefined);
+    router.push(`/considering/${id}`);
+  };
+  const start = useSubmit(async () => {
+    const [first, ...others] = await (takePhoto ?? choosePhotos)();
+    others.forEach(place.discard);
+    if (first) await send(first);
+  });
+  const again = useSubmit(async () => { if (photo) await send(photo); });
+  const busy = start.busy || again.busy;
+  return (
+    <View style={{ gap: 12, borderTopWidth: 1, borderColor: t.line, paddingTop: 20 }}>
+      <Text style={{ color: t.quiet, fontSize: 15, lineHeight: 22 }}>In a shop? See what it goes with, and what you already own.</Text>
+      <Button quiet label={photo && busy ? 'Sending the photo' : 'Thinking of buying'} onPress={start.submit} disabled={busy} />
+      <Problem>{again.problem || start.problem}</Problem>
+      {photo && !busy && <Button label="Send the photo again" onPress={again.submit} />}
+      {!!considering?.length && <PageLink href="/considering" label={`Still deciding: ${countItems(considering.length)}`} />}
+    </View>
   );
 }
 

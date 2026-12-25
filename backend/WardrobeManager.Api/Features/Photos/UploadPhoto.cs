@@ -29,8 +29,8 @@ public static class UploadPhoto
         .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
     private static async Task<IResult> Handle(
-        Guid uploadId, Guid? itemId, bool? allowDuplicate, bool? removeBackground, HttpRequest request, ClaimsPrincipal login,
-        AppDb db, PhotoStore store, PhotoReader reader, BackgroundRemover remover, TimeProvider time, CancellationToken stop)
+        Guid uploadId, Guid? itemId, bool? allowDuplicate, bool? removeBackground, bool? isConsidering, HttpRequest request,
+        ClaimsPrincipal login, AppDb db, PhotoStore store, PhotoReader reader, BackgroundRemover remover, TimeProvider time, CancellationToken stop)
     {
         var userId = login.GetUserId();
         if (await FindAsync(db, userId, uploadId) is { } earlier)
@@ -68,7 +68,16 @@ public static class UploadPhoto
             }
 
             var now = time.GetUtcNow().UtcDateTime;
-            if (item is null) db.Items.Add(item = new Item { Id = Guid.NewGuid(), UserId = userId, CreatedAt = now });
+            if (item is null)
+            {
+                db.Items.Add(item = new Item
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    CreatedAt = now,
+                    Ownership = isConsidering == true ? OwnershipStatus.Considering : OwnershipStatus.Owned,
+                });
+            }
             var photo = new ItemPhoto
             {
                 Id = Guid.NewGuid(),
