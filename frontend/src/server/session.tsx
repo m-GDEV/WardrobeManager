@@ -81,6 +81,10 @@ function useSessionValue() {
       const me = await server.changeName(change);
       setState((now) => (now.at === 'home' ? { ...now, me } : now));
     },
+    async removeBackgroundsByDefault(removeByDefault: boolean) {
+      const me: Me = await (await server.put('/api/me/backgrounds', { removeByDefault })).json();
+      setState((now) => (now.at === 'home' ? { ...now, me } : now));
+    },
     async logOut() {
       await server.logOut();
       await refresh();

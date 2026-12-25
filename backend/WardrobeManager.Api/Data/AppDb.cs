@@ -55,10 +55,12 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
                 t.HasCheckConstraint("CK_ItemPhoto_Size", "Width > 0 AND Height > 0");
                 t.HasCheckConstraint("CK_ItemPhoto_SortOrder", "SortOrder >= 0");
                 t.HasCheckConstraint("CK_ItemPhoto_FileHash", "length(FileHash) = 64");
+                t.HasCheckConstraint("CK_ItemPhoto_BackgroundRemovalStatus", "BackgroundRemovalStatus IN ('NotRequested', 'Pending', 'Done', 'Failed')");
                 t.HasCheckConstraint("CK_ItemPhoto_Format", "Format IN ('Jpeg', 'Png', 'Heic')");
             });
             photo.Property(p => p.Id).ValueGeneratedNever();
             photo.Property(p => p.Format).HasConversion<string>();
+            photo.Property(p => p.Background).HasColumnName("BackgroundRemovalStatus").HasConversion<string>().HasDefaultValue(BackgroundRemovalStatus.NotRequested);
             // Both columns together, so a photo can never belong to someone else's item.
             photo.HasOne<Item>().WithMany(i => i.Photos)
                 .HasForeignKey(p => new { p.ItemId, p.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });

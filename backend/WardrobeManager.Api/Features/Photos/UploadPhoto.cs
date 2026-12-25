@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WardrobeManager.Api.Data;
+using WardrobeManager.Api.Features.Backgrounds;
 using WardrobeManager.Api.Infrastructure;
 
 namespace WardrobeManager.Api.Features.Photos;
@@ -28,7 +29,8 @@ public static class UploadPhoto
         .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
     private static async Task<IResult> Handle(
-        Guid uploadId, Guid? itemId, bool? allowDuplicate, HttpRequest request, ClaimsPrincipal login, AppDb db, PhotoStore store, PhotoReader reader, TimeProvider time, CancellationToken stop)
+        Guid uploadId, Guid? itemId, bool? allowDuplicate, bool? removeBackground, HttpRequest request, ClaimsPrincipal login,
+        AppDb db, PhotoStore store, PhotoReader reader, BackgroundRemover remover, TimeProvider time, CancellationToken stop)
     {
         var userId = login.GetUserId();
         if (await FindAsync(db, userId, uploadId) is { } earlier)
@@ -79,6 +81,7 @@ public static class UploadPhoto
                 Width = details.Width,
                 Height = details.Height,
                 CreatedAt = now,
+                Background = removeBackground == true ? BackgroundRemovalStatus.Pending : BackgroundRemovalStatus.NotRequested,
             };
             db.ItemPhotos.Add(photo);
             await db.SaveChangesAsync(stop);
@@ -87,6 +90,7 @@ public static class UploadPhoto
             files = store.Keep(files, photo.Id);
             await transaction.CommitAsync(CancellationToken.None);
             files = null;
+            if (removeBackground == true) remover.Wake();
             return Results.Ok(new UploadedPhoto(item.Id, photo.Id));
         }
         catch (NotAPhotoException problem)

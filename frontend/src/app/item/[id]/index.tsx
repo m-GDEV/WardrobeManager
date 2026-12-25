@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { chosenIn } from '@/lists';
 import type { AllLists, ItemDetails, PhotoSummary } from '@/server/api/types.gen';
 import { server } from '@/server/session';
-import { useLoad } from '@/server/useLoad';
+import { useLoad, useReloadWhile } from '@/server/useLoad';
 import { Dot } from '@/ui/choices';
 import { Icon } from '@/ui/drawings';
 import { Button, Problem, useSubmit } from '@/ui/form';
@@ -22,6 +22,7 @@ export default function Item() {
   const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}`, added);
   const { data: lists } = useLoad<AllLists>('/api/lists');
   const isWide = useIsWide();
+  useReloadWhile(!!item?.photos.some((photo) => photo.background === 'pending'), load);
 
   const type = lists?.categories.find((category) => category.id === item?.categoryId)?.name;
   const title = item && lists ? (item.name ?? type ?? 'No name yet') : ' ';
@@ -86,7 +87,7 @@ function Photos({ item, label, changed }: { item: ItemDetails; label: string; ch
   const problem = add.problem || makeMain.problem;
   return (
     <View style={{ gap: 12, width: size }}>
-      <Photo key={shown.id} id={shown.id} size="large" width={size} label={label} whole />
+      <Photo key={shown.id} id={shown.id} size="large" width={size} label={label} whole cutOut={shown.background === 'done'} />
       {item.photos.length > 1 && (
         <View role="group" aria-label="Photos" style={styles.row}>
           {item.photos.map((photo, i) => (
@@ -97,7 +98,7 @@ function Photos({ item, label, changed }: { item: ItemDetails; label: string; ch
               aria-pressed={photo === shown}
               onPress={() => setChosen(photo.id)}
               style={{ borderWidth: 2, borderColor: photo === shown ? t.accent : 'transparent' }}>
-              <Photo id={photo.id} size="small" width={52} label="" />
+              <Photo id={photo.id} size="small" width={52} label="" cutOut={photo.background === 'done'} />
             </Pressable>
           ))}
         </View>
@@ -117,11 +118,29 @@ function Photos({ item, label, changed }: { item: ItemDetails; label: string; ch
       {!item.deletedAt && (
         <View style={styles.row}>
           <Small label="Add photos" onPress={add.submit} />
+          <BackgroundButton photo={shown} changed={changed} />
           {shown !== item.photos[0] && <Small label="Make this the main photo" onPress={makeMain.submit} />}
           {item.photos.length > 1 && <RemovePhoto key={shown.id} photo={shown} changed={changed} />}
         </View>
       )}
     </View>
+  );
+}
+
+function BackgroundButton({ photo, changed }: { photo: PhotoSummary; changed: () => Promise<void> }) {
+  const t = useTheme();
+  const isDone = photo.background === 'done';
+  const { problem, submit } = useSubmit(async () => {
+    await server.put(`/api/photos/${photo.id}/background`, { isRemoved: !isDone });
+    await changed();
+  });
+  if (photo.background === 'pending') return <Text role="status" style={[styles.small, { color: t.quiet, fontSize: 15 }]}>Removing the background</Text>;
+  return (
+    <>
+      {photo.background === 'failed' && <Text role="status" style={[styles.small, { color: t.quiet, fontSize: 15 }]}>{"The background couldn't be removed."}</Text>}
+      <Small label={isDone ? 'Bring the background back' : photo.background === 'failed' ? 'Try again' : 'Remove the background'} onPress={submit} />
+      <Problem>{problem}</Problem>
+    </>
   );
 }
 

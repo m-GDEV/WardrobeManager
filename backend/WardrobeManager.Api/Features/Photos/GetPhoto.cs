@@ -7,7 +7,7 @@ namespace WardrobeManager.Api.Features.Photos;
 
 public static class GetPhoto
 {
-    public static void Map(IEndpointRouteBuilder api) => api.MapGet("/photos/{photoId:guid}/{size:regex(^(small|large|original)$)}", Handle)
+    public static void Map(IEndpointRouteBuilder api) => api.MapGet("/photos/{photoId:guid}/{size:regex(^(small|large|small-cutout|large-cutout|original)$)}", Handle)
         .Produces<Stream>(StatusCodes.Status200OK, "image/webp", "image/jpeg", "image/png", "image/heic")
         .ProducesProblem(StatusCodes.Status401Unauthorized)
         .ProducesProblem(StatusCodes.Status404NotFound);
@@ -24,8 +24,12 @@ public static class GetPhoto
         {
             "small" => (files.Small, "image/webp"),
             "large" => (files.Large, "image/webp"),
+            "small-cutout" => (files.SmallCutOut, "image/webp"),
+            "large-cutout" => (files.LargeCutOut, "image/webp"),
             _ => (files.Original, $"image/{photo.Format.ToString().ToLowerInvariant()}"),
         };
+
+        if (!File.Exists(path)) return Results.NotFound();
 
         // A photo never changes, so browsers can keep it. Private keeps it out of shared caches.
         response.Headers.CacheControl = "private, max-age=31536000, immutable";

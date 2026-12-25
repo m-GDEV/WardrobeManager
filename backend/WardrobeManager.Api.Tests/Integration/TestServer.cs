@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -18,6 +20,9 @@ public sealed class TestServer(string? dataFolder = null) : WebApplicationFactor
 {
     public const string Email = "sam@example.com";
     public const string Password = "correct horse battery";
+
+    /// <summary>Reads what the server sends, which writes choices as text.</summary>
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) } };
 
     public string DataFolder { get; } = dataFolder ?? Directory.CreateTempSubdirectory("wardrobe-test-").FullName;
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
