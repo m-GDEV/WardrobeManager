@@ -1,7 +1,47 @@
-import { useColorScheme } from 'react-native';
-
-const light = { page: '#f6f1e8', field: '#fffdf8', text: '#33261d', quiet: '#6f6256', line: '#b8ab99', accent: '#6e2a1e', onAccent: '#fffdf8' };
-const dark = { page: '#1b1613', field: '#261f1a', text: '#f1e8da', quiet: '#b3a595', line: '#6b5c4f', accent: '#e09a88', onAccent: '#1b1613' };
+import { useEffect, useSyncExternalStore } from 'react';
+import { Platform, useColorScheme } from 'react-native';
+import * as SystemUI from 'expo-system-ui';
+import { store } from '@/server/store';
+import { dark, light } from './colours';
 
 export const headingFont = 'DMSerifDisplay_400Regular';
-export const useTheme = () => (useColorScheme() === 'dark' ? dark : light);
+
+export const looks = ['auto', 'light', 'dark'] as const;
+export type Look = (typeof looks)[number];
+
+// Saved on the device, because a phone and a computer can want different things.
+const LOOK = 'look';
+const listeners = new Set<() => void>();
+const readLook = (): Look => looks.find((look) => look === store.get(LOOK)) ?? 'auto';
+
+export function setLook(look: Look) {
+  store.set(LOOK, look);
+  listeners.forEach((listener) => listener());
+}
+
+export const useLook = () => useSyncExternalStore((listener) => {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}, readLook, readLook);
+
+export function useIsDark() {
+  const device = useColorScheme();
+  const look = useLook();
+  return look === 'auto' ? device === 'dark' : look === 'dark';
+}
+
+export const useTheme = () => (useIsDark() ? dark : light);
+
+/** Colours the parts the app doesn't draw itself, such as scroll bars and the space behind the keyboard. */
+export function useSystemColours() {
+  const isDark = useIsDark();
+  const { page } = useTheme();
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      document.body.style.backgroundColor = page;
+    } else {
+      void SystemUI.setBackgroundColorAsync(page);
+    }
+  }, [isDark, page]);
+}

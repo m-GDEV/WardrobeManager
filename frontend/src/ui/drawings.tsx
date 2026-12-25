@@ -1,0 +1,40 @@
+import type { PropsWithChildren } from 'react';
+import Svg, { Path } from 'react-native-svg';
+import { useTheme } from './theme';
+
+function Lines({ size, box, width, colour, children }: PropsWithChildren<{ size: number; box: number; width: number; colour: string }>) {
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${box} ${box}`} fill="none" stroke={colour} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {children}
+    </Svg>
+  );
+}
+
+const drawings = {
+  hanger: ['M60 40v-6c0-3 2-4.500 4.500-6.500A9 9 0 1 0 50 20', 'M60 40 16 72c-5 4-3 10 3 10h82c6 0 8-6 3-10L60 40Z'],
+  washingLine: [
+    'M6 26c36 9 72 9 108 0', 'M34 27v8M54 28v8', 'M34 35 20 45l7 11 7-4v36h20V52l7 4 7-11-14-10c-4 6-16 6-20 0Z',
+    'M80 27v8M98 25v8', 'M78 34h22l4 54H92l-3-34-3 34H74l4-54Z',
+  ],
+  outfit: ['M42 14 24 26l8 14 8-4v24h40V36l8 4 8-14-18-12c-5 8-31 8-36 0Z', 'M42 68h36l5 40H66l-6-28-6 28H37l5-40Z'],
+};
+export type DrawingName = keyof typeof drawings;
+
+/** A line drawing for empty screens. */
+export function Drawing({ name }: { name: DrawingName }) {
+  const t = useTheme();
+  return <Lines size={132} box={120} width={1.6} colour={t.accent}>{drawings[name].map((d) => <Path key={d} d={d} />)}</Lines>;
+}
+
+const icons = {
+  today: ['M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  closet: ['M12 8.500V8c0-1 .7-1.300 1.400-1.900A2.200 2.200 0 1 0 9.900 4.500', 'M12 8.500 3 15.500c-1.200 1-.6 2.500 1 2.500h16c1.600 0 2.200-1.500 1-2.500L12 8.500Z'],
+  add: ['M12 4v16M4 12h16'],
+  outfits: ['M8.500 3.500 4 6.500l2 4 2-1V20h8V9.500l2 1 2-4-4.500-3c-1.500 2-5.500 2-7 0Z'],
+  settings: ['M4 7h9M17 7h3M4 17h3M11 17h9', 'M15 9.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400ZM9 19.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400Z'],
+};
+export type IconName = keyof typeof icons;
+
+export function Icon({ name, colour }: { name: IconName; colour: string }) {
+  return <Lines size={24} box={24} width={1.5} colour={colour}>{icons[name].map((d) => <Path key={d} d={d} />)}</Lines>;
+}
