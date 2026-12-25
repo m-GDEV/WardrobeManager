@@ -1,7 +1,7 @@
 import { useState, type PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { messageOf } from '@/server/session';
+import { messageOf, reports } from '@/server/session';
 import { headingFont, useTheme } from './theme';
 
 export function Page({ title, intro, children }: PropsWithChildren<{ title: string; intro?: string }>) {
@@ -72,6 +72,7 @@ export function useSubmit<Given extends unknown[]>(action: (...given: Given) => 
     try {
       await action(...given);
     } catch (error) {
+      reports.add(error);
       setProblem(messageOf(error));
     } finally {
       setBusy(false);

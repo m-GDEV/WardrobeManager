@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225111005_AddOwnershipStatus";
+    public override string LastMigrationId => "20261225112524_AddLogEntry";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -312,6 +312,50 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.HasIndex("SeasonId", "UserId");
 
                 b.ToTable("ItemSeason");
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.LogEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Details")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Origin")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Severity")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("LogEntry", t =>
+                    {
+                        t.HasCheckConstraint("CK_LogEntry_Details", "length(Details) BETWEEN 1 AND 8000");
+
+                        t.HasCheckConstraint("CK_LogEntry_Message", "length(Message) BETWEEN 1 AND 500");
+
+                        t.HasCheckConstraint("CK_LogEntry_Origin", "Origin IN ('Frontend', 'Backend')");
+
+                        t.HasCheckConstraint("CK_LogEntry_Severity", "Severity IN ('Info', 'Warning', 'Error')");
+                    });
             });
 
         modelBuilder.Entity("WardrobeManager.Api.Data.Outfit", b =>
@@ -650,6 +694,13 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     .HasPrincipalKey("Id", "UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.LogEntry", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId");
             });
 
         modelBuilder.Entity("WardrobeManager.Api.Data.Outfit", b =>

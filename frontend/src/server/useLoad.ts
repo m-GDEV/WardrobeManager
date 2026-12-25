@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ServerError } from './client';
 import { offline } from './offline';
-import { isOffline, messageOf, server, useSession } from './session';
+import { isOffline, messageOf, reports, server, useSession } from './session';
 
 /**
  * Loads something from the server, each time the user opens the screen. When loading again fails, the old data stays, so a screen can
@@ -33,6 +33,7 @@ export function useLoad<T>(path: string, version = 0, { isForm = false } = {}) {
       setData(answer);
       setProblem('');
     } catch (error) {
+      reports.add(error);
       if (turn !== latest.current) return;
       // The login ended, or the versions no longer fit. The session knows which screen comes next.
       if (error instanceof ServerError && [401, 426].includes(error.status)) await refresh();

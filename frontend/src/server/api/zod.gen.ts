@@ -120,6 +120,14 @@ export const zLogInRequest = z.object({
     useCookie: z.boolean()
 });
 
+export const zLogOrigin = z.enum(['frontend', 'backend']);
+
+export const zLogSeverity = z.enum([
+    'info',
+    'warning',
+    'error'
+]);
+
 export const zMarkCompleteRequest = z.object({
     itemIds: z.array(z.uuid()).check(z.minLength(1), z.maxLength(500)),
     isComplete: z.nullable(z.boolean())
@@ -185,6 +193,15 @@ export const zPlanOutfitRequest = z.object({
     itemIds: z.nullable(z.array(z.uuid()).check(z.maxLength(30)))
 });
 
+export const zProblem = z.object({
+    id: z.uuid(),
+    createdAt: z.iso.datetime(),
+    severity: zLogSeverity,
+    origin: zLogOrigin,
+    message: z.string(),
+    details: z.nullable(z.string())
+});
+
 export const zProblemDetails = z.object({
     type: z.nullish(z.string()),
     title: z.nullish(z.string()),
@@ -199,6 +216,12 @@ export const zRefreshLoginRequest = z.object({
 
 export const zRenameCategoryRequest = z.object({
     name: z.string().check(z.maxLength(50), z.regex(/\S/))
+});
+
+export const zReportProblemRequest = z.object({
+    severity: z.nullable(zLogSeverity),
+    message: z.string().check(z.maxLength(500), z.regex(/\S/)),
+    details: z.nullable(z.string().check(z.maxLength(8000)))
 });
 
 export const zSaveColourRequest = z.object({
@@ -734,3 +757,15 @@ export const zPutApiSeasonsByIdPath = z.object({
  * No Content
  */
 export const zPutApiSeasonsByIdResponse = z.void();
+
+/**
+ * OK
+ */
+export const zGetApiProblemsResponse = z.array(zProblem);
+
+export const zPostApiProblemsBody = zReportProblemRequest;
+
+/**
+ * No Content
+ */
+export const zPostApiProblemsResponse = z.void();
