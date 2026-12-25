@@ -1,0 +1,17 @@
+# Runs the server and the website together: docker compose up --build --detach
+name: wardrobe-manager
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "${WARDROBE_PORT:-5200}:8080"
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+volumes:
+  # Everything worth a backup is in here.
+  data:

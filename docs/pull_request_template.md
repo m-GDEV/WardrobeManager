@@ -3,7 +3,7 @@
 # What changed
 
 # Solution Review
-<!-- How to run it, and what to try. Add images or video of the before and after if the change is visible. -->
+<!-- Screenshots of every new or changed screen, then how to run it and what to try. -->
 
 ---
 

@@ -30,7 +30,7 @@ Every pull request description uses these three sections:
 # Solution Review
 ```
 
-Solution Review says how to run the change and what to try. It has images or video of the before and after when the change is visible.
+Solution Review says how to run the change and what to try. A visible change always has screenshots, at phone and desktop size, of every new or changed screen and of what happens when something goes wrong. They should be enough to judge a small change without running it. Attach them with `gh pr edit <number> --attach`, so they stay out of the repository.
 
 * One pull request is one thing a person can pull and try, with its API, screen and tests together.
 * Most are 300 to 800 lines, not counting generated files. Split anything above 1,000. Every line should earn its place.
@@ -87,6 +87,8 @@ Add packages to the app with `npx expo install <name>`, not `npm install`. It pi
 ## Repo Layout
 * `backend/`: the server and its tests. Each feature gets a folder in `Features/`, with one file per action.
 * `frontend/`: the Expo app, for phones and the website. Screens are in `src/app/`.
+* `docker/`: builds the server and the website into one image.
+* `e2e/`: browser tests that run against that image.
 * `docs/`: these documents.
 
 ## How To Run The Project Locally
@@ -106,6 +108,22 @@ The phone and the computer have to be on the same network.
 2. In `frontend`, run `npm start`, and scan the code with the [Expo Go](https://expo.dev/go) app
 3. Enter `http://<the computer's address>:5100` as the server address
 
+### As One Docker Image
+This is how people will run it: one container with the server and the website. You need Docker with its buildx plugin.
+
+1. In the root of the repository, run `docker compose up --build --detach`
+2. Go to `http://localhost:5200`
+
+All data is in the `data` volume, so back up that one. To use a folder instead, replace `data:/data` in `compose.yaml` and run `sudo chown 1654 <folder>` first, because the server doesn't run as root.
+
+To try a build next to a server you really use, give it another name and port. It gets its own volume, so it can't touch the real data:
+```bash
+WARDROBE_PORT=5201 docker compose --project-name wardrobe-test up --build --detach
+```
+Open it in a private window. Browsers share cookies between ports, so logging in would log you out of the other one. To remove the test build and its data, run `docker compose --project-name wardrobe-test down --volumes`. Without that name, the same command deletes your real data.
+
+For https, put a proxy such as Caddy or nginx in front. The server believes `X-Forwarded-Proto` only from private networks.
+
 ### As An Installed App
 Expo Go is enough for most changes. Some things need the real app, such as your own certificates, or closing the app during an upload.
 
@@ -119,6 +137,7 @@ Android only updates an app when the new version is signed with the same key. Th
 ## How To Run Tests
 * Server: `dotnet test` in `backend`
 * App: `npm test`, `npm run types` and `npm run lint` in `frontend`
+* Browser tests: build the image with `docker build -f docker/Dockerfile -t wardrobe-manager .`, then in `e2e`, run `npm install`, `npx playwright install chromium` and `npm test`
 
 ### Changing The Database
 In `backend/WardrobeManager.Api`, run `dotnet tool restore` once, then `dotnet ef migrations add <Name> -o Data/Migrations`.
