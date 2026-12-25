@@ -1,10 +1,13 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import { Platform } from 'react-native';
-import { createClient, ServerError, type Account, type Me } from './client';
+import { findServer } from './address';
+import type { Me, SetUpRequest } from './api/types.gen';
+import { createClient, ServerError } from './client';
 import { store } from './store';
+import { compareVersions } from './version';
 
 const ADDRESS = 'serverAddress';
-const isWeb = Platform.OS === 'web';
+export const isWeb = Platform.OS === 'web';
 
 // The website is hosted by its own server. While developing it runs separately, so the address is passed in.
 const address = () => (isWeb ? (process.env.EXPO_PUBLIC_SERVER_URL ?? '') : (store.get(ADDRESS) ?? ''));
@@ -14,14 +17,18 @@ export const server = createClient({ store, address, useCookie: isWeb });
 type State =
   | { at: 'starting' | 'connect' | 'setUp' | 'logIn' }
   | { at: 'noAnswer'; message: string }
-  | { at: 'home'; me: Me };
+  | { at: 'appTooOld' | 'serverTooOld' }
+  | { at: 'home'; me: Me; isUpdateAvailable: boolean };
 
 async function findState(): Promise<State> {
   if (!isWeb && !address()) return { at: 'connect' };
   try {
+    const fit = compareVersions(await server.getVersion());
+    if (fit === 'appTooOld' || fit === 'serverTooOld') return { at: fit };
+
     if (server.mayBeLoggedIn()) {
       try {
-        return { at: 'home', me: await server.get<Me>('/api/me') };
+        return { at: 'home', me: await server.get<Me>('/api/me'), isUpdateAvailable: fit === 'updateAvailable' };
       } catch (error) {
         if (!(error instanceof ServerError && [400, 401].includes(error.status))) throw error;
       }
@@ -48,22 +55,15 @@ function useSessionValue() {
     refresh,
     canChangeServer: !isWeb,
     serverAddress: address(),
-    async connect(typed: string) {
-      const trimmed = typed.trim().replace(/\/+$/, '');
-      const before = store.get(ADDRESS);
-      store.set(ADDRESS, /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`);
-      try {
-        await server.isSetUpNeeded();
-      } catch (error) {
-        if (before) store.set(ADDRESS, before); else store.remove(ADDRESS);
-        throw error;
-      }
+    async connect(address: string) {
       // A login belongs to one server, so never send it to another.
-      if (before !== store.get(ADDRESS)) server.forget();
+      if (address !== store.get(ADDRESS)) server.forget();
+      store.set(ADDRESS, address);
       await refresh();
     },
+    findServer: (typed: string) => findServer(typed),
     changeServer: () => setState({ at: 'connect' }),
-    async setUp(account: Account) {
+    async setUp(account: SetUpRequest) {
       try {
         await server.setUp(account);
         await server.logIn(account.email, account.password);

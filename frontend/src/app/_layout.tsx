@@ -2,7 +2,7 @@ import { DMSerifDisplay_400Regular, useFonts } from '@expo-google-fonts/dm-serif
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
-import { SessionProvider, useSession } from '@/server/session';
+import { isWeb, SessionProvider, useSession } from '@/server/session';
 import { Button, Page } from '@/ui/form';
 import { useTheme } from '@/ui/theme';
 
@@ -24,6 +24,26 @@ function Screens() {
   if (state.at === 'noAnswer') {
     return (
       <Page title="No answer" intro={state.message}>
+        <Button label="Try again" onPress={refresh} />
+        {canChangeServer && <Button quiet label="Change server" onPress={changeServer} />}
+      </Page>
+    );
+  }
+  if (state.at === 'appTooOld') {
+    return isWeb ? (
+      <Page title="Reload the page" intro="The server was updated, and this page is still the old version.">
+        <Button label="Reload" onPress={() => location.reload()} />
+      </Page>
+    ) : (
+      <Page title="Update the app" intro="This app is too old for your server. Install the newest version, then open it again.">
+        <Button label="Try again" onPress={refresh} />
+        <Button quiet label="Change server" onPress={changeServer} />
+      </Page>
+    );
+  }
+  if (state.at === 'serverTooOld') {
+    return (
+      <Page title="Update your server" intro="Your server is too old for this app. Update the server, then try again.">
         <Button label="Try again" onPress={refresh} />
         {canChangeServer && <Button quiet label="Change server" onPress={changeServer} />}
       </Page>

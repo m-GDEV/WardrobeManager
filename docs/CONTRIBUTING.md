@@ -65,6 +65,12 @@ People update the app and their server at different times, so an older app has t
 * The version is a number the app sends with each request. It isn't part of the address, so routes look like `/api/items`, not `/api/v1/items`.
 * The app's types and version number are generated from the server, never edited by hand.
 
+After changing the API:
+1. Raise the version in `backend/WardrobeManager.Api/Infrastructure/ApiVersion.cs`.
+2. Run `npm run api` in `frontend`. It updates `backend/api.json` and the app's types.
+
+CI compares `backend/api.json` with `master`, and fails if the version wasn't raised. It can't see a change in meaning, so that stays up to you.
+
 ## Repo Layout
 * `backend/`: the server and its tests. Each feature gets a folder in `Features/`, with one file per action.
 * `frontend/`: the Expo app, for phones and the website. Screens are in `src/app/`.
