@@ -1,9 +1,9 @@
 import type { AllLists, ClothingGroup } from './server/api/types.gen';
 
-export const listKinds = ['types', 'colours', 'seasons'] as const;
+export const listKinds = ['types', 'colours', 'seasons', 'sizes'] as const;
 export type ListKind = (typeof listKinds)[number];
 
-export const listTitles: Record<ListKind, string> = { types: 'Types', colours: 'Colours', seasons: 'Seasons' };
+export const listTitles: Record<ListKind, string> = { types: 'Types', colours: 'Colours', seasons: 'Seasons', sizes: 'Sizes' };
 
 /** In the order they show, from head to toe. */
 export const groupNames: Record<ClothingGroup, string> = {

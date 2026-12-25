@@ -46,8 +46,8 @@ public class ExportTests
         Assert.That((data["outfits"]![0]!["name"]!.GetValue<string>(), data["outfits"]![0]!["itemNumbers"]!.ToJsonString()), Is.EqualTo(("Cold day", "[1]")));
         Assert.That((data["days"]![0]!["date"]!.GetValue<string>(), data["days"]![0]!["itemNumbers"]!.ToJsonString()), Is.EqualTo(("2026-12-24", "[1]")));
         Assert.That(data["items"]![1]!["deletedAt"], Is.Not.Null);
-        Assert.That((data["types"]!.AsArray().Count, data["colours"]!.AsArray().Count, data["seasons"]!.AsArray().Count),
-            Is.EqualTo((lists.Categories.Length, lists.Colours.Length, lists.Seasons.Length)));
+        Assert.That((data["types"]!.AsArray().Count, data["colours"]!.AsArray().Count, data["seasons"]!.AsArray().Count, data["sizes"]!.AsArray().Count),
+            Is.EqualTo((lists.Categories.Length, lists.Colours.Length, lists.Seasons.Length, lists.Sizes.Length)));
     }
 
     [Test]

@@ -20,7 +20,7 @@ export default function Review() {
   const router = useRouter();
   const { columns, size } = useColumns(true);
   const { data: all, problem, load } = useLoad<ItemSummary[]>('/api/items');
-  const { data: lists } = useLoad<AllLists>('/api/lists');
+  const { data: lists, load: reloadLists } = useLoad<AllLists>('/api/lists');
   const [wanted, setWanted] = useState<'noType' | 'all'>('noType');
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -37,13 +37,13 @@ export default function Review() {
       title="To review"
       back="/closet"
       bar={!!problem && !!items && <ProblemBar message={problem} retry={load} />}
-      footer={chosen.length > 0 && !!lists && <SelectionPanel ids={chosen} lists={lists} done={done} clear={() => setSelected([])} />}>
+      footer={chosen.length > 0 && !!lists && <SelectionPanel ids={chosen} lists={lists} reloadLists={reloadLists} done={done} clear={() => setSelected([])} />}>
       {!items && !!problem && <Failed message={problem} retry={load} />}
       {!items && !problem && <PhotoPlaceholders columns={columns} size={size} gap={GAP} />}
       {items?.length === 0 && <Empty drawing="hanger" title="All done" text="Every item has its details." action={{ label: 'Open your closet', href: '/closet' }} />}
       {!!items?.length && shown && (
         <>
-          <Text style={{ color: t.quiet, fontSize: 16, lineHeight: 24 }}>Select clothes of the same kind to set their type together. Then go through the rest one by one.</Text>
+          <Text style={{ color: t.quiet, fontSize: 16, lineHeight: 24 }}>Press a photo to fill in its details. To set the type of several at once, select them with the box in the corner.</Text>
           {withoutType.length > 0 && withoutType.length < items.length && (
             <Choices
               label="Which items"
@@ -52,15 +52,15 @@ export default function Review() {
               onChange={([next]) => { if (next) { setWanted(next); setSelected([]); } }}
             />
           )}
-          <Button label={`Go through ${countItems(items.length)}`} onPress={() => router.push('/review/details')} />
-          <SelectGrid label="Unfinished clothes" items={shown} size={size} chosen={chosen} onToggle={toggle} noteOf={(item) => lists?.categories.find((category) => category.id === item.categoryId)?.name} />
+          <Button quiet label={items.length === 1 ? 'Fill it in' : `Go through all ${items.length} one by one`} onPress={() => router.push('/review/details')} />
+          <SelectGrid label="Unfinished clothes" items={shown} size={size} chosen={chosen} onToggle={toggle} onOpen={(id) => router.push(`/review/details?item=${id}`)} noteOf={(item) => lists?.categories.find((category) => category.id === item.categoryId)?.name} />
         </>
       )}
     </Screen>
   );
 }
 
-function SelectionPanel({ ids, lists, done, clear }: { ids: string[]; lists: AllLists; done: () => Promise<void>; clear: () => void }) {
+function SelectionPanel({ ids, lists, reloadLists, done, clear }: { ids: string[]; lists: AllLists; reloadLists: () => Promise<void>; done: () => Promise<void>; clear: () => void }) {
   const t = useTheme();
   const [isPicking, setIsPicking] = useState(false);
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -70,7 +70,7 @@ function SelectionPanel({ ids, lists, done, clear }: { ids: string[]; lists: All
     <View style={styles.panel}>
       {isPicking ? (
         <>
-          <TypePicker lists={lists} chosen={categoryId} onChange={setCategoryId} />
+          <TypePicker lists={lists} reloadLists={reloadLists} chosen={categoryId} onChange={setCategoryId} />
           <Problem>{setType.problem}</Problem>
           <View style={styles.actions}>
             <Button label={`Set for ${countItems(ids.length)}`} onPress={setType.submit} disabled={!categoryId || setType.busy} />

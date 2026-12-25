@@ -37,6 +37,7 @@ public class ListTests
         Assert.That(lists.Categories.Select(c => c.Name), Does.Contain("T-shirt").And.Contain("Jeans"));
         Assert.That(lists.Colours.Select(c => c.Name), Is.Ordered.And.Contain("Navy"));
         Assert.That(lists.Seasons.Select(s => s.Name), Is.EqualTo(new[] { "Spring", "Summer", "Autumn", "Winter" }));
+        Assert.That(lists.Sizes.Select(s => s.Name), Is.EqualTo(new[] { "XS", "S", "M", "L", "XL", "XXL", "One size" }));
     }
 
     [Test]
@@ -60,6 +61,8 @@ public class ListTests
     [TestCase("colours", "{\"name\":\"NAVY\",\"hex\":\"#000000\"}", "Name")]
     [TestCase("colours", "{\"name\":\"Teal\",\"hex\":\"teal\"}", "Hex")]
     [TestCase("seasons", "{\"name\":\"winter\"}", "Name")]
+    [TestCase("sizes", "{\"name\":\"xl\"}", "Name")]
+    [TestCase("sizes", "{\"name\":\" \"}", "Name")]
     public async Task DuplicatesAndBadColoursAreRefused(string list, string body, string field)
     {
         var response = await _client.PostAsync($"/api/{list}", new StringContent(body, null, "application/json"));
@@ -82,6 +85,28 @@ public class ListTests
         saved = await GetItemAsync(item);
         Assert.That((saved.Name, saved.CategoryId, saved.Size), Is.EqualTo(((string?)null, (Guid?)null, (string?)null)));
         Assert.That((saved.ColourIds.Single(), saved.SeasonIds.Length), Is.EqualTo((lists.Colours[1].Id, 0)));
+    }
+
+    [Test]
+    public async Task ItemsFollowTheirSize()
+    {
+        var item = await AddItemAsync(null, [], []);
+        async Task GiveAsync(string size) => await PutAsync($"items/{item}", new { size, colourIds = Array.Empty<Guid>(), seasonIds = Array.Empty<Guid>() });
+        async Task<string?> SizeAsync() => (await GetItemAsync(item)).Size;
+
+        await GiveAsync(" xl ");
+        Assert.That(await SizeAsync(), Is.EqualTo("XL"), "It's written like in the list.");
+        // Older apps have no list, and let people type.
+        await GiveAsync("42");
+        var lists = await GetListsAsync();
+        Assert.That((lists.Sizes[^1].Name, lists.Sizes[^1].ItemCount, lists.Sizes.Length), Is.EqualTo(("42", 1, 8)));
+
+        await PutAsync($"sizes/{lists.Sizes[^1].Id}", new { name = "EU 42" });
+        Assert.That(await SizeAsync(), Is.EqualTo("EU 42"));
+        await DeleteAsync($"sizes/{lists.Sizes[^1].Id}?replacementId={lists.Sizes[0].Id}");
+        Assert.That(await SizeAsync(), Is.EqualTo("XS"));
+        await DeleteAsync($"sizes/{lists.Sizes[0].Id}");
+        Assert.That(await SizeAsync(), Is.Null);
     }
 
     [Test]
@@ -127,7 +152,7 @@ public class ListTests
         var standard = await _client.DeleteAsync($"/api/categories/{lists.Categories.First(c => c.IsDefaultForGroup).Id}");
         Assert.That(standard.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
-        foreach (var (list, id) in new[] { ("categories", lists.Categories[0].Id), ("colours", lists.Colours[0].Id), ("seasons", lists.Seasons[0].Id) })
+        foreach (var (list, id) in new[] { ("categories", lists.Categories[0].Id), ("colours", lists.Colours[0].Id), ("seasons", lists.Seasons[0].Id), ("sizes", lists.Sizes[0].Id) })
         foreach (var replacement in new[] { id, Guid.NewGuid() })
             Assert.That(await TestServer.GetProblemFieldAsync(await _client.DeleteAsync($"/api/{list}/{id}?replacementId={replacement}")), Is.EqualTo("ReplacementId"));
 
@@ -139,9 +164,9 @@ public class ListTests
     {
         var mine = await GetListsAsync();
         var item = await AddItemAsync(null, [], []);
-        var (category, colour, season, theirItem) = await AddSomeoneElseAsync();
+        var (category, colour, season, size, theirItem) = await AddSomeoneElseAsync();
 
-        foreach (var address in new[] { $"categories/{category}", $"colours/{colour}", $"seasons/{season}" })
+        foreach (var address in new[] { $"categories/{category}", $"colours/{colour}", $"seasons/{season}", $"sizes/{size}" })
         {
             Assert.That((await _client.DeleteAsync($"/api/{address}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That((await _client.PutAsJsonAsync($"/api/{address}", new { name = "Mine", hex = "#000000" })).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
@@ -155,15 +180,22 @@ public class ListTests
         var lists = await GetListsAsync();
         Assert.That((lists.Categories.Length, lists.Colours.Length, lists.Seasons.Length), Is.EqualTo((mine.Categories.Length, mine.Colours.Length, mine.Seasons.Length)));
 
+        // The same size of someone else keeps its own name and items.
+        var mySize = mine.Sizes[0];
+        await PutAsync($"sizes/{mySize.Id}", new { name = "Tiny" });
+        await DeleteAsync($"sizes/{mySize.Id}");
+
         // Even if the code above had a mistake, the database refuses it.
         await using var scope = _server.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+        Assert.That((await db.Sizes.SingleAsync(s => s.Id == size)).Name, Is.EqualTo("XS"));
+        Assert.That((await db.Items.SingleAsync(i => i.Id == theirItem)).Size, Is.EqualTo("XS"));
         var me = await db.Users.Where(u => u.Email == TestServer.Email).Select(u => u.Id).SingleAsync();
         db.ItemColours.Add(new ItemColour { ItemId = item, ColourId = colour, UserId = me });
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
-    private async Task<(Guid Category, Guid Colour, Guid Season, Guid Item)> AddSomeoneElseAsync()
+    private async Task<(Guid Category, Guid Colour, Guid Season, Guid Size, Guid Item)> AddSomeoneElseAsync()
     {
         await using var scope = _server.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
@@ -171,10 +203,10 @@ public class ListTests
         db.Users.Add(other);
         await db.SaveChangesAsync();
         StartingLists.Add(db, other.Id, DateTimeOffset.UtcNow);
-        var item = new Item { Id = Guid.NewGuid(), UserId = other.Id };
+        var item = new Item { Id = Guid.NewGuid(), UserId = other.Id, Size = "XS" };
         db.Items.Add(item);
         await db.SaveChangesAsync();
-        return (db.Categories.Local.First().Id, db.Colours.Local.First().Id, db.Seasons.Local.First().Id, item.Id);
+        return (db.Categories.Local.First().Id, db.Colours.Local.First().Id, db.Seasons.Local.First().Id, db.Sizes.Local.First().Id, item.Id);
     }
 
     private static object Details(Guid? categoryId, Guid[] colourIds, Guid[] seasonIds) => new { name = " Favourite ", categoryId, size = "M", notes = "Soft", colourIds, seasonIds };

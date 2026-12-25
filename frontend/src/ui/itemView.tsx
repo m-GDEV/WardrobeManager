@@ -70,8 +70,8 @@ export function Favourite({ item, changed }: { item: ItemDetails; changed?: () =
     }
   });
   return (
-    <Pressable role="button" aria-label="Favourite" aria-pressed={isFavourite} onPress={submit} style={styles.icon}>
-      <Icon name="heart" colour={t.accent} filled={isFavourite} />
+    <Pressable role="button" aria-label="Favourite" aria-pressed={isFavourite} onPress={submit} style={[styles.icon, { borderColor: t.accent, backgroundColor: isFavourite ? t.accent : 'transparent' }]}>
+      <Icon name="heart" size={30} colour={isFavourite ? t.onAccent : t.accent} filled={isFavourite} />
     </Pressable>
   );
 }
@@ -169,7 +169,7 @@ function RemovePhoto({ photo, changed }: { photo: PhotoSummary; changed: () => P
 
 function Small({ label, onPress }: { label: string; onPress: () => void }) {
   const t = useTheme();
-  return <Pressable role="button" onPress={onPress} style={styles.small}><Text style={{ color: t.accent, fontSize: 15 }}>{label}</Text></Pressable>;
+  return <Pressable role="button" onPress={onPress} style={({ pressed }) => [styles.action, { borderColor: t.accent, opacity: pressed ? 0.6 : 1 }]}><Text style={{ color: t.accent, fontSize: 15 }}>{label}</Text></Pressable>;
 }
 
 function Details({ item, lists, type, today }: { today: Day; item: ItemDetails; lists: AllLists; type?: string }) {
@@ -260,9 +260,10 @@ function DeletedActions({ item, changed }: { item: ItemDetails; changed: () => P
 }
 
 const styles = StyleSheet.create({
-  icon: { padding: 12, marginRight: -12 },
+  icon: { padding: 9, borderWidth: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  small: { paddingVertical: 10, paddingRight: 12 },
+  small: { paddingVertical: 11, paddingRight: 12 },
+  action: { borderWidth: 1, paddingVertical: 11, paddingHorizontal: 14 },
   detail: { flexDirection: 'row', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
   label: { width: 80, fontSize: 15, lineHeight: 24 },
   colour: { flexDirection: 'row', alignItems: 'center', gap: 8 },

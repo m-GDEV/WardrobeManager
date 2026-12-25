@@ -1,4 +1,4 @@
-import { Link, useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, type PropsWithChildren, type ReactElement } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type RefreshControlProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,9 +41,6 @@ export function Screen({ title, bar, action, back, refreshControl, footer, side,
         <View style={styles.top}>
           <Text role="heading" aria-level={1} style={{ fontFamily: headingFont, fontSize: isWide ? 48 : 40, color: t.text, flexShrink: 1 }}>{title}</Text>
           {action}
-          {!isWide && !back && title !== 'Settings' && (
-            <Link href="/settings" aria-label="Settings" style={styles.settings}><Icon name="settings" colour={t.text} /></Link>
-          )}
         </View>
         {children}
       </ScrollView>
@@ -60,6 +57,5 @@ const styles = StyleSheet.create({
   footer: { borderTopWidth: 1, paddingHorizontal: 20, paddingTop: 14 },
   centred: { maxWidth: 760, alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  settings: { padding: 12, marginRight: -12 },
   back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 10, paddingRight: 12, marginVertical: -10, marginLeft: -6 },
 });

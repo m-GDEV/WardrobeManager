@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { groupNames, groups } from '@/lists';
+import { groupNames, groups, type ListKind } from '@/lists';
 import type { AllLists, ClothingGroup, ItemDetails, SuggestedColours, UpdateItemRequest } from '@/server/api/types.gen';
 import { zUpdateItemRequest } from '@/server/api/zod.gen';
 import { server } from '@/server/session';
 import { useLoad } from '@/server/useLoad';
 import { Choices, Dot } from './choices';
+import { EntryForm } from './entryForm';
 import { Button, Field, Problem } from './form';
 import { useTheme } from './theme';
 import { useForm } from './useForm';
@@ -12,6 +14,8 @@ import { useForm } from './useForm';
 type Props = {
   item: ItemDetails;
   lists: AllLists;
+  /** Gets the lists again, after the user added something to one. */
+  reloadLists: () => Promise<void>;
   saved: () => void;
   saveLabel?: string;
   cancel: { label: string; onPress: () => void };
@@ -22,7 +26,7 @@ type Props = {
 };
 
 /** All details of an item. None of them has to be filled in. */
-export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel, extra, isShort }: Props) {
+export function ItemForm({ item, lists, reloadLists, saved, saveLabel = 'Save', cancel, extra, isShort }: Props) {
   const { field, values, change, problemWith, submit, busy, problem } = useForm(zUpdateItemRequest, {
     name: item.name ?? '',
     categoryId: item.categoryId,
@@ -34,24 +38,36 @@ export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel, extra
     await server.put(`/api/items/${item.id}`, details);
     saved();
   });
+  const [adding, setAdding] = useState<ListKind>();
+  /** The plus at the end of a list, and the form it opens. What gets added is chosen right away. */
+  const plus = (kind: ListKind, name: string) => ({ label: `Add a ${name}`, onPress: () => setAdding(kind) });
+  const formFor = (kind: ListKind, choose: (id: string, name: string) => void) => adding === kind && (
+    <EntryForm kind={kind} cancel={() => setAdding(undefined)} done={async (id, name) => { await reloadLists(); if (id && name) choose(id, name); setAdding(undefined); }} />
+  );
   return (
     <View style={styles.form}>
-      <TypePicker lists={lists} chosen={values.categoryId} onChange={(id) => change('categoryId', id)} />
+      <TypePicker lists={lists} reloadLists={reloadLists} chosen={values.categoryId} onChange={(id) => change('categoryId', id)} />
       <Problem>{problemWith('categoryId') ?? ''}</Problem>
       <Section title="Colours">
         {item.colourIds.length === 0 && <ColourSuggestion photoId={item.photos[0]!.id} lists={lists} chosen={values.colourIds} accept={(ids) => change('colourIds', ids)} />}
-        <Choices many label="Colours" options={lists.colours.map(({ id, name, hex }) => ({ id, label: name, hex }))} chosen={values.colourIds} onChange={(ids) => change('colourIds', ids)} />
+        <Choices many label="Colours" options={lists.colours.map(({ id, name, hex }) => ({ id, label: name, hex }))} chosen={values.colourIds} onChange={(ids) => change('colourIds', ids)} add={plus('colours', 'colour')} />
+        {formFor('colours', (id) => change('colourIds', [...values.colourIds, id]))}
       </Section>
       <Problem>{problemWith('colourIds') ?? ''}</Problem>
       {!isShort && (
         <>
           <Section title="Seasons">
-            <Choices many label="Seasons" options={lists.seasons.map(({ id, name }) => ({ id, label: name }))} chosen={values.seasonIds} onChange={(ids) => change('seasonIds', ids)} />
+            <Choices many label="Seasons" options={lists.seasons.map(({ id, name }) => ({ id, label: name }))} chosen={values.seasonIds} onChange={(ids) => change('seasonIds', ids)} add={plus('seasons', 'season')} />
+            {formFor('seasons', (id) => change('seasonIds', [...values.seasonIds, id]))}
           </Section>
           <Problem>{problemWith('seasonIds') ?? ''}</Problem>
-          <Field label="Name" {...field('name')} />
-          <Field label="Size" {...field('size')} autoCapitalize="characters" />
+          <Section title="Size">
+            <Choices optional label="Size" options={lists.sizes.map(({ name }) => ({ id: name, label: name }))} chosen={[values.size]} onChange={([size]) => change('size', size ?? '')} add={plus('sizes', 'size')} />
+            {formFor('sizes', (_, name) => change('size', name))}
+          </Section>
+          <Problem>{problemWith('size') ?? ''}</Problem>
           <Field label="Notes" {...field('notes')} multiline />
+          <Field label="Name" hint="Without a name, the type shows instead." {...field('name')} />
         </>
       )}
       <Problem>{problem}</Problem>
@@ -79,8 +95,9 @@ function ColourSuggestion({ photoId, lists, chosen, accept }: { photoId: string;
   );
 }
 
-/** First the group, then the type. Stopping at the group is fine too: that picks its unspecified type. */
-export function TypePicker({ lists, chosen, onChange }: { lists: AllLists; chosen: string | null; onChange: (id: string | null) => void }) {
+/** First the group, then the type. Stopping at the group is fine too: that picks its default type. */
+export function TypePicker({ lists, reloadLists, chosen, onChange }: { lists: AllLists; reloadLists: () => Promise<void>; chosen: string | null; onChange: (id: string | null) => void }) {
+  const [isAdding, setIsAdding] = useState(false);
   const category = lists.categories.find(({ id }) => id === chosen);
   const pickGroup = ([group]: ClothingGroup[]) =>
     onChange(lists.categories.find((other) => other.group === group && other.isDefaultForGroup)?.id ?? null);
@@ -90,9 +107,12 @@ export function TypePicker({ lists, chosen, onChange }: { lists: AllLists; chose
       <Section title="Type">
         <Choices optional label="Kind of clothing" options={groups.map((id) => ({ id, label: groupNames[id] }))} chosen={category ? [category.group] : []} onChange={pickGroup} />
       </Section>
-      {category && types.length > 0 && (
+      {category && (
         <Section title={`Which of the ${groupNames[category.group].toLowerCase()}?`}>
-          <Choices optional label="Type" options={types.map(({ id, name }) => ({ id, label: name }))} chosen={[category.id]} onChange={([id]) => (id ? onChange(id) : pickGroup([category.group]))} />
+          <Choices optional label="Type" options={types.map(({ id, name }) => ({ id, label: name }))} chosen={[category.id]} onChange={([id]) => (id ? onChange(id) : pickGroup([category.group]))} add={{ label: 'Add a type', onPress: () => setIsAdding(true) }} />
+          {isAdding && (
+            <EntryForm key={category.group} kind="types" group={category.group} cancel={() => setIsAdding(false)} done={async (id) => { await reloadLists(); if (id) onChange(id); setIsAdding(false); }} />
+          )}
         </Section>
       )}
     </>

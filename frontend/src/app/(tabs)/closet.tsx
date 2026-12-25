@@ -6,7 +6,7 @@ import { countItems, groupNames } from '@/lists';
 import type { AllLists, ItemSummary } from '@/server/api/types.gen';
 import { useLoad, useReloadWhile } from '@/server/useLoad';
 import { FilterBar, keepFilters, readFilters } from '@/ui/filterBar';
-import { ItemGrid } from '@/ui/itemGrid';
+import { ItemGrid, readView, ViewPicker } from '@/ui/itemGrid';
 import { ItemPanel } from '@/ui/itemPanel';
 import { useHasSide } from '@/ui/layout';
 import { PageLink } from '@/ui/pageLink';
@@ -32,7 +32,8 @@ export default function Closet() {
   useReloadWhile(!!items?.some((item) => item.background === 'pending'), load);
   const toReview = items?.filter((item) => item.needsReview).length ?? 0;
 
-  const choose = { isBeside: hasSide, picked };
+  const [view, setView] = useState(readView);
+  const choose = { lists, view, isBeside: hasSide, picked };
 
   return (
     <Screen
@@ -46,7 +47,7 @@ export default function Closet() {
       {!items && !problem && <ItemGrid />}
       {!!items?.length && lists && filters && found && (
         <>
-          <FilterBar items={items} lists={lists} found={found.length} filters={filters} onChange={change} />
+          <FilterBar items={items} lists={lists} found={found.length} filters={filters} onChange={change}><ViewPicker view={view} onChange={setView} /></FilterBar>
           {found.length === 0 && <Text style={{ color: t.text, fontSize: 16 }}>Nothing fits these filters.</Text>}
           {filters.sort !== 'type' ? <ItemGrid items={found} {...choose} /> : groupItems(found, lists).map((part) => (
             <View key={part.group ?? 'none'} style={{ gap: 12 }}>

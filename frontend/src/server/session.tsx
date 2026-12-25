@@ -133,6 +133,11 @@ function useSessionValue() {
       const me: Me = await (await server.put('/api/me/updates', { checkForUpdates })).json();
       setState((now) => (now.at === 'home' ? { ...now, me } : now));
     },
+    async finishTutorial() {
+      setState((now) => (now.at === 'home' ? { ...now, me: { ...now.me, hasSeenTutorial: true } } : now));
+      // Without a connection it shows once more next time, which is better than being stuck in it.
+      await server.post('/api/me/tutorial', {}).catch(() => undefined);
+    },
     async logOut() {
       await server.logOut();
       offline.clear();

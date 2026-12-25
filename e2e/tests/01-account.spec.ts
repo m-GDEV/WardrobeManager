@@ -8,6 +8,9 @@ test('set up the account, log in again, and stay logged in after a restart', asy
   await field(page, 'Email').fill(account.email);
   await field(page, 'Password').fill(account.password);
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  // The tutorial shows once, and never again for this account.
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await expectLoggedIn(page);
 
   await logOut(page);

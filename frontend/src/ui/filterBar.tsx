@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { groupItems, isFiltering, noFilters, sorts, type Filters, type Sort } from '@/filters';
 import { countItems, groupNames } from '@/lists';
@@ -20,10 +20,10 @@ export function readFilters(name: string): Partial<Filters> {
 }
 export const keepFilters = (name: string, filters: Filters) => store.set(`filters-${name}`, JSON.stringify({ ...filters, text: '' }));
 
-type Props = { items: ItemSummary[]; lists: AllLists; found: number; filters: Filters; onChange: (filters: Filters) => void; /** The rows of an outfit already decide the kind, and keep their own order. */ forOutfit?: boolean };
+type Props = { items: ItemSummary[]; lists: AllLists; found: number; filters: Filters; onChange: (filters: Filters) => void; /** The rows of an outfit already decide the kind, and keep their own order. */ forOutfit?: boolean; /** Sits on the right, above the clothes. */ children?: ReactNode };
 
 /** Types and colours are always one tap away. The rest is behind a button. It only offers what the closet has. */
-export function FilterBar({ items, lists, found, filters, onChange, forOutfit = false }: Props) {
+export function FilterBar({ items, lists, found, filters, onChange, forOutfit = false, children }: Props) {
   const t = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const change = (some: Partial<Filters>) => onChange({ ...filters, ...some });
@@ -52,7 +52,7 @@ export function FilterBar({ items, lists, found, filters, onChange, forOutfit = 
           />
         </View>
         <Pressable role="button" aria-expanded={isOpen} onPress={() => setIsOpen(!isOpen)} style={[styles.more, { borderColor: isOpen || hidden > 0 ? t.accent : t.fieldLine }]}>
-          <Text style={{ color: isOpen || hidden > 0 ? t.accent : t.text, fontSize: 15 }}>{hidden > 0 ? `More (${hidden})` : 'More'}</Text>
+          <Text style={{ color: isOpen || hidden > 0 ? t.accent : t.text, fontSize: 15 }}>{`${forOutfit ? 'More filters' : 'Sort & filter'}${hidden > 0 ? ` (${hidden})` : ''}`}</Text>
         </Pressable>
       </View>
 
@@ -97,20 +97,21 @@ export function FilterBar({ items, lists, found, filters, onChange, forOutfit = 
         </View>
       )}
 
-      <View style={[styles.row, { minHeight: 40 }]}>
+      <View style={[styles.row, { minHeight: 44 }]}>
         <Text role="status" style={{ color: t.quiet, fontSize: 15 }}>{isFiltering(filters) ? `${found} of ${countItems(items.length)}` : countItems(items.length)}</Text>
         {isFiltering(filters) && (
           <Pressable role="button" onPress={() => onChange({ ...noFilters, sort: filters.sort })} style={{ padding: 10 }}>
             <Text style={{ color: t.accent, fontSize: 15 }}>Clear</Text>
           </Pressable>
         )}
+        <View style={{ marginLeft: 'auto' }}>{children}</View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', borderWidth: 1, paddingLeft: 12 },
   input: { flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 11, fontSize: 16, outlineStyle: 'none' as 'solid', outlineWidth: 0 },
   more: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12 },

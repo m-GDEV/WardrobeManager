@@ -9,6 +9,7 @@ export function useCloset() {
     closet: closet.data,
     lists: lists.data,
     problem: (!closet.data && closet.problem) || (!lists.data && lists.problem) || '',
+    reloadLists: lists.load,
     load: () => { void closet.load(); void lists.load(); },
   };
 }

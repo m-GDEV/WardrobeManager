@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { AllLists, ItemDetails, ItemSummary } from '@/server/api/types.gen';
@@ -12,14 +12,15 @@ import { Screen } from '@/ui/screen';
 import { Failed } from '@/ui/states';
 import { useTheme } from '@/ui/theme';
 
-/** Goes through the unfinished items one by one. */
+/** Goes through the unfinished items one by one, or shows only the one that was asked for. */
 export default function ReviewDetails() {
   const t = useTheme();
   const router = useRouter();
+  const { item: asked } = useLocalSearchParams<{ item?: string }>();
   const { data: all, problem, load } = useLoad<ItemSummary[]>('/api/items');
-  const { data: lists } = useLoad<AllLists>('/api/lists');
+  const { data: lists, load: reloadLists } = useLoad<AllLists>('/api/lists');
   // The list from when the page opened, so it doesn't shift while the user works through it.
-  const [ids, setIds] = useState<string[]>();
+  const [ids, setIds] = useState<string[] | undefined>(asked ? [asked] : undefined);
   const [at, setAt] = useState(0);
   if (all && !ids) setIds(all.filter((item) => item.needsReview).map((item) => item.id));
 
@@ -30,8 +31,8 @@ export default function ReviewDetails() {
       {!ids && !!problem && <Failed message={problem} retry={load} />}
       {ids && id && lists && (
         <>
-          <Text role="status" style={{ color: t.quiet, fontSize: 16 }}>{at + 1} of {ids.length}</Text>
-          <OneItem key={id} id={id} lists={lists} next={next} />
+          {!asked && <Text role="status" style={{ color: t.quiet, fontSize: 16 }}>{at + 1} of {ids.length}</Text>}
+          <OneItem key={id} id={id} lists={lists} reloadLists={reloadLists} next={next} isOnly={!!asked} />
         </>
       )}
       {ids?.length === 0 && <Text style={{ color: t.text, fontSize: 16 }}>Every item has its details.</Text>}
@@ -39,7 +40,7 @@ export default function ReviewDetails() {
   );
 }
 
-function OneItem({ id, lists, next }: { id: string; lists: AllLists; next: () => void }) {
+function OneItem({ id, lists, reloadLists, next, isOnly }: { id: string; lists: AllLists; reloadLists: () => Promise<void>; next: () => void; isOnly: boolean }) {
   const isWide = useIsWide();
   const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}`, 0, { isForm: true });
   const finish = useSubmit(async () => { await server.put('/api/items/complete', { itemIds: [id], isComplete: true }); next(); });
@@ -52,10 +53,11 @@ function OneItem({ id, lists, next }: { id: string; lists: AllLists; next: () =>
         <ItemForm
           item={item}
           lists={lists}
+          reloadLists={reloadLists}
           saved={next}
-          saveLabel="Save and next"
+          saveLabel={isOnly ? 'Save' : 'Save and next'}
           extra={{ label: 'Mark as finished', onPress: finish.submit }}
-          cancel={{ label: 'Skip for now', onPress: next }}
+          cancel={{ label: isOnly ? 'Cancel' : 'Skip for now', onPress: next }}
         />
       </View>
     </View>

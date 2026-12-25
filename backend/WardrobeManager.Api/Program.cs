@@ -73,6 +73,7 @@ LogOut.Map(api);
 GetMe.Map(api);
 ChangeName.Map(api);
 ChangePassword.Map(api);
+FinishTutorial.Map(api);
 UploadPhoto.Map(api);
 GetPhoto.Map(api);
 ArrangePhotos.Map(api);
@@ -95,6 +96,7 @@ ExportCloset.Map(api);
 Categories.Map(api);
 Colours.Map(api);
 Seasons.Map(api);
+Sizes.Map(api);
 Problems.Map(api);
 Updates.Map(api);
 
