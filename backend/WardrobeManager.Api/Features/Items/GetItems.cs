@@ -6,7 +6,7 @@ using WardrobeManager.Api.Infrastructure;
 
 namespace WardrobeManager.Api.Features.Items;
 
-/// <summary>An item with its main photo. Width and Height are the original's. NeedsReview means something is empty, and the user didn't mark it as complete.</summary>
+/// <summary>An item with its main photo. Width and Height are the original's. NeedsReview means something other than the name or the notes is empty, and the user didn't mark it as complete.</summary>
 public record ItemSummary(
     Guid Id, Guid PhotoId, int Width, int Height, DateTime CreatedAt, string? Name, Guid? CategoryId, string? Size, Guid[] ColourIds, Guid[] SeasonIds,
     bool IsFavourite, DateTime? DeletedAt, bool NeedsReview, BackgroundRemovalStatus Background);
@@ -38,6 +38,6 @@ public static class GetItems
         from photo in item.Photos.OrderBy(p => p.SortOrder).Take(1)
         select new ItemSummary(item.Id, photo.Id, photo.Width, photo.Height, item.CreatedAt, item.Name, item.CategoryId, item.Size,
             item.Colours.Select(c => c.ColourId).ToArray(), item.Seasons.Select(s => s.SeasonId).ToArray(), item.IsFavourite, item.DeletedAt,
-            // Notes are left out on purpose. Most clothes don't need any.
-            !item.IsMarkedComplete && (item.CategoryId == null || item.Name == null || item.Size == null || item.Colours.Count == 0 || item.Seasons.Count == 0), photo.Background);
+            // The name and the notes are left out on purpose. Most clothes don't need any.
+            !item.IsMarkedComplete && (item.CategoryId == null || item.Size == null || item.Colours.Count == 0 || item.Seasons.Count == 0), photo.Background);
 }
