@@ -16,6 +16,7 @@
   "dependencies": {
     "@expo-google-fonts/dm-serif-display": "^0.4.2",
     "expo": "~58.1.5",
+    "expo-blur": "~58.0.7",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-file-system": "~58.0.18",

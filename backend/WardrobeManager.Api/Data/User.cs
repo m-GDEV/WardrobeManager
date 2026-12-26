@@ -14,4 +14,6 @@ public class User : IdentityUser<Guid>
 
     /// <summary>Lets the server ask GitHub for a newer release.</summary>
     public bool ChecksForUpdates { get; set; } = true;
+
+    public bool HasSeenTutorial { get; set; }
 }

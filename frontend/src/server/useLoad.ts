@@ -57,6 +57,16 @@ export function useLoad<T>(path: string, version = 0, { isForm = false } = {}) {
   return { data, problem, load };
 }
 
+type Loaded = { data: unknown; problem: string; load: () => Promise<void> };
+
+/** A page that needs several things can't show much while one of them is missing. This says what went wrong, and tries again. */
+export function failedOf(...loads: Loaded[]) {
+  return {
+    failed: loads.find(({ data, problem }) => data === undefined && problem)?.problem ?? '',
+    retry: () => loads.forEach(({ problem, load }) => { if (problem) void load(); }),
+  };
+}
+
 /** Loads again every few seconds, for something the server is still working on. */
 export function useReloadWhile(isBusy: boolean, load: () => Promise<void>) {
   useFocusEffect(useCallback(() => {

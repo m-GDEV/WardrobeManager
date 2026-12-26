@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225113051_AddUpdateCheck";
+    public override string LastMigrationId => "20261225225633_AddSizesAndTutorial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -513,6 +513,30 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("WardrobeManager.Api.Data.Size", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT")
+                    .UseCollation("NOCASE");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Size", t =>
+                    {
+                        t.HasCheckConstraint("CK_Size_Name", "length(trim(Name)) BETWEEN 1 AND 30");
+                    });
+            });
+
         modelBuilder.Entity("WardrobeManager.Api.Data.User", b =>
             {
                 b.Property<Guid>("Id")
@@ -539,6 +563,9 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<bool>("EmailConfirmed")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("HasSeenTutorial")
                     .HasColumnType("INTEGER");
 
                 b.Property<bool>("LockoutEnabled")
@@ -794,6 +821,15 @@ partial class AppDbModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("WardrobeManager.Api.Data.Season", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.Size", b =>
             {
                 b.HasOne("WardrobeManager.Api.Data.User", null)
                     .WithMany()

@@ -23,4 +23,13 @@ test('add several photos, skip the one that is there already, and sort them toge
   await page.getByRole('radio', { name: 'T-shirt' }).click();
   await page.getByRole('button', { name: 'Set for 2 items' }).click();
   await expect(page.getByRole('checkbox', { name: /T-shirt/ })).toHaveCount(2);
+
+  // One particular item, with a size that isn't in the list yet.
+  await page.getByRole('link', { name: /T-shirt/ }).first().click();
+  await page.getByRole('button', { name: 'Add a size' }).click();
+  await page.getByLabel('Name', { exact: true }).first().fill('EU 42');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'EU 42' })).toBeChecked();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'To review' })).toBeVisible();
 });

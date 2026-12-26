@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { addDays, nameOfDay } from '@/days';
 import type { AllLists, OutfitDetails } from '@/server/api/types.gen';
 import { server } from '@/server/session';
-import { useLoad } from '@/server/useLoad';
+import { failedOf, useLoad } from '@/server/useLoad';
 import { useToday } from '@/server/useToday';
 import { Choices } from '@/ui/choices';
 import { Button, Problem, useSubmit } from '@/ui/form';
@@ -18,12 +18,14 @@ export default function Outfit() {
   const router = useRouter();
   const t = useTheme();
   const { data: outfit, problem, load } = useLoad<OutfitDetails>(`/api/outfits/${id}`);
-  const { data: lists } = useLoad<AllLists>('/api/lists');
+  const allLists = useLoad<AllLists>('/api/lists');
+  const { data: lists } = allLists;
+  const { failed, retry } = failedOf({ data: outfit, problem, load }, allLists);
   const note = outfit ? deletedNote(outfit.items) : '';
 
   return (
-    <Screen title={outfit ? (outfit.name ?? 'Outfit') : ' '} back="/outfits" bar={!!problem && !!outfit && <ProblemBar message={problem} retry={load} />}>
-      {!outfit && !!problem && <Failed message={problem} retry={load} />}
+    <Screen title={outfit ? (outfit.name ?? 'Outfit') : ' '} back="/outfits" bar={!!problem && !failed && <ProblemBar message={problem} retry={load} />}>
+      {!!failed && <Failed message={failed} retry={retry} />}
       {outfit && lists && (
         <>
           <ItemPictures items={outfit.items} lists={lists} />

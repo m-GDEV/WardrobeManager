@@ -20,6 +20,7 @@ export type AllLists = {
     categories: Array<CategorySummary>;
     colours: Array<ColourSummary>;
     seasons: Array<SeasonSummary>;
+    sizes: Array<SizeSummary>;
 };
 
 export type ArrangePhotosRequest = {
@@ -146,6 +147,7 @@ export type Me = {
     email: string;
     removeBackgroundsByDefault: boolean;
     checksForUpdates: boolean;
+    hasSeenTutorial: boolean;
 };
 
 export type OutfitDetails = {
@@ -241,6 +243,10 @@ export type SaveSeasonRequest = {
     name: string;
 };
 
+export type SaveSizeRequest = {
+    name: string;
+};
+
 export type SeasonSummary = {
     id: string;
     name: string;
@@ -270,6 +276,12 @@ export type SetUpRequest = {
 
 export type SetUpStatus = {
     isNeeded: boolean;
+};
+
+export type SizeSummary = {
+    id: string;
+    name: string;
+    itemCount: number;
 };
 
 export type SkipPlanRequest = {
@@ -515,6 +527,31 @@ export type PutApiMePasswordResponses = {
 };
 
 export type PutApiMePasswordResponse = PutApiMePasswordResponses[keyof PutApiMePasswordResponses];
+
+export type PostApiMeTutorialData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/tutorial';
+};
+
+export type PostApiMeTutorialErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PostApiMeTutorialError = PostApiMeTutorialErrors[keyof PostApiMeTutorialErrors];
+
+export type PostApiMeTutorialResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PostApiMeTutorialResponse = PostApiMeTutorialResponses[keyof PostApiMeTutorialResponses];
 
 export type PutApiUploadsByUploadIdData = {
     body: Stream;
@@ -1857,6 +1894,95 @@ export type PutApiSeasonsByIdResponses = {
 };
 
 export type PutApiSeasonsByIdResponse = PutApiSeasonsByIdResponses[keyof PutApiSeasonsByIdResponses];
+
+export type PostApiSizesData = {
+    body: SaveSizeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/sizes';
+};
+
+export type PostApiSizesErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+};
+
+export type PostApiSizesError = PostApiSizesErrors[keyof PostApiSizesErrors];
+
+export type PostApiSizesResponses = {
+    /**
+     * OK
+     */
+    200: Created;
+};
+
+export type PostApiSizesResponse = PostApiSizesResponses[keyof PostApiSizesResponses];
+
+export type DeleteApiSizesByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        replacementId?: string;
+    };
+    url: '/api/sizes/{id}';
+};
+
+export type DeleteApiSizesByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteApiSizesByIdError = DeleteApiSizesByIdErrors[keyof DeleteApiSizesByIdErrors];
+
+export type DeleteApiSizesByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiSizesByIdResponse = DeleteApiSizesByIdResponses[keyof DeleteApiSizesByIdResponses];
+
+export type PutApiSizesByIdData = {
+    body: SaveSizeRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/sizes/{id}';
+};
+
+export type PutApiSizesByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiSizesByIdError = PutApiSizesByIdErrors[keyof PutApiSizesByIdErrors];
+
+export type PutApiSizesByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiSizesByIdResponse = PutApiSizesByIdResponses[keyof PutApiSizesByIdResponses];
 
 export type GetApiProblemsData = {
     body?: never;
