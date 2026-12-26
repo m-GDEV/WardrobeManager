@@ -4,7 +4,7 @@ import { RefreshControl, Text, View } from 'react-native';
 import { cleanFilters, filterItems, groupItems, type Filters } from '@/filters';
 import { countItems, groupNames } from '@/lists';
 import type { AllLists, ItemSummary } from '@/server/api/types.gen';
-import { useLoad, useReloadWhile } from '@/server/useLoad';
+import { failedOf, useLoad, useReloadWhile } from '@/server/useLoad';
 import { FilterBar, keepFilters, readFilters } from '@/ui/filterBar';
 import { ItemGrid, readView, ViewPicker } from '@/ui/itemGrid';
 import { ItemPanel } from '@/ui/itemPanel';
@@ -23,7 +23,9 @@ export default function Closet() {
   const picked = hasSide ? asked : undefined;
   const { data: items, problem, load } = useLoad<ItemSummary[]>('/api/items', added);
 
-  const { data: lists } = useLoad<AllLists>('/api/lists');
+  const allLists = useLoad<AllLists>('/api/lists');
+  const { data: lists } = allLists;
+  const { failed, retry } = failedOf({ data: items, problem, load }, allLists);
   const t = useTheme();
   const [chosen, setChosen] = useState<Partial<Filters>>(() => readFilters('closet'));
   const filters = lists && { ...cleanFilters(chosen, lists), text: chosen.text ?? '' };
@@ -38,13 +40,13 @@ export default function Closet() {
   return (
     <Screen
       title="Closet"
-      bar={!!problem && !!items && <ProblemBar message={problem} retry={load} />}
+      bar={!!problem && !failed && <ProblemBar message={problem} retry={load} />}
       refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
       side={!!picked && <ItemPanel key={picked} id={picked} close={() => router.setParams({ item: undefined })} changed={() => void load()} />}>
-      {!items && !!problem && <Failed message={problem} retry={load} />}
+      {!!failed && <Failed message={failed} retry={retry} />}
       {items?.length === 0 && <Empty drawing="hanger" title="Nothing here yet" text="Your clothes show up here once you add them." action={{ label: 'Add clothes', href: '/add' }} />}
       {toReview > 0 && <PageLink href="/review" label={`To review: ${countItems(toReview)}`} />}
-      {!items && !problem && <ItemGrid />}
+      {!(items && lists) && !failed && <ItemGrid />}
       {!!items?.length && lists && filters && found && (
         <>
           <FilterBar items={items} lists={lists} found={found.length} filters={filters} onChange={change}><ViewPicker view={view} onChange={setView} /></FilterBar>

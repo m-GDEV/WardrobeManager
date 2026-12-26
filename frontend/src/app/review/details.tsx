@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { AllLists, ItemDetails, ItemSummary } from '@/server/api/types.gen';
 import { server } from '@/server/session';
-import { useLoad } from '@/server/useLoad';
+import { failedOf, useLoad } from '@/server/useLoad';
 import { Problem, useSubmit } from '@/ui/form';
 import { ItemForm } from '@/ui/itemForm';
 import { useIsWide } from '@/ui/layout';
@@ -18,7 +18,9 @@ export default function ReviewDetails() {
   const router = useRouter();
   const { item: asked } = useLocalSearchParams<{ item?: string }>();
   const { data: all, problem, load } = useLoad<ItemSummary[]>('/api/items');
-  const { data: lists, load: reloadLists } = useLoad<AllLists>('/api/lists');
+  const allLists = useLoad<AllLists>('/api/lists');
+  const { data: lists, load: reloadLists } = allLists;
+  const { failed, retry } = failedOf({ data: all, problem, load }, allLists);
   // The list from when the page opened, so it doesn't shift while the user works through it.
   const [ids, setIds] = useState<string[] | undefined>(asked ? [asked] : undefined);
   const [at, setAt] = useState(0);
@@ -28,7 +30,7 @@ export default function ReviewDetails() {
   const next = () => (ids && at + 1 < ids.length ? setAt(at + 1) : router.dismissTo('/review'));
   return (
     <Screen title="Details" back="/review">
-      {!ids && !!problem && <Failed message={problem} retry={load} />}
+      {!!failed && <Failed message={failed} retry={retry} />}
       {ids && id && lists && (
         <>
           {!asked && <Text role="status" style={{ color: t.quiet, fontSize: 16 }}>{at + 1} of {ids.length}</Text>}

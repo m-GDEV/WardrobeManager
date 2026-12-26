@@ -5,7 +5,7 @@ import { addDays, isDay, nameOfDay, shortDate, weekOf, type Day } from '@/days';
 import type { AllLists, ItemSummary, PlanDetails } from '@/server/api/types.gen';
 import { server } from '@/server/session';
 import { useCloset } from '@/server/useCloset';
-import { useLoad } from '@/server/useLoad';
+import { failedOf, useLoad } from '@/server/useLoad';
 import { useToday } from '@/server/useToday';
 import { Icon } from '@/ui/drawings';
 import { Button, Problem, useSubmit } from '@/ui/form';
@@ -25,19 +25,21 @@ export default function Week() {
   const { day } = useLocalSearchParams<{ day?: string }>();
   const days = weekOf(day && isDay(day) ? day : today, firstWeekday());
   const { data, problem, load } = useLoad<PlanDetails[]>(`/api/plans?from=${days[0]}&to=${days[6]}`);
-  const { closet, lists } = useCloset();
+  const all = useCloset();
+  const { closet, lists } = all;
+  const { failed, retry } = failedOf({ data, problem, load }, { data: closet && lists, problem: all.problem, load: all.load });
   // While another week loads, the old one is still here.
   const plans = data?.filter(({ date }) => days.includes(date));
   const move = (count: number) => router.setParams({ day: addDays(days[0]!, count) });
 
   return (
-    <Screen title="Week plan" back="/" bar={!!problem && !!plans && <ProblemBar message={problem} retry={load} />}>
+    <Screen title="Week plan" back="/" bar={!!problem && !failed && <ProblemBar message={problem} retry={load} />}>
       <View style={styles.weeks}>
         <Pressable role="button" aria-label="Previous week" onPress={() => move(-7)} style={styles.arrow}><Icon name="back" colour={t.accent} /></Pressable>
         <Text role="status" style={{ color: t.text, fontSize: 16 }}>{shortDate(days[0]!)} to {shortDate(days[6]!)}</Text>
         <Pressable role="button" aria-label="Next week" onPress={() => move(7)} style={styles.arrow}><Icon name="open" colour={t.accent} /></Pressable>
       </View>
-      {!plans && !!problem && <Failed message={problem} retry={load} />}
+      {!!failed && <Failed message={failed} retry={retry} />}
       {plans && lists && (
         <View>
           {days.map((date) => {

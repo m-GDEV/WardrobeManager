@@ -10,6 +10,6 @@ export function useCloset() {
     lists: lists.data,
     problem: (!closet.data && closet.problem) || (!lists.data && lists.problem) || '',
     reloadLists: lists.load,
-    load: () => { void closet.load(); void lists.load(); },
+    load: async () => { await Promise.all([closet.load(), lists.load()]); },
   };
 }

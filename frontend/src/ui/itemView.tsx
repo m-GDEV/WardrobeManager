@@ -6,7 +6,7 @@ import { nameOfDay, type Day } from '@/days';
 import { chosenIn } from '@/lists';
 import type { AllLists, ItemDetails, PhotoSummary } from '@/server/api/types.gen';
 import { server } from '@/server/session';
-import { useLoad, useReloadWhile } from '@/server/useLoad';
+import { failedOf, useLoad, useReloadWhile } from '@/server/useLoad';
 import { useToday } from '@/server/useToday';
 import { Dot } from './choices';
 import { Icon } from './drawings';
@@ -24,10 +24,12 @@ export function useItem(id: string) {
   const { added } = useUploads();
   const today = useToday();
   const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}?today=${today}`, added);
-  const { data: lists } = useLoad<AllLists>('/api/lists');
+  const allLists = useLoad<AllLists>('/api/lists');
+  const { data: lists } = allLists;
+  const { failed, retry } = failedOf({ data: item, problem, load }, allLists);
   useReloadWhile(!!item?.photos.some((photo) => photo.background === 'pending'), load);
   const type = lists?.categories.find((category) => category.id === item?.categoryId)?.name;
-  return { item, lists, problem, load, title: item && lists ? (item.name ?? type ?? 'No name yet') : ' ' };
+  return { item, lists, problem, load, failed, retry, title: item && lists ? (item.name ?? type ?? 'No name yet') : ' ' };
 }
 
 type Props = {

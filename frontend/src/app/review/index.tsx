@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { countItems } from '@/lists';
 import type { AllLists, ItemSummary } from '@/server/api/types.gen';
 import { server } from '@/server/session';
-import { useLoad } from '@/server/useLoad';
+import { failedOf, useLoad } from '@/server/useLoad';
 import { Choices } from '@/ui/choices';
 import { Button, Problem, useSubmit } from '@/ui/form';
 import { GAP, useColumns } from '@/ui/itemGrid';
@@ -20,7 +20,9 @@ export default function Review() {
   const router = useRouter();
   const { columns, size } = useColumns(true);
   const { data: all, problem, load } = useLoad<ItemSummary[]>('/api/items');
-  const { data: lists, load: reloadLists } = useLoad<AllLists>('/api/lists');
+  const allLists = useLoad<AllLists>('/api/lists');
+  const { data: lists, load: reloadLists } = allLists;
+  const { failed, retry } = failedOf({ data: all, problem, load }, allLists);
   const [wanted, setWanted] = useState<'noType' | 'all'>('noType');
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -36,10 +38,10 @@ export default function Review() {
     <Screen
       title="To review"
       back="/closet"
-      bar={!!problem && !!items && <ProblemBar message={problem} retry={load} />}
+      bar={!!problem && !failed && <ProblemBar message={problem} retry={load} />}
       footer={chosen.length > 0 && !!lists && <SelectionPanel ids={chosen} lists={lists} reloadLists={reloadLists} done={done} clear={() => setSelected([])} />}>
-      {!items && !!problem && <Failed message={problem} retry={load} />}
-      {!items && !problem && <PhotoPlaceholders columns={columns} size={size} gap={GAP} />}
+      {!!failed && <Failed message={failed} retry={retry} />}
+      {!items && !failed && <PhotoPlaceholders columns={columns} size={size} gap={GAP} />}
       {items?.length === 0 && <Empty drawing="hanger" title="All done" text="Every item has its details." action={{ label: 'Open your closet', href: '/closet' }} />}
       {!!items?.length && shown && (
         <>

@@ -6,16 +6,16 @@ import { Failed, ProblemBar } from '@/ui/states';
 export default function Item() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { item, lists, problem, load, title } = useItem(id);
+  const { item, lists, problem, load, failed, retry, title } = useItem(id);
 
   if (item?.ownership === 'considering' && !item.deletedAt) return <Redirect href={`/considering/${id}`} />;
   return (
     <Screen
       title={title}
       back={item?.deletedAt ? '/deleted' : '/closet'}
-      bar={!!problem && !!item && <ProblemBar message={problem} retry={load} />}
+      bar={!!problem && !failed && <ProblemBar message={problem} retry={load} />}
       action={!!item && !item.deletedAt && <Favourite key={String(item.isFavourite)} item={item} />}>
-      {!item && !!problem && <Failed message={problem} retry={load} />}
+      {!!failed && <Failed message={failed} retry={retry} />}
       {item && lists && <ItemView item={item} lists={lists} title={title} load={load} deleted={() => router.dismissTo('/closet')} />}
     </Screen>
   );

@@ -5,7 +5,7 @@ import { addDays, nameOfDay, type Day } from '@/days';
 import { sortItems } from '@/outfits';
 import type { AllLists, ItemSummary, PlanDetails, PlannedOutfitId } from '@/server/api/types.gen';
 import { isWeb, server, useSession } from '@/server/session';
-import { useLoad } from '@/server/useLoad';
+import { failedOf, useLoad } from '@/server/useLoad';
 import { useToday } from '@/server/useToday';
 import { Icon } from '@/ui/drawings';
 import { Button, Note, Problem, useSubmit } from '@/ui/form';
@@ -13,7 +13,7 @@ import { useHasSide, useIsWide } from '@/ui/layout';
 import { OutfitGrid } from '@/ui/outfitGrid';
 import { PageLink } from '@/ui/pageLink';
 import { Screen } from '@/ui/screen';
-import { Empty, Failed, ProblemBar } from '@/ui/states';
+import { Empty, Failed, PhotoPlaceholders, ProblemBar } from '@/ui/states';
 import { headingFont, useTheme } from '@/ui/theme';
 import { UpdateNote } from '@/ui/updateNote';
 import { missText, useShuffle } from '@/ui/useShuffle';
@@ -27,19 +27,24 @@ export default function Today() {
   const tomorrow = addDays(today, 1);
   const later = [2, 3, 4, 5, 6].map((count) => addDays(today, count));
   const { data, problem, load } = useLoad<PlanDetails[]>(`/api/plans?from=${today}&to=${later.at(-1)}`);
-  const { data: lists } = useLoad<AllLists>('/api/lists');
+  const allLists = useLoad<AllLists>('/api/lists');
+  const { data: lists } = allLists;
   // After midnight, the days that were loaded are the old ones for a moment.
   const plans = data?.filter(({ date }) => date >= today);
-  const { data: closet } = useLoad<ItemSummary[]>('/api/items');
+  const allItems = useLoad<ItemSummary[]>('/api/items');
+  const { data: closet } = allItems;
+  const { failed, retry } = failedOf({ data: data, problem, load }, allLists, allItems);
+  const { width } = useWindowDimensions();
   const isEmpty = closet?.length === 0 && plans?.length === 0;
 
   return (
-    <Screen title="Today" bar={!!problem && !!plans && <ProblemBar message={problem} retry={load} />}>
+    <Screen title="Today" bar={!!problem && !failed && <ProblemBar message={problem} retry={load} />}>
       {state.at === 'home' && state.isUpdateAvailable && (
         <Note>{isWeb ? 'A newer version is ready. Reload the page to get it.' : 'A newer version of the app is available.'}</Note>
       )}
       <UpdateNote />
-      {!plans && !!problem && <Failed message={problem} retry={load} />}
+      {!!failed && <Failed message={failed} retry={retry} />}
+      {!(plans && lists && closet) && !failed && <PhotoPlaceholders columns={2} size={(Math.min(width - 40, 420) - 12) / 2} gap={12} />}
       {isEmpty && <Empty drawing="washingLine" title="Nothing planned" text="Outfits start with clothes. Add a few first." action={{ label: 'Add clothes', href: '/add' }} />}
       {plans && lists && closet && !isEmpty && (
         <>
