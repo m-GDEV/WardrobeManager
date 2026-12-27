@@ -1,3 +1,4 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, Text, View } from 'react-native';
 import { cleanFilters, filterItems, groupItems, type Filters } from '@/filters';
@@ -6,6 +7,8 @@ import type { AllLists, ItemSummary } from '@/server/api/types.gen';
 import { useLoad, useReloadWhile } from '@/server/useLoad';
 import { FilterBar, keepFilters, readFilters } from '@/ui/filterBar';
 import { ItemGrid } from '@/ui/itemGrid';
+import { ItemPanel } from '@/ui/itemPanel';
+import { useHasSide } from '@/ui/layout';
 import { PageLink } from '@/ui/pageLink';
 import { Screen } from '@/ui/screen';
 import { Empty, Failed, ProblemBar } from '@/ui/states';
@@ -14,6 +17,10 @@ import { useUploads } from '@/uploads';
 
 export default function Closet() {
   const { added } = useUploads();
+  const router = useRouter();
+  const { item: asked } = useLocalSearchParams<{ item?: string }>();
+  const hasSide = useHasSide();
+  const picked = hasSide ? asked : undefined;
   const { data: items, problem, load } = useLoad<ItemSummary[]>('/api/items', added);
 
   const { data: lists } = useLoad<AllLists>('/api/lists');
@@ -25,8 +32,14 @@ export default function Closet() {
   useReloadWhile(!!items?.some((item) => item.background === 'pending'), load);
   const toReview = items?.filter((item) => item.needsReview).length ?? 0;
 
+  const choose = { isBeside: hasSide, picked };
+
   return (
-    <Screen title="Closet" bar={!!problem && !!items && <ProblemBar message={problem} retry={load} />} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
+    <Screen
+      title="Closet"
+      bar={!!problem && !!items && <ProblemBar message={problem} retry={load} />}
+      refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+      side={!!picked && <ItemPanel key={picked} id={picked} close={() => router.setParams({ item: undefined })} changed={() => void load()} />}>
       {!items && !!problem && <Failed message={problem} retry={load} />}
       {items?.length === 0 && <Empty drawing="hanger" title="Nothing here yet" text="Your clothes show up here once you add them." action={{ label: 'Add clothes', href: '/add' }} />}
       {toReview > 0 && <PageLink href="/review" label={`To review: ${countItems(toReview)}`} />}
@@ -35,10 +48,10 @@ export default function Closet() {
         <>
           <FilterBar items={items} lists={lists} found={found.length} filters={filters} onChange={change} />
           {found.length === 0 && <Text style={{ color: t.text, fontSize: 16 }}>Nothing fits these filters.</Text>}
-          {filters.sort !== 'type' ? <ItemGrid items={found} /> : groupItems(found, lists).map((part) => (
+          {filters.sort !== 'type' ? <ItemGrid items={found} {...choose} /> : groupItems(found, lists).map((part) => (
             <View key={part.group ?? 'none'} style={{ gap: 12 }}>
               <Text role="heading" aria-level={2} style={{ color: t.text, fontSize: 19, fontWeight: '600' }}>{part.group ? groupNames[part.group] : 'No type yet'}</Text>
-              <ItemGrid items={part.items} />
+              <ItemGrid items={part.items} {...choose} />
             </View>
           ))}
         </>

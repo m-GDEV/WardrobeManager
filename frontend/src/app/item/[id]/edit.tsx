@@ -6,14 +6,16 @@ import { Screen } from '@/ui/screen';
 import { Failed } from '@/ui/states';
 
 export default function EditItem() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const router = useRouter();
   const item = useLoad<ItemDetails>(`/api/items/${id}`, 0, { isForm: true });
   const lists = useLoad<AllLists>('/api/lists');
-  const leave = () => router.dismissTo(`/item/${id}`);
+  // Back to where the item was: beside the closet or on its own page.
+  const back = from === 'closet' ? `/closet?item=${id}` as const : `/item/${id}` as const;
+  const leave = () => router.dismissTo(back);
 
   return (
-    <Screen title="Edit" back={`/item/${id}`}>
+    <Screen title="Edit" back={back}>
       {(!item.data || !lists.data) && !!(item.problem || lists.problem) && (
         <Failed message={item.problem || lists.problem} retry={() => { void item.load(); void lists.load(); }} />
       )}
