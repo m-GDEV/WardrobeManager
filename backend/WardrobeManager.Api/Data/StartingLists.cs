@@ -2,22 +2,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WardrobeManager.Api.Data;
 
-/// <summary>The types, colours and seasons that every account starts with.</summary>
+/// <summary>The types, colours, seasons and sizes that every account starts with.</summary>
 public static class StartingLists
 {
     private static readonly Dictionary<ClothingGroup, (string Default, string[] Names)> Categories = new()
     {
-        [ClothingGroup.Hat] = ("Hat (unspecified)", ["Beanie", "Cap", "Sun hat"]),
-        [ClothingGroup.Outerwear] = ("Outerwear (unspecified)", ["Blazer", "Coat", "Jacket", "Vest"]),
-        [ClothingGroup.Top] = ("Top (unspecified)", ["Hoodie", "Long sleeve", "Polo", "Shirt", "Sweater", "T-shirt", "Tank top"]),
-        [ClothingGroup.Bottom] = ("Bottom (unspecified)", ["Jeans", "Shorts", "Skirt", "Sweatpants", "Trousers"]),
-        [ClothingGroup.OnePiece] = ("One-piece (unspecified)", ["Dress", "Jumpsuit", "Overalls"]),
-        [ClothingGroup.SocksAndUnderwear] = ("Socks and underwear (unspecified)", ["Socks", "Tights", "Underwear"]),
-        [ClothingGroup.Shoe] = ("Shoes (unspecified)", ["Boots", "Dress shoes", "Sandals", "Sneakers"]),
-        [ClothingGroup.Bag] = ("Bag (unspecified)", ["Backpack", "Handbag", "Tote bag"]),
-        [ClothingGroup.Accessory] = ("Accessory (unspecified)", ["Belt", "Gloves", "Jewellery", "Scarf", "Sunglasses", "Tie", "Watch"]),
-        [ClothingGroup.SleepAndSwim] = ("Sleep and swim (unspecified)", ["Pyjamas", "Swimwear"]),
-        [ClothingGroup.Sportswear] = ("Sportswear (unspecified)", ["Sports bottom", "Sports top"]),
+        [ClothingGroup.Hat] = ("Hat", ["Beanie", "Cap", "Sun hat"]),
+        [ClothingGroup.Outerwear] = ("Outerwear", ["Blazer", "Coat", "Jacket", "Vest"]),
+        [ClothingGroup.Top] = ("Top", ["Hoodie", "Long sleeve", "Polo", "Shirt", "Sweater", "T-shirt", "Tank top"]),
+        [ClothingGroup.Bottom] = ("Bottom", ["Jeans", "Shorts", "Skirt", "Sweatpants", "Trousers"]),
+        [ClothingGroup.OnePiece] = ("One-piece", ["Dress", "Jumpsuit", "Overalls"]),
+        [ClothingGroup.SocksAndUnderwear] = ("Socks and underwear", ["Socks", "Tights", "Underwear"]),
+        [ClothingGroup.Shoe] = ("Shoes", ["Boots", "Dress shoes", "Sandals", "Sneakers"]),
+        [ClothingGroup.Bag] = ("Bag", ["Backpack", "Handbag", "Tote bag"]),
+        [ClothingGroup.Accessory] = ("Accessory", ["Belt", "Gloves", "Jewellery", "Scarf", "Sunglasses", "Tie", "Watch"]),
+        [ClothingGroup.SleepAndSwim] = ("Sleep and swim", ["Pyjamas", "Swimwear"]),
+        [ClothingGroup.Sportswear] = ("Sportswear", ["Sports bottom", "Sports top"]),
     };
 
     private static readonly (string Name, string Hex)[] Colours =
@@ -28,6 +28,7 @@ public static class StartingLists
     ];
 
     private static readonly string[] Seasons = ["Spring", "Summer", "Autumn", "Winter"];
+    private static readonly string[] Sizes = ["XS", "S", "M", "L", "XL", "XXL", "One size"];
 
     public static void Add(AppDb db, Guid userId, DateTimeOffset now)
     {
@@ -38,8 +39,9 @@ public static class StartingLists
         }
 
         db.Colours.AddRange(Colours.Select(c => new Colour { Id = Guid.NewGuid(), UserId = userId, Name = c.Name, Hex = c.Hex }));
-        // Slightly in the past, so a season the user adds always comes after these.
+        // Slightly in the past, so what the user adds always comes after these.
         db.Seasons.AddRange(Seasons.Select((name, i) => new Season { Id = Guid.CreateVersion7(now.AddMilliseconds(i - Seasons.Length)), UserId = userId, Name = name }));
+        db.Sizes.AddRange(Sizes.Select((name, i) => new Size { Id = Guid.CreateVersion7(now.AddMilliseconds(i - Sizes.Length)), UserId = userId, Name = name }));
     }
 
     /// <summary>For accounts from before these lists existed. The default types can't be deleted, so an account without any never had them.</summary>

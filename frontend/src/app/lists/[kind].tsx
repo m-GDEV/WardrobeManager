@@ -3,17 +3,16 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { countItems, entriesOf, groupNames, groups, listKinds, listTitles, pathOf, type Entry, type ListKind } from '@/lists';
 import type { AllLists, ClothingGroup } from '@/server/api/types.gen';
-import { zAddCategoryRequest, zSaveColourRequest, zSaveSeasonRequest } from '@/server/api/zod.gen';
 import { server } from '@/server/session';
 import { useLoad } from '@/server/useLoad';
 import { Choices, Dot } from '@/ui/choices';
-import { Button, Field, Problem, useSubmit } from '@/ui/form';
+import { EntryForm } from '@/ui/entryForm';
+import { Button, Problem, useSubmit } from '@/ui/form';
 import { Screen } from '@/ui/screen';
 import { Failed, ProblemBar } from '@/ui/states';
 import { useTheme } from '@/ui/theme';
-import { useForm } from '@/ui/useForm';
 
-const one: Record<ListKind, string> = { types: 'type', colours: 'colour', seasons: 'season' };
+const one: Record<ListKind, string> = { types: 'type', colours: 'colour', seasons: 'season', sizes: 'size' };
 
 export default function List() {
   const { kind: asked } = useLocalSearchParams<{ kind: string }>();
@@ -32,10 +31,10 @@ function ListOf({ kind }: { kind: ListKind }) {
   const rows = (some: Entry[], addTo: string, group?: ClothingGroup) => (
     <>
       {some.map((entry) => (open === entry.id
-        ? <EntryForm key={entry.id} kind={kind} entry={entry} others={entries.filter((other) => other.id !== entry.id)} done={done} cancel={() => setOpen('')} />
+        ? <ChangeEntry key={entry.id} kind={kind} entry={entry} others={entries.filter((other) => other.id !== entry.id)} done={done} cancel={() => setOpen('')} />
         : <Row key={entry.id} entry={entry} change={() => setOpen(entry.id)} />))}
       {open === addTo
-        ? <EntryForm kind={kind} group={group} others={[]} done={done} cancel={() => setOpen('')} />
+        ? <EntryForm kind={kind} group={group} done={done} cancel={() => setOpen('')} />
         : (
           <Pressable role="button" onPress={() => setOpen(addTo)} style={styles.add}>
             <Text style={{ color: t.accent, fontSize: 16 }}>Add a {one[kind]}{group ? <Text style={styles.hidden}> to {groupNames[group]}</Text> : null}</Text>
@@ -68,6 +67,7 @@ function Row({ entry, change }: { entry: Entry; change: () => void }) {
       {entry.hex && <Dot hex={entry.hex} size={26} />}
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: t.text, fontSize: 16 }}>{entry.name}</Text>
+        {entry.isDefaultForGroup && <Text style={{ color: t.quiet, fontSize: 14 }}>For when you {"don't"} pick an exact type</Text>}
         {entry.itemCount > 0 && <Text style={{ color: t.quiet, fontSize: 14 }}>{countItems(entry.itemCount)}</Text>}
       </View>
       <Pressable role="button" aria-label={`Change ${entry.name}`} onPress={change} style={styles.change}>
@@ -77,60 +77,15 @@ function Row({ entry, change }: { entry: Entry; change: () => void }) {
   );
 }
 
-const rules = { types: zAddCategoryRequest, colours: zSaveColourRequest, seasons: zSaveSeasonRequest };
+type ChangeProps = { kind: ListKind; entry: Entry; others: Entry[]; done: () => Promise<void>; cancel: () => void };
 
-// Typing a colour code is slow on a phone, so these are one tap away.
-const examples = [
-  '#1c1b1b', '#5a5a5a', '#b5b5b5', '#f7f7f4', '#fff3dc', '#d8c3a0', '#a9825a', '#6b4630', '#1f2a44', '#2f5fa8', '#9dc3e6', '#2e8b8b',
-  '#3d7a46', '#9bbf85', '#6b6b3a', '#e8c547', '#dd7a2f', '#e8836b', '#b3262e', '#6b1f2e', '#e6a1b3', '#c2478f', '#6f4a8e', '#bda7d6',
-];
-
-type FormProps = { kind: ListKind; entry?: Entry; group?: ClothingGroup; others: Entry[]; done: () => Promise<void>; cancel: () => void };
-
-function EntryForm({ kind, entry, group, others, done, cancel }: FormProps) {
-  const t = useTheme();
+function ChangeEntry({ kind, entry, others, done, cancel }: ChangeProps) {
   const [isDeleting, setIsDeleting] = useState(false);
-  const { field, submit, busy, problem } = useForm(rules[kind], {
-    name: entry?.name ?? '',
-    ...(kind === 'colours' && { hex: entry?.hex ?? '#' }),
-    ...(kind === 'types' && { group: entry?.group ?? group ?? '' }),
-  } as Record<string, string>, async (values) => {
-    if (entry) await server.put(`${pathOf(kind)}/${entry.id}`, values);
-    else await server.post(pathOf(kind), values);
-    await done();
-  });
-  const hex = kind === 'colours' ? field('hex') : undefined;
-
-  if (entry && isDeleting) return <DeleteForm kind={kind} entry={entry} others={others} done={done} cancel={() => setIsDeleting(false)} />;
-  return (
-    <View style={[styles.form, { borderColor: t.accent }]}>
-      <Field autoFocus label="Name" {...field('name')} onSubmitEditing={submit} />
-      {hex && (
-        <>
-          <View role="group" aria-label="Pick a colour" style={styles.examples}>
-            {examples.map((example) => (
-              <Pressable
-                key={example}
-                role="button"
-                aria-label={example}
-                aria-pressed={hex.value === example}
-                onPress={() => hex.onChangeText(example)}
-                style={[styles.example, { backgroundColor: example, borderColor: hex.value === example ? t.accent : t.fieldLine, borderWidth: hex.value === example ? 3 : 1 }]}
-              />
-            ))}
-          </View>
-          <Field label="Colour code" hint="Such as #1f2a44" {...hex} autoCapitalize="none" autoCorrect={false} onSubmitEditing={submit} />
-        </>
-      )}
-      <Problem>{problem}</Problem>
-      <Button label={busy ? 'Saving' : 'Save'} onPress={submit} disabled={busy} />
-      {entry && !entry.isDefaultForGroup && <Button quiet label="Delete" onPress={() => setIsDeleting(true)} />}
-      <Button quiet label="Cancel" onPress={cancel} />
-    </View>
-  );
+  if (isDeleting) return <DeleteForm kind={kind} entry={entry} others={others} done={done} cancel={() => setIsDeleting(false)} />;
+  return <EntryForm kind={kind} entry={entry} done={done} cancel={cancel} remove={entry.isDefaultForGroup ? undefined : () => setIsDeleting(true)} />;
 }
 
-function DeleteForm({ kind, entry, others, done, cancel }: { kind: ListKind; entry: Entry; others: Entry[]; done: () => Promise<void>; cancel: () => void }) {
+function DeleteForm({ kind, entry, others, done, cancel }: ChangeProps) {
   const t = useTheme();
   const [replacement, setReplacement] = useState<string[]>([]);
   const { busy, problem, submit } = useSubmit(async () => {
@@ -160,8 +115,6 @@ const styles = StyleSheet.create({
   change: { padding: 14, marginRight: -14 },
   add: { paddingVertical: 12, alignSelf: 'flex-start' },
   form: { gap: 14, borderLeftWidth: 2, paddingLeft: 16, paddingVertical: 8 },
-  examples: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  example: { width: 40, height: 40 },
   // Read out, so that eleven buttons don't all sound the same.
   hidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' },
 });

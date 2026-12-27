@@ -137,7 +137,8 @@ export const zMe = z.object({
     name: z.string(),
     email: z.string(),
     removeBackgroundsByDefault: z.boolean(),
-    checksForUpdates: z.boolean()
+    checksForUpdates: z.boolean(),
+    hasSeenTutorial: z.boolean()
 });
 
 export const zOutfitDetails = z.object({
@@ -252,16 +253,14 @@ export const zSaveSeasonRequest = z.object({
     name: z.string().check(z.maxLength(50), z.regex(/\S/))
 });
 
+export const zSaveSizeRequest = z.object({
+    name: z.string().check(z.maxLength(30), z.regex(/\S/))
+});
+
 export const zSeasonSummary = z.object({
     id: z.uuid(),
     name: z.string(),
     itemCount: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
-});
-
-export const zAllLists = z.object({
-    categories: z.array(zCategorySummary),
-    colours: z.array(zColourSummary),
-    seasons: z.array(zSeasonSummary)
 });
 
 export const zServerUpdate = z.object({
@@ -287,6 +286,19 @@ export const zSetUpRequest = z.object({
 
 export const zSetUpStatus = z.object({
     isNeeded: z.boolean()
+});
+
+export const zSizeSummary = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    itemCount: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zAllLists = z.object({
+    categories: z.array(zCategorySummary),
+    colours: z.array(zColourSummary),
+    seasons: z.array(zSeasonSummary),
+    sizes: z.array(zSizeSummary)
 });
 
 export const zSkipPlanRequest = z.object({
@@ -366,6 +378,11 @@ export const zPutApiMePasswordBody = zChangePasswordRequest;
  * OK
  */
 export const zPutApiMePasswordResponse = zAccessTokenResponse;
+
+/**
+ * No Content
+ */
+export const zPostApiMeTutorialResponse = z.void();
 
 export const zPutApiUploadsByUploadIdBody = zStream;
 
@@ -772,6 +789,37 @@ export const zPutApiSeasonsByIdPath = z.object({
  * No Content
  */
 export const zPutApiSeasonsByIdResponse = z.void();
+
+export const zPostApiSizesBody = zSaveSizeRequest;
+
+/**
+ * OK
+ */
+export const zPostApiSizesResponse = zCreated;
+
+export const zDeleteApiSizesByIdPath = z.object({
+    id: z.uuid()
+});
+
+export const zDeleteApiSizesByIdQuery = z.object({
+    replacementId: z.optional(z.uuid())
+});
+
+/**
+ * No Content
+ */
+export const zDeleteApiSizesByIdResponse = z.void();
+
+export const zPutApiSizesByIdBody = zSaveSizeRequest;
+
+export const zPutApiSizesByIdPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zPutApiSizesByIdResponse = z.void();
 
 /**
  * OK

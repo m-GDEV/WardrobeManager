@@ -146,14 +146,14 @@ public class ItemTests
     }
 
     [Test]
-    public async Task AnItemNeedsReviewUntilEverythingIsFilledIn()
+    public async Task AnItemNeedsReviewUntilEverythingButTheNameIsFilledIn()
     {
         var item = (await TestServer.UploadAsync(_client)).ItemId;
         var lists = JsonNode.Parse(await _client.GetStringAsync("/api/lists"))!;
         Guid First(string list) => lists[list]![0]!["id"]!.GetValue<Guid>();
         var full = new Dictionary<string, object?>
         {
-            ["name"] = "Coat", ["size"] = "M", ["categoryId"] = First("categories"), ["colourIds"] = new[] { First("colours") }, ["seasonIds"] = new[] { First("seasons") },
+            ["size"] = "M", ["categoryId"] = First("categories"), ["colourIds"] = new[] { First("colours") }, ["seasonIds"] = new[] { First("seasons") },
         };
 
         foreach (var missing in full.Keys)

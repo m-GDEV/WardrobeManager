@@ -86,6 +86,7 @@ function Screens() {
           <Stack.Screen name="deleted" />
           <Stack.Screen name="lists/[kind]" />
           <Stack.Screen name="problems" />
+          <Stack.Screen name="tutorial" />
         </Stack.Protected>
         <Stack.Protected guard={state.at === 'logIn'}><Stack.Screen name="login" /></Stack.Protected>
         <Stack.Protected guard={state.at === 'setUp'}><Stack.Screen name="setup" /></Stack.Protected>

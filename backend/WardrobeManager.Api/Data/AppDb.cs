@@ -13,6 +13,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
     public DbSet<Colour> Colours => Set<Colour>();
     public DbSet<ItemColour> ItemColours => Set<ItemColour>();
     public DbSet<Season> Seasons => Set<Season>();
+    public DbSet<Size> Sizes => Set<Size>();
     public DbSet<ItemSeason> ItemSeasons => Set<ItemSeason>();
     public DbSet<Outfit> Outfits => Set<Outfit>();
     public DbSet<OutfitItem> OutfitItems => Set<OutfitItem>();
@@ -123,6 +124,15 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
             season.Property(s => s.Name).UseCollation("NOCASE");
             season.HasOne<User>().WithMany().HasForeignKey(s => s.UserId);
             season.HasIndex(s => new { s.UserId, s.Name }).IsUnique();
+        });
+
+        model.Entity<Size>(size =>
+        {
+            size.ToTable("Size", t => t.HasCheckConstraint("CK_Size_Name", $"length(trim(Name)) BETWEEN 1 AND {Item.SizeMaxLength}"));
+            size.Property(s => s.Id).ValueGeneratedNever();
+            size.Property(s => s.Name).UseCollation("NOCASE");
+            size.HasOne<User>().WithMany().HasForeignKey(s => s.UserId);
+            size.HasIndex(s => new { s.UserId, s.Name }).IsUnique();
         });
 
         model.Entity<ItemSeason>(link =>

@@ -1,17 +1,19 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { nameOfDay, type Day } from '@/days';
 import { chosenIn } from '@/lists';
 import type { AllLists, ItemDetails, PhotoSummary } from '@/server/api/types.gen';
 import { server } from '@/server/session';
-import { useLoad, useReloadWhile } from '@/server/useLoad';
+import { failedOf, useLoad, useReloadWhile } from '@/server/useLoad';
 import { useToday } from '@/server/useToday';
 import { Dot } from './choices';
 import { Icon } from './drawings';
 import { Button, Problem, useSubmit } from './form';
 import { useIsWide } from './layout';
 import { Matches } from './matches';
+import { usePop } from './motion';
 import { Photo } from './photo';
 import { useTheme } from './theme';
 import { uploads, useUploads } from '@/uploads';
@@ -22,10 +24,12 @@ export function useItem(id: string) {
   const { added } = useUploads();
   const today = useToday();
   const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}?today=${today}`, added);
-  const { data: lists } = useLoad<AllLists>('/api/lists');
+  const allLists = useLoad<AllLists>('/api/lists');
+  const { data: lists } = allLists;
+  const { failed, retry } = failedOf({ data: item, problem, load }, allLists);
   useReloadWhile(!!item?.photos.some((photo) => photo.background === 'pending'), load);
   const type = lists?.categories.find((category) => category.id === item?.categoryId)?.name;
-  return { item, lists, problem, load, title: item && lists ? (item.name ?? type ?? 'No name yet') : ' ' };
+  return { item, lists, problem, load, failed, retry, title: item && lists ? (item.name ?? type ?? 'No name yet') : ' ' };
 }
 
 type Props = {
@@ -58,8 +62,10 @@ export function Favourite({ item, changed }: { item: ItemDetails; changed?: () =
   const t = useTheme();
   // Shows the change right away, and takes it back if the server says no.
   const [isFavourite, setIsFavourite] = useState(item.isFavourite);
+  const { style, pop } = usePop();
   const { submit } = useSubmit(async () => {
     const next = !isFavourite;
+    if (next) pop();
     setIsFavourite(next);
     try {
       await server.put(`/api/items/${item.id}/favourite`, { isFavourite: next });
@@ -70,8 +76,8 @@ export function Favourite({ item, changed }: { item: ItemDetails; changed?: () =
     }
   });
   return (
-    <Pressable role="button" aria-label="Favourite" aria-pressed={isFavourite} onPress={submit} style={styles.icon}>
-      <Icon name="heart" colour={t.accent} filled={isFavourite} />
+    <Pressable role="button" aria-label="Favourite" aria-pressed={isFavourite} onPress={submit} style={[styles.icon, { borderColor: t.accent, backgroundColor: isFavourite ? t.accent : 'transparent' }]}>
+      <Animated.View style={style}><Icon name="heart" size={30} colour={isFavourite ? t.onAccent : t.accent} filled={isFavourite} /></Animated.View>
     </Pressable>
   );
 }
@@ -169,7 +175,7 @@ function RemovePhoto({ photo, changed }: { photo: PhotoSummary; changed: () => P
 
 function Small({ label, onPress }: { label: string; onPress: () => void }) {
   const t = useTheme();
-  return <Pressable role="button" onPress={onPress} style={styles.small}><Text style={{ color: t.accent, fontSize: 15 }}>{label}</Text></Pressable>;
+  return <Pressable role="button" onPress={onPress} style={({ pressed }) => [styles.action, { borderColor: t.accent, opacity: pressed ? 0.6 : 1 }]}><Text style={{ color: t.accent, fontSize: 15 }}>{label}</Text></Pressable>;
 }
 
 function Details({ item, lists, type, today }: { today: Day; item: ItemDetails; lists: AllLists; type?: string }) {
@@ -260,9 +266,10 @@ function DeletedActions({ item, changed }: { item: ItemDetails; changed: () => P
 }
 
 const styles = StyleSheet.create({
-  icon: { padding: 12, marginRight: -12 },
+  icon: { padding: 9, borderWidth: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  small: { paddingVertical: 10, paddingRight: 12 },
+  small: { paddingVertical: 11, paddingRight: 12 },
+  action: { borderWidth: 1, paddingVertical: 11, paddingHorizontal: 14 },
   detail: { flexDirection: 'row', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
   label: { width: 80, fontSize: 15, lineHeight: 24 },
   colour: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -36,7 +36,7 @@ public class LogInTests
 
         var me = await (await TestServer.GetMeAsync(_client, tokens.AccessToken)).Content.ReadAsStringAsync();
 
-        Assert.That(me, Is.EqualTo("""{"name":"Sam","email":"sam@example.com","removeBackgroundsByDefault":false,"checksForUpdates":true}"""));
+        Assert.That(me, Is.EqualTo("""{"name":"Sam","email":"sam@example.com","removeBackgroundsByDefault":false,"checksForUpdates":true,"hasSeenTutorial":false}"""));
     }
 
     [TestCase(TestServer.Email, "wrong password")]

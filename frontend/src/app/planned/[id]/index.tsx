@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { nameOfDay } from '@/days';
 import type { AllLists, PlanDetails, SavedOutfit } from '@/server/api/types.gen';
 import { server } from '@/server/session';
-import { useLoad } from '@/server/useLoad';
+import { failedOf, useLoad } from '@/server/useLoad';
 import { useToday } from '@/server/useToday';
 import { Button, Problem, useSubmit } from '@/ui/form';
 import { deletedNote, ItemPictures } from '@/ui/itemPictures';
@@ -16,11 +16,13 @@ export default function Planned() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const today = useToday();
   const { data: plan, problem, load } = useLoad<PlanDetails>(`/api/plans/${id}`);
-  const { data: lists } = useLoad<AllLists>('/api/lists');
+  const allLists = useLoad<AllLists>('/api/lists');
+  const { data: lists } = allLists;
+  const { failed, retry } = failedOf({ data: plan, problem, load }, allLists);
 
   return (
-    <Screen title={plan ? nameOfDay(plan.date, today) : ' '} back="/week" bar={!!problem && !!plan && <ProblemBar message={problem} retry={load} />}>
-      {!plan && !!problem && <Failed message={problem} retry={load} />}
+    <Screen title={plan ? nameOfDay(plan.date, today) : ' '} back="/week" bar={!!problem && !failed && <ProblemBar message={problem} retry={load} />}>
+      {!!failed && <Failed message={failed} retry={retry} />}
       {plan && lists && (
         <>
           <ItemPictures items={plan.items} lists={lists} />

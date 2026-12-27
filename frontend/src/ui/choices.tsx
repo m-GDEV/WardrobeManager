@@ -22,12 +22,14 @@ type Props<T extends string> = {
   many?: boolean;
   /** Pressing the chosen one again clears it. */
   optional?: boolean;
+  /** Shows a plus at the end, for something that isn't in the list yet. */
+  add?: { label: string; onPress: () => void };
   /** For a row that scrolls sideways. */
   inOneRow?: boolean;
 };
 
 /** Buttons to choose from, next to each other. A colour shows a dot. */
-export function Choices<T extends string>({ label, options, chosen, onChange, many, optional, inOneRow }: Props<T>) {
+export function Choices<T extends string>({ label, options, chosen, onChange, many, optional, add, inOneRow }: Props<T>) {
   const t = useTheme();
   const press = (id: T) => {
     if (many) onChange(chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id]);
@@ -50,6 +52,11 @@ export function Choices<T extends string>({ label, options, chosen, onChange, ma
           </Pressable>
         );
       })}
+      {add && (
+        <Pressable role="button" aria-label={add.label} onPress={add.onPress} style={[styles.choice, styles.add, { borderColor: t.accent }]}>
+          <Text style={{ color: t.accent, fontSize: 22, lineHeight: 22 }}>+</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -62,6 +69,7 @@ export function Dot({ hex, size = 18 }: { hex: string; size?: number }) {
 const styles = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11 },
+  add: { borderStyle: 'dashed', paddingHorizontal: 16 },
 });
 
 /** Something that is on or off. */

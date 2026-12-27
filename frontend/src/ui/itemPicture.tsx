@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { arrange, sortItems } from '@/outfits';
 import type { AllLists, ItemSummary } from '@/server/api/types.gen';
+import { Dealt } from './motion';
 import { Photo } from './photo';
 import { useTheme } from './theme';
 
@@ -20,7 +21,7 @@ export function ItemPicture({ item, width, height, label = labelOf(item) }: { it
 }
 
 /** All clothes of an outfit in one picture of 4 by 5, from head to toe. */
-export function OutfitPicture({ items, lists, width }: { items: ItemSummary[]; lists: AllLists; width: number }) {
+export function OutfitPicture({ items, lists, width, isDealt = false }: { items: ItemSummary[]; lists: AllLists; width: number; isDealt?: boolean }) {
   const t = useTheme();
   const gap = 2;
   const height = width * 1.25;
@@ -28,15 +29,18 @@ export function OutfitPicture({ items, lists, width }: { items: ItemSummary[]; l
   const lines = arrange(sorted.length);
   const lineHeight = (height - gap * (lines.length - 1)) / lines.length;
   const hidden = sorted.length - 9;
+  // Another outfit is dealt completely, also when some clothes stay.
+  const turn = sorted.map(({ id }) => id).join();
   return (
     <View style={{ width, height, gap, backgroundColor: t.page }}>
       {lines.map((count, line) => {
         const start = lines.slice(0, line).reduce((sum, some) => sum + some, 0);
         return (
           <View key={line} style={{ flexDirection: 'row', gap }}>
-            {sorted.slice(start, start + count).map((item) => (
-              <ItemPicture key={item.id} item={item} width={(width - gap * (count - 1)) / count} height={lineHeight} label="" />
-            ))}
+            {sorted.slice(start, start + count).map((item, i) => {
+              const picture = <ItemPicture key={item.id} item={item} width={(width - gap * (count - 1)) / count} height={lineHeight} label="" />;
+              return isDealt ? <Dealt key={`${item.id} ${turn}`} at={start + i}>{picture}</Dealt> : picture;
+            })}
           </View>
         );
       })}

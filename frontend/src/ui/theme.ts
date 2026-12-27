@@ -6,13 +6,13 @@ import { dark, light } from './colours';
 
 export const headingFont = 'DMSerifDisplay_400Regular';
 
-export const looks = ['auto', 'light', 'dark'] as const;
+export const looks = ['light', 'dark', 'auto'] as const;
 export type Look = (typeof looks)[number];
 
 // Saved on the device, because a phone and a computer can want different things.
 const LOOK = 'look';
 const listeners = new Set<() => void>();
-const readLook = (): Look => looks.find((look) => look === store.get(LOOK)) ?? 'auto';
+const readLook = (): Look => looks.find((look) => look === store.get(LOOK)) ?? 'light';
 
 export function setLook(look: Look) {
   store.set(LOOK, look);

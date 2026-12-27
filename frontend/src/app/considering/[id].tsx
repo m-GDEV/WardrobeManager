@@ -43,7 +43,7 @@ export default function TryOut() {
             {isWide && !!item.categoryId && <Similar item={item} closet={all.closet} lists={all.lists} />}
             {item.categoryId
               ? <Compare key={item.categoryId} item={item} closet={all.closet} lists={all.lists} />
-              : <ItemForm item={item} lists={all.lists} isShort saved={() => void load()} saveLabel="Try it on" cancel={{ label: 'Decide later', onPress: () => router.dismissTo('/add') }} />}
+              : <ItemForm item={item} lists={all.lists} reloadLists={all.reloadLists} isShort saved={() => void load()} saveLabel="Try it on" cancel={{ label: 'Decide later', onPress: () => router.dismissTo('/add') }} />}
           </View>
         </View>
       )}

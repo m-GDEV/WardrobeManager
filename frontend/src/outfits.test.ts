@@ -3,7 +3,7 @@ import { addRow, arrange, newRows, optionsFor, rowsOf, sortItems, type Row } fro
 import type { AllLists, ClothingGroup, ItemSummary } from './server/api/types.gen';
 
 const kinds: ClothingGroup[] = ['top', 'bottom', 'onePiece', 'shoe'];
-const lists: AllLists = { categories: kinds.map((group) => ({ id: group, group, name: group, isDefaultForGroup: false, itemCount: 0 })), colours: [], seasons: [] };
+const lists: AllLists = { categories: kinds.map((group) => ({ id: group, group, name: group, isDefaultForGroup: false, itemCount: 0 })), colours: [], seasons: [], sizes: [], };
 const item = (id: string, categoryId: string | null): ItemSummary => ({
   id, photoId: id, width: 1, height: 1, createdAt: '', name: null, categoryId, size: null, colourIds: [], seasonIds: [],
   isFavourite: false, deletedAt: null, needsReview: false, background: 'notRequested',

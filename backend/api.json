@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "17"
+    "version": "18"
   },
   "paths": {
     "/api/version": {
@@ -309,6 +309,28 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/tutorial": {
+      "post": {
+        "tags": [
+          "FinishTutorial"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2439,6 +2461,147 @@
         }
       }
     },
+    "/api/sizes": {
+      "post": {
+        "tags": [
+          "Sizes"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sizes/{id}": {
+      "put": {
+        "tags": [
+          "Sizes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sizes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "replacementId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/problems": {
       "get": {
         "tags": [
@@ -2643,7 +2806,8 @@
         "required": [
           "categories",
           "colours",
-          "seasons"
+          "seasons",
+          "sizes"
         ],
         "type": "object",
         "properties": {
@@ -2663,6 +2827,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SeasonSummary"
+            }
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SizeSummary"
             }
           }
         }
@@ -3193,7 +3363,8 @@
           "name",
           "email",
           "removeBackgroundsByDefault",
-          "checksForUpdates"
+          "checksForUpdates",
+          "hasSeenTutorial"
         ],
         "type": "object",
         "properties": {
@@ -3207,6 +3378,9 @@
             "type": "boolean"
           },
           "checksForUpdates": {
+            "type": "boolean"
+          },
+          "hasSeenTutorial": {
             "type": "boolean"
           }
         }
@@ -3595,6 +3769,19 @@
           }
         }
       },
+      "SaveSizeRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 30,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        }
+      },
       "SeasonSummary": {
         "required": [
           "id",
@@ -3715,6 +3902,27 @@
         "properties": {
           "isNeeded": {
             "type": "boolean"
+          }
+        }
+      },
+      "SizeSummary": {
+        "required": [
+          "id",
+          "name",
+          "itemCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -3879,6 +4087,9 @@
       "name": "FavouriteItem"
     },
     {
+      "name": "FinishTutorial"
+    },
+    {
       "name": "GetLists"
     },
     {
@@ -3904,6 +4115,9 @@
     },
     {
       "name": "SetUp"
+    },
+    {
+      "name": "Sizes"
     },
     {
       "name": "SortItems"

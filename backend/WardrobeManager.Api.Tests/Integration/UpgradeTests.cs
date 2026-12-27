@@ -77,6 +77,34 @@ public class UpgradeTests
     }
 
     [Test]
+    public async Task SizesThatWereTypedInJoinTheList()
+    {
+        await StartAsync(async client =>
+        {
+            await client.PostAsJsonAsync("/api/setup", TestServer.Account());
+            await LogInAsync(client);
+            for (var i = 0; i < 4; i++) await TestServer.UploadAsync(client);
+        });
+        await using (var db = Open()) await db.GetService<IMigrator>().MigrateAsync("20261225113051_AddUpdateCheck");
+        await RunAsync("""
+            UPDATE Item SET Size = (SELECT Text FROM (SELECT 1 AS Place, 'm' AS Text UNION SELECT 2, 'EU 42' UNION SELECT 3, 'eu 42') WHERE Place = (SELECT count(*) FROM Item AS other WHERE other.Id <= Item.Id));
+            UPDATE Category SET Name = Name || ' (unspecified)' WHERE IsDefaultForGroup AND ClothingGroup IN ('Hat', 'Top');
+            UPDATE Category SET Name = 'Any shoe' WHERE IsDefaultForGroup AND ClothingGroup = 'Shoe';
+            INSERT INTO Category SELECT '00000000-0000-0000-0000-000000000001', UserId, ClothingGroup, 'Top', 0 FROM Category WHERE IsDefaultForGroup AND ClothingGroup = 'Top';
+            """);
+
+        await StartAsync(async client =>
+        {
+            await LogInAsync(client);
+            var lists = (await client.GetFromJsonAsync<JsonObject>("/api/lists"))!;
+            Assert.That(lists["sizes"]!.AsArray().Select(s => $"{s!["name"]} {s["itemCount"]}"), Is.EqualTo(new[] { "XS 0", "S 0", "M 1", "L 0", "XL 0", "XXL 0", "One size 0", "EU 42 2" }));
+            var defaults = lists["categories"]!.AsArray().Where(c => c!["isDefaultForGroup"]!.GetValue<bool>()).Select(c => c!["name"]!.GetValue<string>()).ToArray();
+            Assert.That(defaults, Does.Contain("Hat").And.Contain("Any shoe").And.Contain("Top (unspecified)"), "Two types in a group can't have the same name.");
+            Assert.That((await client.GetFromJsonAsync<ItemSummary[]>("/api/items", TestServer.Json))!.Select(i => i.Size).Order(), Is.EqualTo(new[] { null, "EU 42", "EU 42", "M" }));
+        });
+    }
+
+    [Test]
     public async Task ARestoredCopyHasItsItemsAndPhotos()
     {
         UploadedPhoto photo = null!;

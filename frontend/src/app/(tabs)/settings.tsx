@@ -44,6 +44,7 @@ export default function Settings() {
         <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Your closet</Text>
         {listKinds.map((kind) => <PageLink key={kind} href={`/lists/${kind}`} label={listTitles[kind]} />)}
         <PageLink href="/deleted" label="Recently deleted" />
+        <PageLink href="/tutorial" label="How it works" />
         {isWeb && <Export />}
       </View>
       {state.at === 'home' && (

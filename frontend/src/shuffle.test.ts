@@ -4,7 +4,7 @@ import type { AllLists, ClothingGroup, ItemSummary } from './server/api/types.ge
 import { canShuffle, shuffleNew, shuffleRows, type Wardrobe } from './shuffle';
 
 const kinds: ClothingGroup[] = ['top', 'bottom', 'onePiece', 'shoe', 'sportswear'];
-const lists: AllLists = { categories: kinds.map((group) => ({ id: group, group, name: group, isDefaultForGroup: false, itemCount: 0 })), colours: [], seasons: [] };
+const lists: AllLists = { categories: kinds.map((group) => ({ id: group, group, name: group, isDefaultForGroup: false, itemCount: 0 })), colours: [], seasons: [], sizes: [], };
 const item = (id: string, categoryId: ClothingGroup): ItemSummary => ({
   id, photoId: id, width: 1, height: 1, createdAt: '', name: null, categoryId, size: null, colourIds: [], seasonIds: [],
   isFavourite: false, deletedAt: null, needsReview: false, background: 'notRequested',

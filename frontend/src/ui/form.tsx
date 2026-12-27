@@ -21,27 +21,30 @@ export function Page({ title, intro, children }: PropsWithChildren<{ title: stri
   );
 }
 
-export function Field({ label, hint, secret, problem, onBlur, ...input }: TextInputProps & { label: string; hint?: string; secret?: boolean; problem?: string }) {
+export function Field({ label, hint, secret, problem, beside, onBlur, ...input }: TextInputProps & { label: string; hint?: string; secret?: boolean; problem?: string; /** Sits on the right of the field. */ beside?: ReactNode }) {
   const t = useTheme();
   const [focused, setFocused] = useState(false);
   const [shown, setShown] = useState(false);
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: t.text, fontSize: 15 }}>{label}</Text>
-      <View style={[styles.field, { backgroundColor: t.field, borderColor: focused || problem ? t.accent : t.fieldLine }]}>
-        <TextInput
-          {...input}
-          aria-label={label}
-          secureTextEntry={secret && !shown}
-          onFocus={() => setFocused(true)}
-          onBlur={(event) => { setFocused(false); onBlur?.(event); }}
-          style={[styles.input, { color: t.text }]}
-        />
-        {secret && (
-          <Pressable role="button" aria-label={shown ? 'Hide password' : 'Show password'} onPress={() => setShown(!shown)} style={styles.show}>
-            <Text style={{ color: t.accent, fontSize: 15 }}>{shown ? 'Hide' : 'Show'}</Text>
-          </Pressable>
-        )}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={[styles.field, { flex: 1 }, { backgroundColor: t.field, borderColor: focused || problem ? t.accent : t.fieldLine }]}>
+          <TextInput
+            {...input}
+            aria-label={label}
+            secureTextEntry={secret && !shown}
+            onFocus={() => setFocused(true)}
+            onBlur={(event) => { setFocused(false); onBlur?.(event); }}
+            style={[styles.input, { color: t.text }]}
+          />
+          {secret && (
+            <Pressable role="button" aria-label={shown ? 'Hide password' : 'Show password'} onPress={() => setShown(!shown)} style={styles.show}>
+              <Text style={{ color: t.accent, fontSize: 15 }}>{shown ? 'Hide' : 'Show'}</Text>
+            </Pressable>
+          )}
+        </View>
+        {beside}
       </View>
       {problem ? <Problem>{problem}</Problem> : !!hint && <Text style={{ color: t.quiet, fontSize: 14 }}>{hint}</Text>}
     </View>

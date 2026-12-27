@@ -5,7 +5,7 @@ import { similarItems, similarText } from './similar';
 const lists: AllLists = {
   categories: [{ id: 'tee', group: 'top', name: 'T-shirt', isDefaultForGroup: false, itemCount: 0 }, { id: 'top', group: 'top', name: 'Top (unspecified)', isDefaultForGroup: true, itemCount: 0 }],
   colours: [{ id: 'navy', name: 'Navy', hex: '#000080', itemCount: 0 }, { id: 'red', name: 'Red', hex: '#ff0000', itemCount: 0 }],
-  seasons: [],
+  seasons: [], sizes: [],
 };
 const item = (id: string, categoryId: string | null, ...colourIds: string[]): ItemSummary => ({
   id, photoId: id, width: 1, height: 1, createdAt: '', name: null, categoryId, size: null, colourIds, seasonIds: [],

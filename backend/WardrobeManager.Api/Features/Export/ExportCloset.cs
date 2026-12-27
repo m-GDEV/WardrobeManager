@@ -43,6 +43,7 @@ public static class ExportCloset
         var categories = await db.Categories.AsNoTracking().Where(c => c.UserId == userId).OrderBy(c => c.ClothingGroup).ThenBy(c => c.Name).ToDictionaryAsync(c => c.Id, stop);
         var colours = await db.Colours.AsNoTracking().Where(c => c.UserId == userId).OrderBy(c => c.Name).ToDictionaryAsync(c => c.Id, stop);
         var seasons = await db.Seasons.AsNoTracking().Where(s => s.UserId == userId).OrderBy(s => s.Id).ToDictionaryAsync(s => s.Id, stop);
+        var sizes = await db.Sizes.AsNoTracking().Where(s => s.UserId == userId).OrderBy(s => s.Id).Select(s => s.Name).ToArrayAsync(stop);
         var items = await db.Items.AsNoTracking().Where(i => i.UserId == userId).OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
             .Include(i => i.Photos.OrderBy(p => p.SortOrder)).Include(i => i.Colours).Include(i => i.Seasons).AsSplitQuery().ToArrayAsync(stop);
 
@@ -71,6 +72,7 @@ public static class ExportCloset
             Types = categories.Values.Select(c => new { Group = c.ClothingGroup, c.Name }),
             Colours = colours.Values.Select(c => new { c.Name, c.Hex }),
             Seasons = seasons.Values.Select(s => s.Name),
+            Sizes = sizes,
             Items = exportedItems,
             Outfits = outfits.Select(o => new { o.Name, o.CreatedAt, ItemNumbers = o.Items.Select(i => numbers[i.ItemId]).Order() }),
             GoWellTogether = combinations.Select(c => c.Items.Select(i => numbers[i.ItemId]).Order()),

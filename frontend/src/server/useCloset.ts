@@ -9,6 +9,7 @@ export function useCloset() {
     closet: closet.data,
     lists: lists.data,
     problem: (!closet.data && closet.problem) || (!lists.data && lists.problem) || '',
-    load: () => { void closet.load(); void lists.load(); },
+    reloadLists: lists.load,
+    load: async () => { await Promise.all([closet.load(), lists.load()]); },
   };
 }

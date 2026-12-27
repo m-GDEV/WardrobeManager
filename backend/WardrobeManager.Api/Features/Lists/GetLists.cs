@@ -11,7 +11,9 @@ public record ColourSummary(Guid Id, string Name, string Hex, int ItemCount);
 
 public record SeasonSummary(Guid Id, string Name, int ItemCount);
 
-public record AllLists(CategorySummary[] Categories, ColourSummary[] Colours, SeasonSummary[] Seasons);
+public record SizeSummary(Guid Id, string Name, int ItemCount);
+
+public record AllLists(CategorySummary[] Categories, ColourSummary[] Colours, SeasonSummary[] Seasons, SizeSummary[] Sizes);
 
 /// <summary>Everything an item can be sorted by. They're short and always needed together.</summary>
 public static class GetLists
@@ -33,6 +35,9 @@ public static class GetLists
                 .ToArrayAsync(stop),
             await db.Seasons.Where(s => s.UserId == userId).OrderBy(s => s.Id)
                 .Select(s => new SeasonSummary(s.Id, s.Name, db.ItemSeasons.Count(i => i.SeasonId == s.Id)))
+                .ToArrayAsync(stop),
+            await db.Sizes.Where(s => s.UserId == userId).OrderBy(s => s.Id)
+                .Select(s => new SizeSummary(s.Id, s.Name, db.Items.Count(i => i.UserId == userId && i.Size == s.Name)))
                 .ToArrayAsync(stop));
     }
 }

@@ -32,8 +32,17 @@ public class AccountTests
     {
         var response = await _client.PutAsJsonAsync("/api/me/name", new { name = "  Robin " });
 
-        Assert.That(await response.Content.ReadFromJsonAsync<Me>(), Is.EqualTo(new Me("Robin", TestServer.Email, false, true)));
-        Assert.That(await (await TestServer.GetMeAsync(_client)).Content.ReadFromJsonAsync<Me>(), Is.EqualTo(new Me("Robin", TestServer.Email, false, true)));
+        Assert.That(await response.Content.ReadFromJsonAsync<Me>(), Is.EqualTo(new Me("Robin", TestServer.Email, false, true, false)));
+        Assert.That(await (await TestServer.GetMeAsync(_client)).Content.ReadFromJsonAsync<Me>(), Is.EqualTo(new Me("Robin", TestServer.Email, false, true, false)));
+    }
+
+    [Test]
+    public async Task TheTutorialIsRememberedWithTheAccount()
+    {
+        Assert.That((await _server.CreateClient().PostAsync("/api/me/tutorial", null)).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        Assert.That((await _client.PostAsync("/api/me/tutorial", null)).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+
+        Assert.That((await (await TestServer.GetMeAsync(_client)).Content.ReadFromJsonAsync<Me>())!.HasSeenTutorial, Is.True);
     }
 
     [TestCase("/api/me/name", """{"name":"Robin"}""")]

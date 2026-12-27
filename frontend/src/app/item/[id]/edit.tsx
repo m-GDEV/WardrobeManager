@@ -19,7 +19,7 @@ export default function EditItem() {
       {(!item.data || !lists.data) && !!(item.problem || lists.problem) && (
         <Failed message={item.problem || lists.problem} retry={() => { void item.load(); void lists.load(); }} />
       )}
-      {item.data && lists.data && <ItemForm item={item.data} lists={lists.data} saved={leave} cancel={{ label: 'Cancel', onPress: leave }} />}
+      {item.data && lists.data && <ItemForm item={item.data} lists={lists.data} reloadLists={lists.load} saved={leave} cancel={{ label: 'Cancel', onPress: leave }} />}
     </Screen>
   );
 }

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using WardrobeManager.Api.Data;
+using WardrobeManager.Api.Features.Lists;
 using WardrobeManager.Api.Infrastructure;
 
 namespace WardrobeManager.Api.Features.Items;
@@ -23,7 +24,7 @@ public static class UpdateItem
         .ProducesProblem(StatusCodes.Status401Unauthorized)
         .ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> Handle(Guid id, UpdateItemRequest request, ClaimsPrincipal login, AppDb db)
+    private static async Task<IResult> Handle(Guid id, UpdateItemRequest request, ClaimsPrincipal login, AppDb db, TimeProvider time)
     {
         var userId = login.GetUserId();
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -40,7 +41,7 @@ public static class UpdateItem
 
         item.Name = Clean(request.Name);
         item.CategoryId = request.CategoryId;
-        item.Size = Clean(request.Size);
+        item.Size = Clean(request.Size) is { } size ? await Sizes.FindOrAddAsync(db, userId, size, time) : null;
         item.Notes = Clean(request.Notes);
         item.Colours.RemoveAll(c => !colourIds.Contains(c.ColourId));
         item.Colours.AddRange(colourIds.Except(item.Colours.Select(c => c.ColourId)).ToArray().Select(c => new ItemColour { ColourId = c, UserId = userId }));

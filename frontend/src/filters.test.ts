@@ -6,7 +6,7 @@ const category = (id: string, group: 'top' | 'shoe', name: string) => ({ id, gro
 const lists: AllLists = {
   categories: [category('shirt', 'top', 'Shirt'), category('tee', 'top', 'T-shirt'), category('boots', 'shoe', 'Boots')],
   colours: [{ id: 'navy', name: 'Navy', hex: '#000080', itemCount: 0 }, { id: 'red', name: 'Red', hex: '#ff0000', itemCount: 0 }],
-  seasons: [{ id: 'summer', name: 'Summer', itemCount: 0 }, { id: 'winter', name: 'Winter', itemCount: 0 }],
+  seasons: [{ id: 'summer', name: 'Summer', itemCount: 0 }, { id: 'winter', name: 'Winter', itemCount: 0 }], sizes: [],
 };
 const item = (id: string, details: Partial<ItemSummary>): ItemSummary => ({
   id, photoId: id, width: 1, height: 1, createdAt: '', name: null, categoryId: null, size: null, colourIds: [], seasonIds: [],
