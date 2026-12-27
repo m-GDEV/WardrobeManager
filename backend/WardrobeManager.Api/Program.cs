@@ -1,5 +1,6 @@
 using WardrobeManager.Api.Features.Account;
 using WardrobeManager.Api.Features.Items;
+using WardrobeManager.Api.Features.Lists;
 using WardrobeManager.Api.Features.Photos;
 using WardrobeManager.Api.Features.Versions;
 using WardrobeManager.Api.Infrastructure;
@@ -55,6 +56,11 @@ ChangePassword.Map(api);
 UploadPhoto.Map(api);
 GetPhoto.Map(api);
 GetItems.Map(api);
+UpdateItem.Map(api);
+GetLists.Map(api);
+Categories.Map(api);
+Colours.Map(api);
+Seasons.Map(api);
 
 await app.RunAsync();
 return 0;

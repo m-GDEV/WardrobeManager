@@ -9,6 +9,11 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
 {
     public DbSet<Item> Items => Set<Item>();
     public DbSet<ItemPhoto> ItemPhotos => Set<ItemPhoto>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Colour> Colours => Set<Colour>();
+    public DbSet<ItemColour> ItemColours => Set<ItemColour>();
+    public DbSet<Season> Seasons => Set<Season>();
+    public DbSet<ItemSeason> ItemSeasons => Set<ItemSeason>();
 
     // SQLite forgets that a time is UTC, and then the app would read it as local time.
     protected override void ConfigureConventions(ModelConfigurationBuilder conventions) =>
@@ -29,10 +34,18 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
 
         model.Entity<Item>(item =>
         {
-            item.ToTable("Item");
+            item.ToTable("Item", t =>
+            {
+                t.HasCheckConstraint("CK_Item_Name", $"length(trim(Name)) BETWEEN 1 AND {Item.NameMaxLength}");
+                t.HasCheckConstraint("CK_Item_Size", $"length(trim(Size)) BETWEEN 1 AND {Item.SizeMaxLength}");
+                t.HasCheckConstraint("CK_Item_Notes", $"length(trim(Notes)) BETWEEN 1 AND {Item.NotesMaxLength}");
+            });
             item.Property(i => i.Id).ValueGeneratedNever();
             item.HasOne<User>().WithMany().HasForeignKey(i => i.UserId);
             item.HasIndex(i => new { i.UserId, i.CreatedAt });
+            // Every link below includes the owner, so an item can never use someone else's lists.
+            item.HasOne<Category>().WithMany().HasForeignKey(i => new { i.CategoryId, i.UserId }).HasPrincipalKey(c => new { c.Id, c.UserId })
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         model.Entity<ItemPhoto>(photo =>
@@ -51,6 +64,59 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
                 .HasForeignKey(p => new { p.ItemId, p.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
             photo.HasIndex(p => new { p.ItemId, p.SortOrder });
             photo.HasIndex(p => new { p.UserId, p.UploadId }).IsUnique();
+        });
+
+        model.Entity<Category>(category =>
+        {
+            category.ToTable("Category", t =>
+            {
+                t.HasCheckConstraint("CK_Category_Name", $"length(trim(Name)) BETWEEN 1 AND {Category.NameMaxLength}");
+                t.HasCheckConstraint("CK_Category_ClothingGroup", $"ClothingGroup IN ({string.Join(", ", Enum.GetNames<ClothingGroup>().Select(g => $"'{g}'"))})");
+            });
+            category.Property(c => c.Id).ValueGeneratedNever();
+            category.Property(c => c.ClothingGroup).HasConversion<string>();
+            category.Property(c => c.Name).UseCollation("NOCASE");
+            category.HasOne<User>().WithMany().HasForeignKey(c => c.UserId);
+            category.HasIndex(c => new { c.UserId, c.ClothingGroup, c.Name }).IsUnique();
+            category.HasIndex(c => new { c.UserId, c.ClothingGroup }).IsUnique().HasFilter("IsDefaultForGroup");
+        });
+
+        model.Entity<Colour>(colour =>
+        {
+            colour.ToTable("Colour", t =>
+            {
+                t.HasCheckConstraint("CK_Colour_Name", $"length(trim(Name)) BETWEEN 1 AND {Colour.NameMaxLength}");
+                t.HasCheckConstraint("CK_Colour_Hex", "length(Hex) = 7 AND Hex GLOB '#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'");
+            });
+            colour.Property(c => c.Id).ValueGeneratedNever();
+            colour.Property(c => c.Name).UseCollation("NOCASE");
+            colour.HasOne<User>().WithMany().HasForeignKey(c => c.UserId);
+            colour.HasIndex(c => new { c.UserId, c.Name }).IsUnique();
+        });
+
+        model.Entity<ItemColour>(link =>
+        {
+            link.ToTable("ItemColour");
+            link.HasKey(l => new { l.ItemId, l.ColourId });
+            link.HasOne<Item>().WithMany(i => i.Colours).HasForeignKey(l => new { l.ItemId, l.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
+            link.HasOne<Colour>().WithMany().HasForeignKey(l => new { l.ColourId, l.UserId }).HasPrincipalKey(c => new { c.Id, c.UserId });
+        });
+
+        model.Entity<Season>(season =>
+        {
+            season.ToTable("Season", t => t.HasCheckConstraint("CK_Season_Name", $"length(trim(Name)) BETWEEN 1 AND {Season.NameMaxLength}"));
+            season.Property(s => s.Id).ValueGeneratedNever();
+            season.Property(s => s.Name).UseCollation("NOCASE");
+            season.HasOne<User>().WithMany().HasForeignKey(s => s.UserId);
+            season.HasIndex(s => new { s.UserId, s.Name }).IsUnique();
+        });
+
+        model.Entity<ItemSeason>(link =>
+        {
+            link.ToTable("ItemSeason");
+            link.HasKey(l => new { l.ItemId, l.SeasonId });
+            link.HasOne<Item>().WithMany(i => i.Seasons).HasForeignKey(l => new { l.ItemId, l.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
+            link.HasOne<Season>().WithMany().HasForeignKey(l => new { l.SeasonId, l.UserId }).HasPrincipalKey(s => new { s.Id, s.UserId });
         });
 
         // Identity's login code expects these three, even though they stay empty for now.

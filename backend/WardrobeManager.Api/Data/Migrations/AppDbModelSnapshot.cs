@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225092227_AddItemsAndPhotos";
+    public override string LastMigrationId => "20261225102517_AddTypesColoursAndSeasons";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -84,12 +84,91 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.ToTable("UserToken");
             });
 
+        modelBuilder.Entity("WardrobeManager.Api.Data.Category", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ClothingGroup")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsDefaultForGroup")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT")
+                    .UseCollation("NOCASE");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "ClothingGroup")
+                    .IsUnique()
+                    .HasFilter("IsDefaultForGroup");
+
+                b.HasIndex("UserId", "ClothingGroup", "Name")
+                    .IsUnique();
+
+                b.ToTable("Category", t =>
+                    {
+                        t.HasCheckConstraint("CK_Category_ClothingGroup", "ClothingGroup IN ('Hat', 'Outerwear', 'Top', 'Bottom', 'OnePiece', 'SocksAndUnderwear', 'Shoe', 'Bag', 'Accessory', 'SleepAndSwim', 'Sportswear')");
+
+                        t.HasCheckConstraint("CK_Category_Name", "length(trim(Name)) BETWEEN 1 AND 50");
+                    });
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.Colour", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Hex")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT")
+                    .UseCollation("NOCASE");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Colour", t =>
+                    {
+                        t.HasCheckConstraint("CK_Colour_Hex", "length(Hex) = 7 AND Hex GLOB '#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'");
+
+                        t.HasCheckConstraint("CK_Colour_Name", "length(trim(Name)) BETWEEN 1 AND 50");
+                    });
+            });
+
         modelBuilder.Entity("WardrobeManager.Api.Data.Item", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("CategoryId")
+                    .HasColumnType("TEXT");
+
                 b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Size")
                     .HasColumnType("TEXT");
 
                 b.Property<Guid>("UserId")
@@ -97,9 +176,38 @@ partial class AppDbModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CategoryId", "UserId");
+
                 b.HasIndex("UserId", "CreatedAt");
 
-                b.ToTable("Item");
+                b.ToTable("Item", t =>
+                    {
+                        t.HasCheckConstraint("CK_Item_Name", "length(trim(Name)) BETWEEN 1 AND 100");
+
+                        t.HasCheckConstraint("CK_Item_Notes", "length(trim(Notes)) BETWEEN 1 AND 2000");
+
+                        t.HasCheckConstraint("CK_Item_Size", "length(trim(Size)) BETWEEN 1 AND 30");
+                    });
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.ItemColour", b =>
+            {
+                b.Property<Guid>("ItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ColourId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("ItemId", "ColourId");
+
+                b.HasIndex("ColourId", "UserId");
+
+                b.HasIndex("ItemId", "UserId");
+
+                b.ToTable("ItemColour");
             });
 
         modelBuilder.Entity("WardrobeManager.Api.Data.ItemPhoto", b =>
@@ -154,6 +262,50 @@ partial class AppDbModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_ItemPhoto_Size", "Width > 0 AND Height > 0");
 
                         t.HasCheckConstraint("CK_ItemPhoto_SortOrder", "SortOrder >= 0");
+                    });
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.ItemSeason", b =>
+            {
+                b.Property<Guid>("ItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("SeasonId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("ItemId", "SeasonId");
+
+                b.HasIndex("ItemId", "UserId");
+
+                b.HasIndex("SeasonId", "UserId");
+
+                b.ToTable("ItemSeason");
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.Season", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT")
+                    .UseCollation("NOCASE");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Season", t =>
+                    {
+                        t.HasCheckConstraint("CK_Season_Name", "length(trim(Name)) BETWEEN 1 AND 50");
                     });
             });
 
@@ -260,11 +412,52 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("WardrobeManager.Api.Data.Category", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.Colour", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("WardrobeManager.Api.Data.Item", b =>
             {
                 b.HasOne("WardrobeManager.Api.Data.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("WardrobeManager.Api.Data.Category", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.ItemColour", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.Colour", null)
+                    .WithMany()
+                    .HasForeignKey("ColourId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("WardrobeManager.Api.Data.Item", null)
+                    .WithMany("Colours")
+                    .HasForeignKey("ItemId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
@@ -279,9 +472,39 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("WardrobeManager.Api.Data.ItemSeason", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.Item", null)
+                    .WithMany("Seasons")
+                    .HasForeignKey("ItemId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("WardrobeManager.Api.Data.Season", null)
+                    .WithMany()
+                    .HasForeignKey("SeasonId", "UserId")
+                    .HasPrincipalKey("Id", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("WardrobeManager.Api.Data.Season", b =>
+            {
+                b.HasOne("WardrobeManager.Api.Data.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("WardrobeManager.Api.Data.Item", b =>
             {
+                b.Navigation("Colours");
+
                 b.Navigation("Photos");
+
+                b.Navigation("Seasons");
             });
 #pragma warning restore 612, 618
     }

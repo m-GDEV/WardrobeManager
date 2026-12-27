@@ -1,11 +1,13 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using WardrobeManager.Api.Features.Photos;
 
 namespace WardrobeManager.Api.Tests.Integration;
 
@@ -33,6 +35,31 @@ public sealed class TestServer(string? dataFolder = null) : WebApplicationFactor
         var client = CreateClient();
         (await client.PostAsJsonAsync("/api/setup", Account())).EnsureSuccessStatusCode();
         return client;
+    }
+
+    /// <summary>An account, logged in with a cookie.</summary>
+    public async Task<HttpClient> SetUpAndLogInAsync()
+    {
+        var client = await SetUpAsync();
+        (await LogInAsync(client, useCookie: true)).EnsureSuccessStatusCode();
+        return client;
+    }
+
+    /// <summary>Adds an item with a small photo.</summary>
+    public static async Task<UploadedPhoto> UploadAsync(HttpClient client, Guid? uploadId = null, string file = "transparent.png")
+    {
+        using var body = new ByteArrayContent(await File.ReadAllBytesAsync(TestFiles.PathTo($"Photos/{file}")));
+        body.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        var response = await client.PutAsync($"/api/uploads/{uploadId ?? Guid.NewGuid()}", body);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<UploadedPhoto>())!;
+    }
+
+    /// <summary>What the server says is wrong, by field.</summary>
+    public static async Task<string> GetProblemFieldAsync(HttpResponseMessage response)
+    {
+        Assert.That((int)response.StatusCode, Is.EqualTo(400), await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>())!.Errors.Keys.Single();
     }
 
     public static Task<HttpResponseMessage> LogInAsync(HttpClient client, bool useCookie, string password = Password, string email = Email) =>

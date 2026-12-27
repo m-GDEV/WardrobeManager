@@ -1,5 +1,5 @@
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -39,7 +39,7 @@ public class UpgradeTests
         await StartAsync(async client =>
         {
             await LogInAsync(client);
-            await UploadAsync(client);
+            await TestServer.UploadAsync(client);
         });
 
         // Logging in doesn't change the account.
@@ -52,6 +52,31 @@ public class UpgradeTests
     }
 
     [Test]
+    public async Task ItemsFromBeforeTypesExistedKeepTheirPhotoAndGetLists()
+    {
+        UploadedPhoto photo = null!;
+        await StartAsync(async client =>
+        {
+            await client.PostAsJsonAsync("/api/setup", TestServer.Account());
+            await LogInAsync(client);
+            photo = await TestServer.UploadAsync(client);
+        });
+        await using (var db = Open()) await db.GetService<IMigrator>().MigrateAsync("20261225092227_AddItemsAndPhotos");
+
+        for (var start = 0; start < 2; start++)
+        {
+            await StartAsync(async client =>
+            {
+                await LogInAsync(client);
+                var item = (await client.GetFromJsonAsync<ItemSummary[]>("/api/items"))!.Single();
+                Assert.That((item.Id, item.PhotoId, item.CategoryId, item.Name), Is.EqualTo((photo.ItemId, photo.PhotoId, (Guid?)null, (string?)null)));
+                Assert.That((await client.GetByteArrayAsync($"/api/photos/{photo.PhotoId}/original")), Is.Not.Empty);
+                Assert.That((await client.GetFromJsonAsync<JsonObject>("/api/lists"))!["seasons"]!.AsArray(), Has.Count.EqualTo(4));
+            });
+        }
+    }
+
+    [Test]
     public async Task ARestoredCopyHasItsItemsAndPhotos()
     {
         UploadedPhoto photo = null!;
@@ -59,7 +84,7 @@ public class UpgradeTests
         {
             await client.PostAsJsonAsync("/api/setup", TestServer.Account());
             await LogInAsync(client);
-            photo = await UploadAsync(client);
+            photo = await TestServer.UploadAsync(client);
         });
         string copy;
         await using (var db = Open()) copy = new DatabaseBackup(db, TimeProvider.System).Make("test");
@@ -194,15 +219,6 @@ public class UpgradeTests
 
     private static async Task LogInAsync(HttpClient client) =>
         (await TestServer.LogInAsync(client, useCookie: true)).EnsureSuccessStatusCode();
-
-    private static async Task<UploadedPhoto> UploadAsync(HttpClient client)
-    {
-        using var body = new ByteArrayContent(await File.ReadAllBytesAsync(TestFiles.PathTo("Photos/transparent.png")));
-        body.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        var response = await client.PutAsync($"/api/uploads/{Guid.NewGuid()}", body);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<UploadedPhoto>())!;
-    }
 
     private void Restore(string copy)
     {
