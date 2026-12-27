@@ -452,6 +452,15 @@ export const zPutApiItemsByIdPath = z.object({
  */
 export const zPutApiItemsByIdResponse = z.void();
 
+export const zGetApiItemsDetailsQuery = z.object({
+    today: z.optional(z.iso.date())
+});
+
+/**
+ * OK
+ */
+export const zGetApiItemsDetailsResponse = z.array(zItemDetails);
+
 export const zPutApiItemsTypeBody = zSetTypeRequest;
 
 /**

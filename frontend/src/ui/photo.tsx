@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
+import { offline } from '@/server/offline';
 import { isWeb, server } from '@/server/session';
 import { useTheme } from './theme';
 
@@ -15,9 +16,13 @@ export function Photo({ id, size, width, height = width * 1.25, label, whole, cu
     server.loginHeaders().then((headers) => { if (current) setLogin({ headers }); }, () => {});
     return () => { current = false; };
   }, []);
+  // Without a connection, the small photo on this phone is better than nothing.
+  const [failed, setFailed] = useState('');
+  const saved = size === 'small' || failed === id ? offline.photo(id, cutOut ? 'small-cutout' : 'small') : undefined;
   return (
     <Image
-      source={login && { uri: server.urlOf(`/api/photos/${id}/${version}`), ...login, cacheKey: `${id}-${version}` }}
+      source={saved ? { uri: saved } : login && { uri: server.urlOf(`/api/photos/${id}/${version}`), ...login, cacheKey: `${id}-${version}` }}
+      onError={() => setFailed(id)}
       accessibilityLabel={label}
       contentFit={whole || cutOut ? 'contain' : 'cover'}
       transition={150}

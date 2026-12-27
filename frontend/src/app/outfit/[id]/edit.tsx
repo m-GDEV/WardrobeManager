@@ -10,7 +10,7 @@ import { Failed } from '@/ui/states';
 export default function EditOutfit() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: outfit, problem, load } = useLoad<OutfitDetails>(`/api/outfits/${id}`);
+  const { data: outfit, problem, load } = useLoad<OutfitDetails>(`/api/outfits/${id}`, 0, { isForm: true });
   const all = useCloset();
   const failed = (!outfit && problem) || all.problem;
 

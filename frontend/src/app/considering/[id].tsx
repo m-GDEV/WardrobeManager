@@ -22,7 +22,7 @@ export default function TryOut() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const isWide = useIsWide();
-  const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}`);
+  const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}`, 0, { isForm: true });
   const all = useCloset();
   useReloadWhile(item?.photos[0]?.background === 'pending', load);
   const failed = (!item && problem) || all.problem;

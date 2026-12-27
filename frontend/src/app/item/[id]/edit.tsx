@@ -8,7 +8,7 @@ import { Failed } from '@/ui/states';
 export default function EditItem() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const item = useLoad<ItemDetails>(`/api/items/${id}`);
+  const item = useLoad<ItemDetails>(`/api/items/${id}`, 0, { isForm: true });
   const lists = useLoad<AllLists>('/api/lists');
   const leave = () => router.dismissTo(`/item/${id}`);
 
