@@ -27,7 +27,7 @@ export default function Add() {
         {added > 0 && (
           <Text role="status" style={{ color: t.text, fontSize: 16 }}>
             {added === 1 ? '1 photo added. ' : `${added} photos added. `}
-            <Link href="/closet" style={{ color: t.accent, textDecorationLine: 'underline' }}>Open your closet</Link>
+            <Link href="/review" style={{ color: t.accent, textDecorationLine: 'underline' }}>Fill in the details</Link>
           </Text>
         )}
         {mine.map((upload) => (
@@ -37,9 +37,14 @@ export default function Add() {
               {upload.problem ? <Problem>{upload.problem}</Problem>
                 : <Text style={{ color: t.quiet, fontSize: 14 }}>{upload.id === sending ? 'Uploading' : 'Waiting'}</Text>}
             </View>
+            {upload.isDuplicate && (
+              <Pressable role="button" aria-label={`Add ${upload.name} anyway`} onPress={() => uploads.addAnyway(upload)} style={styles.remove}>
+                <Text style={{ color: t.accent, fontSize: 15 }}>Add anyway</Text>
+              </Pressable>
+            )}
             {!!upload.problem && (
-              <Pressable role="button" aria-label={`Remove ${upload.name}`} onPress={() => uploads.remove(upload)} style={styles.remove}>
-                <Text style={{ color: t.accent, fontSize: 15 }}>Remove</Text>
+              <Pressable role="button" aria-label={`${upload.isDuplicate ? 'Skip' : 'Remove'} ${upload.name}`} onPress={() => uploads.remove(upload)} style={styles.remove}>
+                <Text style={{ color: t.accent, fontSize: 15 }}>{upload.isDuplicate ? 'Skip' : 'Remove'}</Text>
               </Pressable>
             )}
           </View>
@@ -51,6 +56,6 @@ export default function Add() {
 
 const styles = StyleSheet.create({
   column: { gap: 16, maxWidth: 460, width: '100%' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, paddingBottom: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 1, paddingBottom: 12 },
   remove: { padding: 12, marginRight: -12 },
 });

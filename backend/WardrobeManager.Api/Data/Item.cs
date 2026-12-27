@@ -19,6 +19,9 @@ public class Item
     public string? Notes { get; set; }
     public bool IsFavourite { get; set; }
 
+    /// <summary>The user is done with this item, even though something is still empty.</summary>
+    public bool IsMarkedComplete { get; set; }
+
     /// <summary>Set while the item is in Recently deleted.</summary>
     public DateTime? DeletedAt { get; set; }
 

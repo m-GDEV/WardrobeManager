@@ -231,11 +231,11 @@ public class PhotoTests
     private static byte[] Fixture(string file) => File.ReadAllBytes(TestFiles.PathTo($"Photos/{file}"));
 
     // The content type is wrong on purpose. Only the content counts.
-    private static Task<HttpResponseMessage> SendAsync(HttpClient client, Guid uploadId, byte[] bytes)
+    private static Task<HttpResponseMessage> SendAsync(HttpClient client, Guid uploadId, byte[] bytes, bool allowDuplicate = true)
     {
         var content = new ByteArrayContent(bytes);
         content.Headers.ContentType = new MediaTypeHeaderValue("image/gif");
-        return client.PutAsync($"/api/uploads/{uploadId}", content);
+        return client.PutAsync($"/api/uploads/{uploadId}?allowDuplicate={allowDuplicate}", content);
     }
 
     private async Task<UploadedPhoto> UploadAsync(byte[] bytes, Guid? uploadId = null)
@@ -243,6 +243,22 @@ public class PhotoTests
         var response = await SendAsync(_client, uploadId ?? Guid.NewGuid(), bytes);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<UploadedPhoto>())!;
+    }
+
+    [Test]
+    public async Task ThePhotoFromTheClosetIsSkippedUnlessAskedFor()
+    {
+        var photo = await UploadAsync(Fixture(Png));
+        await UploadAsync(Fixture(Jpeg));
+        var again = Guid.NewGuid();
+        Assert.That((await SendAsync(_client, again, Fixture(Png), allowDuplicate: false)).StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        await AssertStoredAsync(2);
+        Assert.That((await SendAsync(_client, again, Fixture(Png))).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        await AssertStoredAsync(3);
+
+        // Once every copy is in Recently deleted, it isn't in the closet any more.
+        foreach (var item in (await _client.GetFromJsonAsync<ItemSummary[]>("/api/items"))!) await _client.DeleteAsync($"/api/items/{item.Id}");
+        Assert.That((await SendAsync(_client, Guid.NewGuid(), Fixture(Png), allowDuplicate: false)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     private async Task<MagickImage> GetImageAsync(UploadedPhoto photo, string size) =>

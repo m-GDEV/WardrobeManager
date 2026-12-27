@@ -106,7 +106,10 @@ function Photos({ item, label, changed }: { item: ItemDetails; label: string; ch
         ? (
           <View key={upload.id} style={{ gap: 4 }}>
             <Problem>{`${upload.name}: ${upload.problem}`}</Problem>
-            <Small label="OK" onPress={() => uploads.remove(upload)} />
+            <View style={styles.row}>
+              {upload.isDuplicate && <Small label="Add anyway" onPress={() => uploads.addAnyway(upload)} />}
+              <Small label={upload.isDuplicate ? 'Skip' : 'OK'} onPress={() => uploads.remove(upload)} />
+            </View>
           </View>
         )
         : <Text key={upload.id} role="status" style={{ color: t.quiet, fontSize: 15 }}>Adding {upload.name}</Text>))}

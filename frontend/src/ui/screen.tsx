@@ -14,14 +14,16 @@ type Props = PropsWithChildren<{
   /** For pages that open from another one. It's where Back goes when there is nothing to go back to, for example after a reload. */
   back?: Href;
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** Stays in place below the page while it scrolls. */
+  footer?: ReactElement | false;
 }>;
 
 /** Every page behind the login: a big title on top, and room for a bar above it. */
-export function Screen({ title, bar, action, back, refreshControl, children }: Props) {
+export function Screen({ title, bar, action, back, refreshControl, footer, children }: Props) {
   const router = useRouter();
   const t = useTheme();
   const isWide = useIsWide();
-  const { top } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   useFocusEffect(useCallback(() => { if (Platform.OS === 'web') document.title = `${title} - Wardrobe Manager`; }, [title]));
   return (
     <View role="main" style={{ flex: 1, backgroundColor: t.page, paddingTop: top }}>
@@ -42,6 +44,7 @@ export function Screen({ title, bar, action, back, refreshControl, children }: P
         </View>
         {children}
       </ScrollView>
+      {footer && <View style={[styles.footer, { borderColor: t.line, paddingBottom: 14 + (back ? bottom : 0) }]}>{footer}</View>}
     </View>
   );
 }
@@ -49,6 +52,7 @@ export function Screen({ title, bar, action, back, refreshControl, children }: P
 const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: 20, gap: 20 },
   wide: { padding: 40, gap: 28, width: '100%', maxWidth: 1200 },
+  footer: { borderTopWidth: 1, paddingHorizontal: 20, paddingTop: 14 },
   centred: { maxWidth: 760, alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   settings: { padding: 12, marginRight: -12 },

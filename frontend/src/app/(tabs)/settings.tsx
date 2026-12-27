@@ -1,12 +1,11 @@
-import { Link, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { zChangeNameRequest, zChangePasswordRequest } from '@/server/api/zod.gen';
 import { server, useSession } from '@/server/session';
 import { listKinds, listTitles } from '@/lists';
 import { Choices } from '@/ui/choices';
-import { Icon } from '@/ui/drawings';
 import { Button, Field, Problem, useSubmit } from '@/ui/form';
+import { PageLink } from '@/ui/pageLink';
 import { Screen } from '@/ui/screen';
 import { looks, setLook, useLook, useTheme } from '@/ui/theme';
 import { useForm } from '@/ui/useForm';
@@ -51,18 +50,6 @@ export default function Settings() {
         <Button quiet label="Log out" onPress={submit} disabled={busy} />
       </View>
     </Screen>
-  );
-}
-
-function PageLink({ href, label }: { href: Href; label: string }) {
-  const t = useTheme();
-  return (
-    <Link href={href} asChild>
-      <Pressable role="link" style={{ ...styles.list, borderColor: t.line }}>
-        <Text style={{ color: t.text, fontSize: 16 }}>{label}</Text>
-        <Icon name="open" colour={t.quiet} />
-      </Pressable>
-    </Link>
   );
 }
 
@@ -118,5 +105,4 @@ const styles = StyleSheet.create({
   form: { gap: 14, paddingVertical: 8 },
   section: { gap: 14, maxWidth: 460, marginBottom: 16 },
   heading: { fontSize: 19, fontWeight: '600' },
-  list: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, paddingBottom: 12 },
 });

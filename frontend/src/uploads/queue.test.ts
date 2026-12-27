@@ -76,7 +76,7 @@ it('says why a photo was refused, and goes on with the next one', async () => {
   await vi.advanceTimersByTimeAsync(0);
 
   expect(sent).toEqual(['a', 'b']);
-  expect(saved).toEqual([{ ...photo('a'), problem: 'This is not a photo.' }]);
+  expect(saved).toEqual([{ ...photo('a'), problem: 'This is not a photo.', isDuplicate: false }]);
 
   uploads.remove(saved[0]!);
   expect(saved).toEqual([]);
@@ -90,4 +90,21 @@ it('never sends a photo to another server', async () => {
 
   expect(sent).toEqual(['b']);
   expect(saved).toEqual([photo('a', 'work')]);
+});
+
+it('asks before adding a photo that is already in the closet', async () => {
+  const allowed: (boolean | undefined)[] = [];
+  send = async ({ allowDuplicate }) => {
+    allowed.push(allowDuplicate);
+    if (!allowDuplicate) throw new ServerError(409, 'This photo is already in your closet.');
+  };
+  const uploads = queue();
+  uploads.add([photo('a')]);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saved[0]).toMatchObject({ id: 'a', isDuplicate: true });
+
+  uploads.addAnyway(saved[0]!);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(allowed).toEqual([undefined, true]);
+  expect(saved).toEqual([]);
 });

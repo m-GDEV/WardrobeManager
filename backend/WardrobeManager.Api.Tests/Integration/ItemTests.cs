@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WardrobeManager.Api.Data;
@@ -119,6 +120,51 @@ public class ItemTests
         Assert.That(PhotoFolders(), Has.Length.EqualTo(2));
     }
 
+    [Test]
+    public async Task AnItemNeedsReviewUntilEverythingIsFilledIn()
+    {
+        var item = (await TestServer.UploadAsync(_client)).ItemId;
+        var lists = JsonNode.Parse(await _client.GetStringAsync("/api/lists"))!;
+        Guid First(string list) => lists[list]![0]!["id"]!.GetValue<Guid>();
+        var full = new Dictionary<string, object?>
+        {
+            ["name"] = "Coat", ["size"] = "M", ["categoryId"] = First("categories"), ["colourIds"] = new[] { First("colours") }, ["seasonIds"] = new[] { First("seasons") },
+        };
+
+        foreach (var missing in full.Keys)
+        {
+            var details = new Dictionary<string, object?>(full) { [missing] = missing.EndsWith("Ids") ? Array.Empty<Guid>() : null };
+            await ExpectAsync(204, _client.PutAsJsonAsync($"/api/items/{item}", details));
+            Assert.That((await ListAsync("/api/items")).Single().NeedsReview, Is.True, missing);
+        }
+
+        await ExpectAsync(204, _client.PutAsJsonAsync("/api/items/complete", new { itemIds = new[] { item }, isComplete = true }));
+        Assert.That((await ListAsync("/api/items")).Single().NeedsReview, Is.False);
+        await ExpectAsync(204, _client.PutAsJsonAsync("/api/items/complete", new { itemIds = new[] { item }, isComplete = false }));
+        Assert.That((await ListAsync("/api/items")).Single().NeedsReview, Is.True);
+        await ExpectAsync(204, _client.PutAsJsonAsync($"/api/items/{item}", full));
+        Assert.That((await ListAsync("/api/items")).Single().NeedsReview, Is.False);
+    }
+
+    [Test]
+    public async Task ManyItemsGetATypeTogetherOrNotAtAll()
+    {
+        Guid[] items = [(await TestServer.UploadAsync(_client)).ItemId, (await TestServer.UploadAsync(_client)).ItemId];
+        var type = JsonNode.Parse(await _client.GetStringAsync("/api/lists"))!["categories"]![0]!["id"]!.GetValue<Guid>();
+        Task<HttpResponseMessage> SetAsync(Guid[] itemIds, Guid categoryId) => _client.PutAsJsonAsync("/api/items/type", new { itemIds, categoryId });
+
+        Assert.That(await TestServer.GetProblemFieldAsync(await SetAsync([.. items, Guid.NewGuid()], type)), Is.EqualTo("ItemIds"));
+        Assert.That(await TestServer.GetProblemFieldAsync(await SetAsync(items, Guid.NewGuid())), Is.EqualTo("CategoryId"));
+        Assert.That((await ListAsync("/api/items")).Select(i => i.CategoryId), Is.All.Null);
+
+        await ExpectAsync(204, SetAsync([.. items, items[0]], type));
+        Assert.That((await ListAsync("/api/items")).Select(i => i.CategoryId), Is.All.EqualTo(type));
+
+        await GiveEverythingToSomeoneElseAsync();
+        Assert.That(await TestServer.GetProblemFieldAsync(await SetAsync(items, type)), Is.EqualTo("ItemIds"));
+        Assert.That(await TestServer.GetProblemFieldAsync(await _client.PutAsJsonAsync("/api/items/complete", new { itemIds = items, isComplete = true })), Is.EqualTo("ItemIds"));
+    }
+
     private static async Task ExpectAsync(int status, Task<HttpResponseMessage> sending)
     {
         var response = await sending;
@@ -129,7 +175,7 @@ public class ItemTests
     {
         using var body = new ByteArrayContent(await File.ReadAllBytesAsync(TestFiles.PathTo("Photos/transparent.png")));
         body.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        return await _client.PutAsync($"/api/uploads/{uploadId}?itemId={itemId}", body);
+        return await _client.PutAsync($"/api/uploads/{uploadId}?itemId={itemId}&allowDuplicate=true", body);
     }
 
     private async Task<UploadedPhoto> AddPhotoAsync(Guid itemId, Guid? uploadId = null)

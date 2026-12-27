@@ -98,12 +98,18 @@ export type ItemSummary = {
     seasonIds: Array<string>;
     isFavourite: boolean;
     deletedAt: null | string;
+    needsReview: boolean;
 };
 
 export type LogInRequest = {
     email: string;
     password: string;
     useCookie: boolean;
+};
+
+export type MarkCompleteRequest = {
+    itemIds: Array<string>;
+    isComplete: null | boolean;
 };
 
 export type Me = {
@@ -151,6 +157,11 @@ export type SeasonSummary = {
 export type ServerVersion = {
     current: number;
     oldestSupported: number;
+};
+
+export type SetTypeRequest = {
+    itemIds: Array<string>;
+    categoryId: null | string;
 };
 
 export type SetUpRequest = {
@@ -402,6 +413,7 @@ export type PutApiUploadsByUploadIdData = {
     };
     query?: {
         itemId?: string;
+        allowDuplicate?: boolean;
     };
     url: '/api/uploads/{uploadId}';
 };
@@ -419,6 +431,10 @@ export type PutApiUploadsByUploadIdErrors = {
      * Not Found
      */
     404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
     /**
      * Payload Too Large
      */
@@ -672,6 +688,56 @@ export type PutApiItemsByIdResponses = {
 };
 
 export type PutApiItemsByIdResponse = PutApiItemsByIdResponses[keyof PutApiItemsByIdResponses];
+
+export type PutApiItemsTypeData = {
+    body: SetTypeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/items/type';
+};
+
+export type PutApiItemsTypeErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+};
+
+export type PutApiItemsTypeError = PutApiItemsTypeErrors[keyof PutApiItemsTypeErrors];
+
+export type PutApiItemsTypeResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiItemsTypeResponse = PutApiItemsTypeResponses[keyof PutApiItemsTypeResponses];
+
+export type PutApiItemsCompleteData = {
+    body: MarkCompleteRequest;
+    path?: never;
+    query?: never;
+    url: '/api/items/complete';
+};
+
+export type PutApiItemsCompleteErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+};
+
+export type PutApiItemsCompleteError = PutApiItemsCompleteErrors[keyof PutApiItemsCompleteErrors];
+
+export type PutApiItemsCompleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiItemsCompleteResponse = PutApiItemsCompleteResponses[keyof PutApiItemsCompleteResponses];
 
 export type PutApiItemsByIdFavouriteData = {
     body: FavouriteItemRequest;

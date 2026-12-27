@@ -50,7 +50,7 @@ public sealed class TestServer(string? dataFolder = null) : WebApplicationFactor
     {
         using var body = new ByteArrayContent(await File.ReadAllBytesAsync(TestFiles.PathTo($"Photos/{file}")));
         body.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        var response = await client.PutAsync($"/api/uploads/{uploadId ?? Guid.NewGuid()}", body);
+        var response = await client.PutAsync($"/api/uploads/{uploadId ?? Guid.NewGuid()}?allowDuplicate=true", body);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UploadedPhoto>())!;
     }

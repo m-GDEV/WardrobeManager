@@ -85,13 +85,19 @@ export const zItemSummary = z.object({
     colourIds: z.array(z.uuid()),
     seasonIds: z.array(z.uuid()),
     isFavourite: z.boolean(),
-    deletedAt: z.nullable(z.iso.datetime())
+    deletedAt: z.nullable(z.iso.datetime()),
+    needsReview: z.boolean()
 });
 
 export const zLogInRequest = z.object({
     email: z.string().check(z.maxLength(256), z.regex(/\S/)),
     password: z.string().check(z.maxLength(128), z.regex(/\S/)),
     useCookie: z.boolean()
+});
+
+export const zMarkCompleteRequest = z.object({
+    itemIds: z.array(z.uuid()).check(z.minLength(1), z.maxLength(500)),
+    isComplete: z.nullable(z.boolean())
 });
 
 export const zMe = z.object({
@@ -159,6 +165,11 @@ export const zAllLists = z.object({
 export const zServerVersion = z.object({
     current: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
     oldestSupported: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zSetTypeRequest = z.object({
+    itemIds: z.array(z.uuid()).check(z.minLength(1), z.maxLength(500)),
+    categoryId: z.nullable(z.uuid().check(z.regex(/\S/)))
 });
 
 export const zSetUpRequest = z.object({
@@ -244,7 +255,8 @@ export const zPutApiUploadsByUploadIdPath = z.object({
 });
 
 export const zPutApiUploadsByUploadIdQuery = z.object({
-    itemId: z.optional(z.uuid())
+    itemId: z.optional(z.uuid()),
+    allowDuplicate: z.optional(z.boolean())
 });
 
 /**
@@ -320,6 +332,20 @@ export const zPutApiItemsByIdPath = z.object({
  * No Content
  */
 export const zPutApiItemsByIdResponse = z.void();
+
+export const zPutApiItemsTypeBody = zSetTypeRequest;
+
+/**
+ * No Content
+ */
+export const zPutApiItemsTypeResponse = z.void();
+
+export const zPutApiItemsCompleteBody = zMarkCompleteRequest;
+
+/**
+ * No Content
+ */
+export const zPutApiItemsCompleteResponse = z.void();
 
 export const zPutApiItemsByIdFavouriteBody = zFavouriteItemRequest;
 
