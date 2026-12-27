@@ -93,6 +93,7 @@ export type ItemDetails = {
     colourIds: Array<string>;
     seasonIds: Array<string>;
     photos: Array<PhotoSummary>;
+    outfits: number;
 };
 
 export type ItemSummary = {
@@ -129,6 +130,13 @@ export type Me = {
     removeBackgroundsByDefault: boolean;
 };
 
+export type OutfitDetails = {
+    id: string;
+    name: null | string;
+    createdAt: string;
+    items: Array<ItemSummary>;
+};
+
 export type PhotoSummary = {
     id: string;
     width: number;
@@ -155,6 +163,15 @@ export type RenameCategoryRequest = {
 export type SaveColourRequest = {
     name: string;
     hex: string;
+};
+
+export type SavedOutfit = {
+    id: string;
+};
+
+export type SaveOutfitRequest = {
+    name: null | string;
+    itemIds: Array<string>;
 };
 
 export type SaveSeasonRequest = {
@@ -961,6 +978,157 @@ export type GetApiListsResponses = {
 };
 
 export type GetApiListsResponse = GetApiListsResponses[keyof GetApiListsResponses];
+
+export type GetApiOutfitsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/outfits';
+};
+
+export type GetApiOutfitsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiOutfitsError = GetApiOutfitsErrors[keyof GetApiOutfitsErrors];
+
+export type GetApiOutfitsResponses = {
+    /**
+     * OK
+     */
+    200: Array<OutfitDetails>;
+};
+
+export type GetApiOutfitsResponse = GetApiOutfitsResponses[keyof GetApiOutfitsResponses];
+
+export type PostApiOutfitsData = {
+    body: SaveOutfitRequest;
+    path?: never;
+    query?: never;
+    url: '/api/outfits';
+};
+
+export type PostApiOutfitsErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PostApiOutfitsError = PostApiOutfitsErrors[keyof PostApiOutfitsErrors];
+
+export type PostApiOutfitsResponses = {
+    /**
+     * OK
+     */
+    200: SavedOutfit;
+};
+
+export type PostApiOutfitsResponse = PostApiOutfitsResponses[keyof PostApiOutfitsResponses];
+
+export type DeleteApiOutfitsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/outfits/{id}';
+};
+
+export type DeleteApiOutfitsByIdErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteApiOutfitsByIdError = DeleteApiOutfitsByIdErrors[keyof DeleteApiOutfitsByIdErrors];
+
+export type DeleteApiOutfitsByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiOutfitsByIdResponse = DeleteApiOutfitsByIdResponses[keyof DeleteApiOutfitsByIdResponses];
+
+export type GetApiOutfitsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/outfits/{id}';
+};
+
+export type GetApiOutfitsByIdErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetApiOutfitsByIdError = GetApiOutfitsByIdErrors[keyof GetApiOutfitsByIdErrors];
+
+export type GetApiOutfitsByIdResponses = {
+    /**
+     * OK
+     */
+    200: OutfitDetails;
+};
+
+export type GetApiOutfitsByIdResponse = GetApiOutfitsByIdResponses[keyof GetApiOutfitsByIdResponses];
+
+export type PutApiOutfitsByIdData = {
+    body: SaveOutfitRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/outfits/{id}';
+};
+
+export type PutApiOutfitsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiOutfitsByIdError = PutApiOutfitsByIdErrors[keyof PutApiOutfitsByIdErrors];
+
+export type PutApiOutfitsByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiOutfitsByIdResponse = PutApiOutfitsByIdResponses[keyof PutApiOutfitsByIdResponses];
 
 export type GetApiExportData = {
     body?: never;

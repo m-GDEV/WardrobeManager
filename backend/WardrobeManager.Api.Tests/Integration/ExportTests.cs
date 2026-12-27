@@ -26,6 +26,8 @@ public class ExportTests
             seasonIds = new[] { lists.Seasons[3].Id, lists.Seasons[2].Id },
         });
 
+        await client.PostAsJsonAsync("/api/outfits", new { name = "Cold day", itemIds = new[] { coat.ItemId } });
+
         var response = await client.GetAsync("/api/export");
         Assert.That(response.Content.Headers.ContentDisposition!.FileName, Does.Match(@"^""?wardrobe-\d{4}-\d\d-\d\d\.zip""?$"));
         await using var zip = new ZipArchive(await response.Content.ReadAsStreamAsync());
@@ -40,6 +42,7 @@ public class ExportTests
         Assert.That(item["colours"]!.ToJsonString(), Is.EqualTo("[\"Navy\"]"));
         Assert.That(item["seasons"]!.ToJsonString(), Is.EqualTo("[\"Autumn\",\"Winter\"]"));
         Assert.That(item["photos"]![0]!.GetValue<string>(), Is.EqualTo("photos/0001-ete-coat-1.png"));
+        Assert.That((data["outfits"]![0]!["name"]!.GetValue<string>(), data["outfits"]![0]!["itemNumbers"]!.ToJsonString()), Is.EqualTo(("Cold day", "[1]")));
         Assert.That(data["items"]![1]!["deletedAt"], Is.Not.Null);
         Assert.That((data["types"]!.AsArray().Count, data["colours"]!.AsArray().Count, data["seasons"]!.AsArray().Count),
             Is.EqualTo((lists.Categories.Length, lists.Colours.Length, lists.Seasons.Length)));

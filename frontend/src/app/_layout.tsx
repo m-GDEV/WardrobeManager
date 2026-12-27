@@ -59,6 +59,9 @@ function Screens() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="item/[id]/index" />
           <Stack.Screen name="item/[id]/edit" />
+          <Stack.Screen name="outfit/new" />
+          <Stack.Screen name="outfit/[id]/index" />
+          <Stack.Screen name="outfit/[id]/edit" />
           <Stack.Screen name="review/index" />
           <Stack.Screen name="review/details" />
           <Stack.Screen name="deleted" />

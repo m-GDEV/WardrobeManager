@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "10"
+    "version": "11"
   },
   "paths": {
     "/example": {

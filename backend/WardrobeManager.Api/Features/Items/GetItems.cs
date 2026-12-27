@@ -23,16 +23,17 @@ public static class GetItems
     private static Task<ItemSummary[]> FindAsync(ClaimsPrincipal login, AppDb db, bool isDeleted, CancellationToken stop)
     {
         var userId = login.GetUserId();
-        return (
-            from item in db.Items
-            where item.UserId == userId && item.DeletedAt != null == isDeleted
-            // DeletedAt is empty for all items in the closet, so it only sorts the deleted ones.
-            orderby item.DeletedAt descending, item.CreatedAt descending, item.Id
-            from photo in item.Photos.OrderBy(p => p.SortOrder).Take(1)
-            select new ItemSummary(item.Id, photo.Id, photo.Width, photo.Height, item.CreatedAt, item.Name, item.CategoryId, item.Size,
-                item.Colours.Select(c => c.ColourId).ToArray(), item.Seasons.Select(s => s.SeasonId).ToArray(), item.IsFavourite, item.DeletedAt,
-                // Notes are left out on purpose. Most clothes don't need any.
-                !item.IsMarkedComplete && (item.CategoryId == null || item.Name == null || item.Size == null || item.Colours.Count == 0 || item.Seasons.Count == 0), photo.Background))
+        return Summarise(db.Items.Where(i => i.UserId == userId && i.DeletedAt != null == isDeleted)
+                // DeletedAt is empty for all items in the closet, so it only sorts the deleted ones.
+                .OrderByDescending(i => i.DeletedAt).ThenByDescending(i => i.CreatedAt).ThenBy(i => i.Id))
             .AsSplitQuery().ToArrayAsync(stop);
     }
+
+    internal static IQueryable<ItemSummary> Summarise(IQueryable<Item> items) =>
+        from item in items
+        from photo in item.Photos.OrderBy(p => p.SortOrder).Take(1)
+        select new ItemSummary(item.Id, photo.Id, photo.Width, photo.Height, item.CreatedAt, item.Name, item.CategoryId, item.Size,
+            item.Colours.Select(c => c.ColourId).ToArray(), item.Seasons.Select(s => s.SeasonId).ToArray(), item.IsFavourite, item.DeletedAt,
+            // Notes are left out on purpose. Most clothes don't need any.
+            !item.IsMarkedComplete && (item.CategoryId == null || item.Name == null || item.Size == null || item.Colours.Count == 0 || item.Seasons.Count == 0), photo.Background);
 }
