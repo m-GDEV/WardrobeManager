@@ -20,6 +20,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
     public DbSet<PlannedOutfitItem> PlannedOutfitItems => Set<PlannedOutfitItem>();
     public DbSet<PreferredCombination> PreferredCombinations => Set<PreferredCombination>();
     public DbSet<PreferredCombinationItem> PreferredCombinationItems => Set<PreferredCombinationItem>();
+    public DbSet<LogEntry> LogEntries => Set<LogEntry>();
 
     // SQLite forgets that a time is UTC, and then the app would read it as local time.
     protected override void ConfigureConventions(ModelConfigurationBuilder conventions) =>
@@ -178,6 +179,22 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
             link.HasKey(l => new { l.PreferredCombinationId, l.ItemId });
             link.HasOne<PreferredCombination>().WithMany(c => c.Items).HasForeignKey(l => new { l.PreferredCombinationId, l.UserId }).HasPrincipalKey(c => new { c.Id, c.UserId });
             link.HasOne<Item>().WithMany().HasForeignKey(l => new { l.ItemId, l.UserId }).HasPrincipalKey(i => new { i.Id, i.UserId });
+        });
+
+        model.Entity<LogEntry>(entry =>
+        {
+            entry.ToTable("LogEntry", t =>
+            {
+                t.HasCheckConstraint("CK_LogEntry_Severity", "Severity IN ('Info', 'Warning', 'Error')");
+                t.HasCheckConstraint("CK_LogEntry_Origin", "Origin IN ('Frontend', 'Backend')");
+                t.HasCheckConstraint("CK_LogEntry_Message", $"length(Message) BETWEEN 1 AND {LogEntry.MessageMaxLength}");
+                t.HasCheckConstraint("CK_LogEntry_Details", $"length(Details) BETWEEN 1 AND {LogEntry.DetailsMaxLength}");
+            });
+            entry.Property(e => e.Id).ValueGeneratedNever();
+            entry.Property(e => e.Severity).HasConversion<string>();
+            entry.Property(e => e.Origin).HasConversion<string>();
+            entry.HasOne<User>().WithMany().HasForeignKey(e => e.UserId);
+            entry.HasIndex(e => e.CreatedAt);
         });
 
         // Identity's login code expects these three, even though they stay empty for now.

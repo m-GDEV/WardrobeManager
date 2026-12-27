@@ -132,6 +132,10 @@ export type LogInRequest = {
     useCookie: boolean;
 };
 
+export type LogOrigin = 'frontend' | 'backend';
+
+export type LogSeverity = 'info' | 'warning' | 'error';
+
 export type MarkCompleteRequest = {
     itemIds: Array<string>;
     isComplete: null | boolean;
@@ -178,6 +182,15 @@ export type PlanOutfitRequest = {
     itemIds: null | Array<string>;
 };
 
+export type Problem = {
+    id: string;
+    createdAt: string;
+    severity: LogSeverity;
+    origin: LogOrigin;
+    message: string;
+    details: null | string;
+};
+
 export type ProblemDetails = {
     type?: null | string;
     title?: null | string;
@@ -192,6 +205,12 @@ export type RefreshLoginRequest = {
 
 export type RenameCategoryRequest = {
     name: string;
+};
+
+export type ReportProblemRequest = {
+    severity: null | LogSeverity;
+    message: string;
+    details: null | string;
 };
 
 export type SaveColourRequest = {
@@ -1823,3 +1842,57 @@ export type PutApiSeasonsByIdResponses = {
 };
 
 export type PutApiSeasonsByIdResponse = PutApiSeasonsByIdResponses[keyof PutApiSeasonsByIdResponses];
+
+export type GetApiProblemsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/problems';
+};
+
+export type GetApiProblemsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiProblemsError = GetApiProblemsErrors[keyof GetApiProblemsErrors];
+
+export type GetApiProblemsResponses = {
+    /**
+     * OK
+     */
+    200: Array<Problem>;
+};
+
+export type GetApiProblemsResponse = GetApiProblemsResponses[keyof GetApiProblemsResponses];
+
+export type PostApiProblemsData = {
+    body: ReportProblemRequest;
+    path?: never;
+    query?: never;
+    url: '/api/problems';
+};
+
+export type PostApiProblemsErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PostApiProblemsError = PostApiProblemsErrors[keyof PostApiProblemsErrors];
+
+export type PostApiProblemsResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PostApiProblemsResponse = PostApiProblemsResponses[keyof PostApiProblemsResponses];

@@ -7,6 +7,7 @@ using WardrobeManager.Api.Features.Lists;
 using WardrobeManager.Api.Features.Outfits;
 using WardrobeManager.Api.Features.Photos;
 using WardrobeManager.Api.Features.Plans;
+using WardrobeManager.Api.Features.Problems;
 using WardrobeManager.Api.Features.Versions;
 using WardrobeManager.Api.Infrastructure;
 
@@ -20,6 +21,10 @@ builder.AddLogin();
 builder.AddApiDescription();
 builder.AddWebsite();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<ProblemLog>();
+builder.Services.AddSingleton<ILoggerProvider>(services => services.GetRequiredService<ProblemLog>());
+builder.Services.AddHostedService<ProblemWriter>();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
@@ -80,6 +85,7 @@ ExportCloset.Map(api);
 Categories.Map(api);
 Colours.Map(api);
 Seasons.Map(api);
+Problems.Map(api);
 
 await app.RunAsync();
 return 0;

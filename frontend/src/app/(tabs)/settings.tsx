@@ -50,6 +50,12 @@ export default function Settings() {
           <Problem>{backgroundProblem}</Problem>
         </View>
       )}
+      {isWeb && (
+        <View style={styles.section}>
+          <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Your server</Text>
+          <PageLink href="/problems" label="Problems" />
+        </View>
+      )}
       <View style={styles.section}>
         <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Account</Text>
         {state.at === 'home' && (

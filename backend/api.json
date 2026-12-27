@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "15"
+    "version": "16"
   },
   "paths": {
     "/api/version": {
@@ -2438,6 +2438,78 @@
           }
         }
       }
+    },
+    "/api/problems": {
+      "get": {
+        "tags": [
+          "WardrobeManager.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Problem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Problems"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportProblemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3001,6 +3073,19 @@
           }
         }
       },
+      "LogOrigin": {
+        "enum": [
+          "frontend",
+          "backend"
+        ]
+      },
+      "LogSeverity": {
+        "enum": [
+          "info",
+          "warning",
+          "error"
+        ]
+      },
       "MarkCompleteRequest": {
         "required": [
           "itemIds",
@@ -3198,6 +3283,42 @@
           }
         }
       },
+      "Problem": {
+        "required": [
+          "id",
+          "createdAt",
+          "severity",
+          "origin",
+          "message",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/LogSeverity"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/LogOrigin"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -3257,6 +3378,38 @@
             "maxLength": 50,
             "pattern": "\\S",
             "type": "string"
+          }
+        }
+      },
+      "ReportProblemRequest": {
+        "required": [
+          "severity",
+          "message",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "severity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogSeverity"
+              }
+            ]
+          },
+          "message": {
+            "maxLength": 500,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "details": {
+            "maxLength": 8000,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3603,6 +3756,9 @@
     },
     {
       "name": "LogIn"
+    },
+    {
+      "name": "Problems"
     },
     {
       "name": "RefreshLogin"

@@ -1,8 +1,9 @@
 import { DMSerifDisplay_400Regular, useFonts } from '@expo-google-fonts/dm-serif-display';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
-import { isWeb, SessionProvider, useSession } from '@/server/session';
+import { isWeb, reports, SessionProvider, useSession } from '@/server/session';
 import { Button, Page } from '@/ui/form';
 import { useIsDark, useSystemColours, useTheme } from '@/ui/theme';
 
@@ -11,6 +12,16 @@ export default function Layout() {
     <SessionProvider>
       <Screens />
     </SessionProvider>
+  );
+}
+
+/** Shows instead of an empty page when a screen breaks. Trying again starts the app over, which ends on Today. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reports.add(error), [error]);
+  return (
+    <Page title="Something broke" intro="Your clothes are safe. This is a mistake in the app, and it's now in the list of problems on the website.">
+      <Button label="Go to Today" onPress={retry} />
+    </Page>
   );
 }
 
@@ -74,6 +85,7 @@ function Screens() {
           <Stack.Screen name="review/details" />
           <Stack.Screen name="deleted" />
           <Stack.Screen name="lists/[kind]" />
+          <Stack.Screen name="problems" />
         </Stack.Protected>
         <Stack.Protected guard={state.at === 'logIn'}><Stack.Screen name="login" /></Stack.Protected>
         <Stack.Protected guard={state.at === 'setUp'}><Stack.Screen name="setup" /></Stack.Protected>

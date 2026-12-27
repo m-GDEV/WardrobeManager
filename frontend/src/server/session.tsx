@@ -4,6 +4,8 @@ import { findServer } from './address';
 import type { ChangeNameRequest, Me, SetUpRequest } from './api/types.gen';
 import { createClient, NoConnection, ServerError } from './client';
 import { offline } from './offline';
+import { onCrash } from './onCrash';
+import { createReports } from './reports';
 import { store } from './store';
 import { compareVersions } from './version';
 
@@ -21,6 +23,9 @@ function updateCopy(delay = 5000) {
 }
 
 export const server = createClient({ store, address, useCookie: isWeb, changed: updateCopy });
+
+export const reports = createReports(store, (report) => server.post('/api/problems', report));
+onCrash(reports.add);
 
 /** Without an answer from the server, the user can still look around in what the phone kept. */
 function stateFromCopy(): State | undefined {
@@ -73,8 +78,12 @@ function useSessionValue() {
   const isHome = state.at === 'home';
   useEffect(() => {
     if (!isHome) return;
-    const opened = AppState.addEventListener('change', (now) => { if (now === 'active') updateCopy(1000); });
-    return () => opened.remove();
+    reports.start();
+    const opened = AppState.addEventListener('change', (now) => { if (now !== 'active') return;
+      updateCopy(1000);
+      reports.start();
+    });
+    return () => { reports.stop(); opened.remove(); };
   }, [isHome]);
 
   return useMemo(() => ({
