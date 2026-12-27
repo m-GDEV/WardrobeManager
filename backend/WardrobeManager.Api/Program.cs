@@ -4,7 +4,11 @@ using WardrobeManager.Api.Features.Photos;
 using WardrobeManager.Api.Features.Versions;
 using WardrobeManager.Api.Infrastructure;
 
+var isPasswordReset = args is [ResetPassword.Command];
+
 var builder = WebApplication.CreateBuilder(args);
+// Otherwise the new password gets lost between log lines.
+if (isPasswordReset) builder.Logging.ClearProviders();
 builder.AddDatabase();
 builder.AddLogin();
 builder.AddApiDescription();
@@ -19,7 +23,12 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins("http://localhost:8081").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
 var app = builder.Build();
+
+// Runs next to the server that's already running, so it must not upgrade the database or clean up unfinished uploads.
+if (isPasswordReset) return await ResetPassword.RunAsync(app.Services, Console.Out);
+
 await app.UpgradeDatabaseAsync();
+app.Services.GetRequiredService<PhotoStore>();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -27,6 +36,7 @@ app.UseWebsite();
 if (app.Environment.IsDevelopment()) app.UseCors();
 app.UseVersionCheck();
 app.UseAuthentication();
+app.UseLoginCheck();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");
@@ -40,8 +50,11 @@ LogIn.Map(api);
 RefreshLogin.Map(api);
 LogOut.Map(api);
 GetMe.Map(api);
+ChangeName.Map(api);
+ChangePassword.Map(api);
 UploadPhoto.Map(api);
 GetPhoto.Map(api);
 GetItems.Map(api);
 
-app.Run();
+await app.RunAsync();
+return 0;

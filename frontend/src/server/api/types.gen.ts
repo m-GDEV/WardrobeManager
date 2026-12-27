@@ -11,6 +11,15 @@ export type AccessTokenResponse = {
     refreshToken: string;
 };
 
+export type ChangeNameRequest = {
+    name: string;
+};
+
+export type ChangePasswordRequest = {
+    currentPassword: string;
+    newPassword: string;
+};
+
 export type HttpValidationProblemDetails = {
     type?: null | string;
     title?: null | string;
@@ -228,6 +237,68 @@ export type GetApiMeResponses = {
 };
 
 export type GetApiMeResponse = GetApiMeResponses[keyof GetApiMeResponses];
+
+export type PutApiMeNameData = {
+    body: ChangeNameRequest;
+    path?: never;
+    query?: never;
+    url: '/api/me/name';
+};
+
+export type PutApiMeNameErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PutApiMeNameError = PutApiMeNameErrors[keyof PutApiMeNameErrors];
+
+export type PutApiMeNameResponses = {
+    /**
+     * OK
+     */
+    200: Me;
+};
+
+export type PutApiMeNameResponse = PutApiMeNameResponses[keyof PutApiMeNameResponses];
+
+export type PutApiMePasswordData = {
+    body: ChangePasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/me/password';
+};
+
+export type PutApiMePasswordErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+};
+
+export type PutApiMePasswordError = PutApiMePasswordErrors[keyof PutApiMePasswordErrors];
+
+export type PutApiMePasswordResponses = {
+    /**
+     * OK
+     */
+    200: AccessTokenResponse;
+};
+
+export type PutApiMePasswordResponse = PutApiMePasswordResponses[keyof PutApiMePasswordResponses];
 
 export type PutApiUploadsByUploadIdData = {
     body: Stream;

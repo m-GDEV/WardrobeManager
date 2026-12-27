@@ -12,7 +12,7 @@ namespace WardrobeManager.Api.Infrastructure;
 public static class ApiVersion
 {
     /// <summary>Raise this when the API changes in any way.</summary>
-    public const int Current = 3;
+    public const int Current = 4;
 
     /// <summary>Raise this to <see cref="Current"/> when a change breaks older apps.</summary>
     public const int OldestSupported = 2;

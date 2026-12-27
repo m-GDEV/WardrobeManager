@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import { Platform } from 'react-native';
 import { findServer } from './address';
-import type { Me, SetUpRequest } from './api/types.gen';
+import type { ChangeNameRequest, Me, SetUpRequest } from './api/types.gen';
 import { createClient, ServerError } from './client';
 import { store } from './store';
 import { compareVersions } from './version';
@@ -76,6 +76,10 @@ function useSessionValue() {
     async logIn(email: string, password: string) {
       await server.logIn(email, password);
       await refresh();
+    },
+    async changeName(change: ChangeNameRequest) {
+      const me = await server.changeName(change);
+      setState((now) => (now.at === 'home' ? { ...now, me } : now));
     },
     async logOut() {
       await server.logOut();

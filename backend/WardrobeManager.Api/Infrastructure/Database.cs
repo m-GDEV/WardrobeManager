@@ -13,7 +13,7 @@ public static class Database
 
         builder.Services.AddDbContext<AppDb>(o => o.UseSqlite($"Data Source={Path.Combine(folder, "wardrobe.db")}"));
 
-        builder.Services.AddSingleton(new PhotoStore(folder));
+        builder.Services.AddSingleton(_ => new PhotoStore(folder));
         builder.Services.AddSingleton<PhotoReader>();
 
         // Logins are encrypted with these keys. Without a fixed place, every restart or new container logs everyone out.

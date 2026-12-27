@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +24,10 @@ public class BadDataTests
     public async Task BadDataIsRefused(string method, string address)
     {
         await using var server = new TestServer();
-        var client = server.CreateClient();
+        // Most endpoints need a login. Setup only works without an account.
+        var client = address == "/api/setup" ? server.CreateClient() : await server.SetUpAsync();
+        if (address != "/api/setup") await TestServer.LogInAsync(client, useCookie: true);
+        var before = await GetUsersAsync(server);
         var schema = Api["paths"]![address]![method.ToLowerInvariant()]!["requestBody"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>();
         var fields = Api["components"]!["schemas"]![schema.Split('/')[^1]]!["properties"]!.AsObject().Select(p => p.Key).ToArray();
 
@@ -47,8 +51,13 @@ public class BadDataTests
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), $"{body[..Math.Min(body.Length, 80)]}");
         }
 
+        Assert.That(await GetUsersAsync(server), Is.EqualTo(before));
+    }
+
+    private static async Task<string> GetUsersAsync(TestServer server)
+    {
         await using var scope = server.Services.CreateAsyncScope();
-        Assert.That(await scope.ServiceProvider.GetRequiredService<AppDb>().Users.AnyAsync(), Is.False);
+        return JsonSerializer.Serialize(await scope.ServiceProvider.GetRequiredService<AppDb>().Users.AsNoTracking().ToArrayAsync());
     }
 
     private static string Fill(string[] fields, Func<string, JsonNode?> value) =>

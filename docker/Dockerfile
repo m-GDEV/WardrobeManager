@@ -25,6 +25,10 @@ WORKDIR /app
 COPY --from=server /app ./
 COPY --from=website /src/dist ./wwwroot
 
+# A short command for people who forgot their password.
+RUN printf '#!/bin/sh\ncd /app && exec dotnet WardrobeManager.Api.dll reset-password\n' > /usr/local/bin/reset-password \
+  && chmod +x /usr/local/bin/reset-password
+
 # The server doesn't run as root, so the data folder has to belong to the user it does run as.
 RUN mkdir /data && chown $APP_UID /data
 ENV DataFolder=/data
