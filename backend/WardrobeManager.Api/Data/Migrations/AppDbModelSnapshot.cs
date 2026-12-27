@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225110424_AddPreferredCombinations";
+    public override string LastMigrationId => "20261225111005_AddOwnershipStatus";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -177,6 +177,13 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.Property<string>("Notes")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("Ownership")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("Owned")
+                    .HasColumnName("OwnershipStatus");
+
                 b.Property<string>("Size")
                     .HasColumnType("TEXT");
 
@@ -194,6 +201,8 @@ partial class AppDbModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_Item_Name", "length(trim(Name)) BETWEEN 1 AND 100");
 
                         t.HasCheckConstraint("CK_Item_Notes", "length(trim(Notes)) BETWEEN 1 AND 2000");
+
+                        t.HasCheckConstraint("CK_Item_OwnershipStatus", "OwnershipStatus IN ('Owned', 'Considering')");
 
                         t.HasCheckConstraint("CK_Item_Size", "length(trim(Size)) BETWEEN 1 AND 30");
                     });

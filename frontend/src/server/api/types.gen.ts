@@ -106,6 +106,7 @@ export type ItemDetails = {
     days: number;
     timesWorn: number;
     lastWorn: null | string;
+    ownership: OwnershipStatus;
 };
 
 export type ItemSummary = {
@@ -148,6 +149,8 @@ export type OutfitDetails = {
     createdAt: string;
     items: Array<ItemSummary>;
 };
+
+export type OwnershipStatus = 'owned' | 'considering';
 
 export type PhotoSummary = {
     id: string;
@@ -488,6 +491,7 @@ export type PutApiUploadsByUploadIdData = {
         itemId?: string;
         allowDuplicate?: boolean;
         removeBackground?: boolean;
+        isConsidering?: boolean;
     };
     url: '/api/uploads/{uploadId}';
 };
@@ -761,6 +765,31 @@ export type GetApiItemsDeletedResponses = {
 
 export type GetApiItemsDeletedResponse = GetApiItemsDeletedResponses[keyof GetApiItemsDeletedResponses];
 
+export type GetApiItemsConsideringData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/items/considering';
+};
+
+export type GetApiItemsConsideringErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiItemsConsideringError = GetApiItemsConsideringErrors[keyof GetApiItemsConsideringErrors];
+
+export type GetApiItemsConsideringResponses = {
+    /**
+     * OK
+     */
+    200: Array<ItemSummary>;
+};
+
+export type GetApiItemsConsideringResponse = GetApiItemsConsideringResponses[keyof GetApiItemsConsideringResponses];
+
 export type DeleteApiItemsByIdData = {
     body?: never;
     path: {
@@ -936,6 +965,37 @@ export type PutApiItemsByIdFavouriteResponses = {
 };
 
 export type PutApiItemsByIdFavouriteResponse = PutApiItemsByIdFavouriteResponses[keyof PutApiItemsByIdFavouriteResponses];
+
+export type PostApiItemsByIdBoughtData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/items/{id}/bought';
+};
+
+export type PostApiItemsByIdBoughtErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostApiItemsByIdBoughtError = PostApiItemsByIdBoughtErrors[keyof PostApiItemsByIdBoughtErrors];
+
+export type PostApiItemsByIdBoughtResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PostApiItemsByIdBoughtResponse = PostApiItemsByIdBoughtResponses[keyof PostApiItemsByIdBoughtResponses];
 
 export type PostApiItemsByIdRestoreData = {
     body?: never;

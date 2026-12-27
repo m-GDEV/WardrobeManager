@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "13"
+    "version": "14"
   },
   "paths": {
     "/api/version": {
@@ -352,6 +352,13 @@
           },
           {
             "name": "removeBackground",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "isConsidering",
             "in": "query",
             "schema": {
               "type": "boolean"
@@ -822,6 +829,38 @@
         }
       }
     },
+    "/api/items/considering": {
+      "get": {
+        "tags": [
+          "WardrobeManager.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ItemSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/items/{id}": {
       "get": {
         "tags": [
@@ -1072,6 +1111,49 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/items/{id}/bought": {
+      "post": {
+        "tags": [
+          "BuyItem"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -2672,7 +2754,8 @@
           "outfits",
           "days",
           "timesWorn",
-          "lastWorn"
+          "lastWorn",
+          "ownership"
         ],
         "type": "object",
         "properties": {
@@ -2757,6 +2840,9 @@
               "string"
             ],
             "format": "date"
+          },
+          "ownership": {
+            "$ref": "#/components/schemas/OwnershipStatus"
           }
         }
       },
@@ -2946,6 +3032,12 @@
             }
           }
         }
+      },
+      "OwnershipStatus": {
+        "enum": [
+          "owned",
+          "considering"
+        ]
       },
       "PhotoSummary": {
         "required": [
@@ -3424,6 +3516,9 @@
   "tags": [
     {
       "name": "ArrangePhotos"
+    },
+    {
+      "name": "BuyItem"
     },
     {
       "name": "Categories"

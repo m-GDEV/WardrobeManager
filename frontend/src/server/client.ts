@@ -118,7 +118,7 @@ export function createClient({ store, address, useCookie, fetch: sendNow = fetch
 
   /** Sending a photo works differently on the phone and in a browser, so the caller does that part. */
   async function upload(path: string, transfer: (url: string, headers: Record<string, string>) => Promise<Response>) {
-    await withLogin(async (login) => {
+    return withLogin(async (login) => {
       try {
         return await transfer(address() + path, { 'Api-Version': String(apiVersion), ...login });
       } catch {

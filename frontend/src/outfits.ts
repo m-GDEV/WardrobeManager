@@ -16,7 +16,7 @@ export const newRow = (kind: Kind, itemId: string): Row => ({ key: String(++last
 
 export function kindFinder(lists: AllLists) {
   const groupOf = new Map(lists.categories.map(({ id, group }) => [id, group]));
-  return (item: ItemSummary): Kind => (item.categoryId && groupOf.get(item.categoryId)) || 'none';
+  return (item: Pick<ItemSummary, 'categoryId'>): Kind => (item.categoryId && groupOf.get(item.categoryId)) || 'none';
 }
 
 export const sortRows = (rows: Row[]) => rows.toSorted((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
@@ -26,13 +26,13 @@ export function sortItems(items: ItemSummary[], lists: AllLists) {
   return items.toSorted((a, b) => kinds.indexOf(kindOf(a)) - kinds.indexOf(kindOf(b)));
 }
 
-export const rowsOf = (items: ItemSummary[], lists: AllLists) => {
+export const rowsOf = (items: Pick<ItemSummary, 'id' | 'categoryId'>[], lists: AllLists) => {
   const kindOf = kindFinder(lists);
   return sortRows(items.map((item) => newRow(kindOf(item), item.id)));
 };
 
 /** A new outfit starts with a top, a bottom and shoes, or a one-piece and shoes. */
-export function newRows(closet: ItemSummary[], lists: AllLists, first?: ItemSummary): Row[] {
+export function newRows(closet: ItemSummary[], lists: AllLists, first?: Pick<ItemSummary, 'id' | 'categoryId'>): Row[] {
   const kindOf = kindFinder(lists);
   const firstKind = first && kindOf(first);
   const body: Kind[] = firstKind === 'onePiece' ? ['shoe'] : ['top', 'bottom', 'shoe'];

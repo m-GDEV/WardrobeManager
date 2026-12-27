@@ -51,11 +51,11 @@ public sealed class TestServer(string? dataFolder = null) : WebApplicationFactor
     }
 
     /// <summary>Adds an item with a small photo.</summary>
-    public static async Task<UploadedPhoto> UploadAsync(HttpClient client, Guid? uploadId = null, string file = "transparent.png")
+    public static async Task<UploadedPhoto> UploadAsync(HttpClient client, Guid? uploadId = null, string file = "transparent.png", bool isConsidering = false)
     {
         using var body = new ByteArrayContent(await File.ReadAllBytesAsync(TestFiles.PathTo($"Photos/{file}")));
         body.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        var response = await client.PutAsync($"/api/uploads/{uploadId ?? Guid.NewGuid()}?allowDuplicate=true", body);
+        var response = await client.PutAsync($"/api/uploads/{uploadId ?? Guid.NewGuid()}?allowDuplicate=true&isConsidering={isConsidering}", body);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UploadedPhoto>())!;
     }

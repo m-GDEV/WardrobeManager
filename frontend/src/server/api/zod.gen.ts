@@ -138,6 +138,8 @@ export const zOutfitDetails = z.object({
     items: z.array(zItemSummary)
 });
 
+export const zOwnershipStatus = z.enum(['owned', 'considering']);
+
 export const zPhotoSummary = z.object({
     id: z.uuid(),
     width: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
@@ -160,7 +162,8 @@ export const zItemDetails = z.object({
     outfits: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
     days: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
     timesWorn: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
-    lastWorn: z.nullable(z.iso.date())
+    lastWorn: z.nullable(z.iso.date()),
+    ownership: zOwnershipStatus
 });
 
 export const zPlanDetails = z.object({
@@ -335,7 +338,8 @@ export const zPutApiUploadsByUploadIdPath = z.object({
 export const zPutApiUploadsByUploadIdQuery = z.object({
     itemId: z.optional(z.uuid()),
     allowDuplicate: z.optional(z.boolean()),
-    removeBackground: z.optional(z.boolean())
+    removeBackground: z.optional(z.boolean()),
+    isConsidering: z.optional(z.boolean())
 });
 
 /**
@@ -410,6 +414,11 @@ export const zGetApiItemsResponse = z.array(zItemSummary);
  */
 export const zGetApiItemsDeletedResponse = z.array(zItemSummary);
 
+/**
+ * OK
+ */
+export const zGetApiItemsConsideringResponse = z.array(zItemSummary);
+
 export const zDeleteApiItemsByIdPath = z.object({
     id: z.uuid()
 });
@@ -467,6 +476,15 @@ export const zPutApiItemsByIdFavouritePath = z.object({
  * No Content
  */
 export const zPutApiItemsByIdFavouriteResponse = z.void();
+
+export const zPostApiItemsByIdBoughtPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zPostApiItemsByIdBoughtResponse = z.void();
 
 export const zPostApiItemsByIdRestorePath = z.object({
     id: z.uuid()

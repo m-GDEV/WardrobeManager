@@ -84,7 +84,7 @@ public static class ChangePlan
     }
 
     private static async Task<bool> AreInClosetAsync(Guid[] ids, Guid userId, AppDb db) =>
-        await db.Items.CountAsync(i => i.UserId == userId && i.DeletedAt == null && ids.Contains(i.Id)) == ids.Length;
+        await db.Items.CountAsync(i => i.UserId == userId && i.DeletedAt == null && i.Ownership == OwnershipStatus.Owned && ids.Contains(i.Id)) == ids.Length;
 
     private static IResult RefuseItems() => Refuse(nameof(PlanOutfitRequest.ItemIds), "One of these items isn't in your closet any more. Choose another one.");
 

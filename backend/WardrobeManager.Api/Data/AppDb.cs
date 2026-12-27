@@ -44,9 +44,11 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityUserContext<User, 
             {
                 t.HasCheckConstraint("CK_Item_Name", $"length(trim(Name)) BETWEEN 1 AND {Item.NameMaxLength}");
                 t.HasCheckConstraint("CK_Item_Size", $"length(trim(Size)) BETWEEN 1 AND {Item.SizeMaxLength}");
+                t.HasCheckConstraint("CK_Item_OwnershipStatus", "OwnershipStatus IN ('Owned', 'Considering')");
                 t.HasCheckConstraint("CK_Item_Notes", $"length(trim(Notes)) BETWEEN 1 AND {Item.NotesMaxLength}");
             });
             item.Property(i => i.Id).ValueGeneratedNever();
+            item.Property(i => i.Ownership).HasColumnName("OwnershipStatus").HasConversion<string>().HasDefaultValue(OwnershipStatus.Owned);
             item.HasOne<User>().WithMany().HasForeignKey(i => i.UserId);
             item.HasIndex(i => new { i.UserId, i.CreatedAt });
             // Every link below includes the owner, so an item can never use someone else's lists.

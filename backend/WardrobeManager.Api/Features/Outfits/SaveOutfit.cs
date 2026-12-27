@@ -54,7 +54,7 @@ public static class SaveOutfit
     {
         Guid[] ids = [.. request.ItemIds.Distinct()], before = [.. outfit.Items.Select(i => i.ItemId)], added = [.. ids.Except(before)];
         // A deleted item can stay in an outfit, because it may still be restored. It can't be added.
-        if (await db.Items.CountAsync(i => i.UserId == outfit.UserId && i.DeletedAt == null && added.Contains(i.Id)) != added.Length)
+        if (await db.Items.CountAsync(i => i.UserId == outfit.UserId && i.DeletedAt == null && i.Ownership == OwnershipStatus.Owned && added.Contains(i.Id)) != added.Length)
         {
             return Results.ValidationProblem(new Dictionary<string, string[]> { [nameof(request.ItemIds)] = ["One of these items isn't in your closet any more. Choose another one."] });
         }

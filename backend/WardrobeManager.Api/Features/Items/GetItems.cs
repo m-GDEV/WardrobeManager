@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using WardrobeManager.Api.Data;
@@ -14,16 +15,19 @@ public static class GetItems
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapGet("/items", (ClaimsPrincipal login, AppDb db, CancellationToken stop) => FindAsync(login, db, isDeleted: false, stop))
+        api.MapGet("/items", (ClaimsPrincipal login, AppDb db, CancellationToken stop) => FindAsync(login, db, i => i.DeletedAt == null && i.Ownership == OwnershipStatus.Owned, stop))
             .ProducesProblem(StatusCodes.Status401Unauthorized);
-        api.MapGet("/items/deleted", (ClaimsPrincipal login, AppDb db, CancellationToken stop) => FindAsync(login, db, isDeleted: true, stop))
+        api.MapGet("/items/deleted", (ClaimsPrincipal login, AppDb db, CancellationToken stop) => FindAsync(login, db, i => i.DeletedAt != null, stop))
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+        // What the user is still thinking of buying.
+        api.MapGet("/items/considering", (ClaimsPrincipal login, AppDb db, CancellationToken stop) => FindAsync(login, db, i => i.DeletedAt == null && i.Ownership == OwnershipStatus.Considering, stop))
             .ProducesProblem(StatusCodes.Status401Unauthorized);
     }
 
-    private static Task<ItemSummary[]> FindAsync(ClaimsPrincipal login, AppDb db, bool isDeleted, CancellationToken stop)
+    private static Task<ItemSummary[]> FindAsync(ClaimsPrincipal login, AppDb db, Expression<Func<Item, bool>> which, CancellationToken stop)
     {
         var userId = login.GetUserId();
-        return Summarise(db.Items.Where(i => i.UserId == userId && i.DeletedAt != null == isDeleted)
+        return Summarise(db.Items.Where(i => i.UserId == userId).Where(which)
                 // DeletedAt is empty for all items in the closet, so it only sorts the deleted ones.
                 .OrderByDescending(i => i.DeletedAt).ThenByDescending(i => i.CreatedAt).ThenBy(i => i.Id))
             .AsSplitQuery().ToArrayAsync(stop);

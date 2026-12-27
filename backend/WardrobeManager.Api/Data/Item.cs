@@ -1,5 +1,7 @@
 namespace WardrobeManager.Api.Data;
 
+public enum OwnershipStatus { Owned, Considering }
+
 /// <summary>One piece of clothing.</summary>
 public class Item
 {
@@ -21,6 +23,9 @@ public class Item
 
     /// <summary>The user is done with this item, even though something is still empty.</summary>
     public bool IsMarkedComplete { get; set; }
+
+    /// <summary>Something the user is still thinking of buying isn't part of the closet, so outfits can't have it.</summary>
+    public OwnershipStatus Ownership { get; set; }
 
     /// <summary>Set while the item is in Recently deleted.</summary>
     public DateTime? DeletedAt { get; set; }

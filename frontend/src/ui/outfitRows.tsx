@@ -27,10 +27,12 @@ type Props = {
   before: ItemSummary[];
   rows: Row[];
   onChange: (rows: Row[]) => void;
+  /** The key of a row that's part of the outfit but shows somewhere else. It never changes. */
+  pinned?: string;
 };
 
 /** One row for each piece of the outfit, from head to toe. Swiping a row changes that piece. */
-export function OutfitRows({ closet, lists, before, rows, onChange }: Props) {
+export function OutfitRows({ closet, lists, before, rows, onChange, pinned }: Props) {
   const t = useTheme();
   const [chosenFilters, setChosenFilters] = useState<Partial<Filters>>(() => readFilters('outfit'));
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -50,7 +52,7 @@ export function OutfitRows({ closet, lists, before, rows, onChange }: Props) {
     setIsAdding(false);
   };
   const shuffle = () => {
-    const next = shuffleRows(rows, locked, { closet, found, lists, together });
+    const next = shuffleRows(rows, pinned ? [...locked, pinned] : locked, { closet, found, lists, together });
     setNote(missText(next));
     onChange(next.rows);
   };
@@ -68,7 +70,7 @@ export function OutfitRows({ closet, lists, before, rows, onChange }: Props) {
       </Pressable>
       {isFilterOpen && <FilterBar items={closet} lists={lists} found={found.length} filters={filters} forOutfit onChange={(next) => { setChosenFilters(next); keepFilters('outfit', next); }} />}
 
-      {rows.map((row) => (
+      {rows.filter(({ key }) => key !== pinned).map((row) => (
         <RowOfClothes
           key={row.key}
           row={row}
