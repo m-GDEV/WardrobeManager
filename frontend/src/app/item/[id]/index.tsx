@@ -11,6 +11,7 @@ import { Dot } from '@/ui/choices';
 import { Icon } from '@/ui/drawings';
 import { Button, Problem, useSubmit } from '@/ui/form';
 import { useIsWide } from '@/ui/layout';
+import { Matches } from '@/ui/matches';
 import { Photo } from '@/ui/photo';
 import { Screen } from '@/ui/screen';
 import { Failed, ProblemBar } from '@/ui/states';
@@ -41,6 +42,7 @@ export default function Item() {
           <Photos item={item} label={title} changed={load} />
           <View style={styles.text}>
             <Details item={item} lists={lists} type={type} today={today} />
+            {!item.deletedAt && <Matches itemId={item.id} lists={lists} />}
             {item.deletedAt ? <DeletedActions item={item} changed={load} /> : <Actions item={item} />}
           </View>
         </View>

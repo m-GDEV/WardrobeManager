@@ -1,16 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { countItems } from '@/lists';
 import type { AllLists, ItemSummary } from '@/server/api/types.gen';
 import { server } from '@/server/session';
 import { useLoad } from '@/server/useLoad';
-import { Choices, pickWithSpace } from '@/ui/choices';
+import { Choices } from '@/ui/choices';
 import { Button, Problem, useSubmit } from '@/ui/form';
 import { GAP, useColumns } from '@/ui/itemGrid';
 import { TypePicker } from '@/ui/itemForm';
-import { Photo } from '@/ui/photo';
 import { Screen } from '@/ui/screen';
+import { SelectGrid } from '@/ui/selectGrid';
 import { Empty, Failed, PhotoPlaceholders, ProblemBar } from '@/ui/states';
 import { useTheme } from '@/ui/theme';
 
@@ -53,21 +53,7 @@ export default function Review() {
             />
           )}
           <Button label={`Go through ${countItems(items.length)}`} onPress={() => router.push('/review/details')} />
-          <View role="group" aria-label="Unfinished clothes" style={styles.grid} {...pickWithSpace}>
-            {shown.map((item, i) => {
-              const isSelected = chosen.includes(item.id);
-              const type = lists?.categories.find((category) => category.id === item.categoryId)?.name;
-              return (
-                <Pressable key={item.id} role="checkbox" aria-checked={isSelected} aria-label={item.name ?? `Item ${i + 1}${type ? `, ${type}` : ''}`} onPress={() => toggle(item.id)} style={{ gap: 6 }}>
-                  <View style={{ borderWidth: 4, borderColor: isSelected ? t.accent : 'transparent' }}>
-                    <Photo id={item.photoId} size="small" width={size - 8} label="" cutOut={item.background === 'done'} />
-                    {isSelected && <Text style={[styles.check, { backgroundColor: t.accent, color: t.onAccent }]}>✓</Text>}
-                  </View>
-                  {!!type && <Text numberOfLines={1} style={{ color: t.quiet, fontSize: 14, width: size }}>{type}</Text>}
-                </Pressable>
-              );
-            })}
-          </View>
+          <SelectGrid label="Unfinished clothes" items={shown} size={size} chosen={chosen} onToggle={toggle} noteOf={(item) => lists?.categories.find((category) => category.id === item.categoryId)?.name} />
         </>
       )}
     </Screen>
@@ -107,8 +93,6 @@ function SelectionPanel({ ids, lists, done, clear }: { ids: string[]; lists: All
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  check: { position: 'absolute', top: 0, right: 0, width: 32, height: 32, lineHeight: 32, textAlign: 'center', fontSize: 18 },
   panel: { gap: 14, width: '100%', maxWidth: 680, alignSelf: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });

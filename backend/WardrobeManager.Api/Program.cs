@@ -1,5 +1,6 @@
 using WardrobeManager.Api.Features.Account;
 using WardrobeManager.Api.Features.Backgrounds;
+using WardrobeManager.Api.Features.Combinations;
 using WardrobeManager.Api.Features.Export;
 using WardrobeManager.Api.Features.Items;
 using WardrobeManager.Api.Features.Lists;
@@ -73,6 +74,7 @@ GetOutfits.Map(api);
 SaveOutfit.Map(api);
 GetPlans.Map(api);
 ChangePlan.Map(api);
+Combinations.Map(api);
 ExportCloset.Map(api);
 Categories.Map(api);
 Colours.Map(api);

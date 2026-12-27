@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WardrobeManager.Api.Data;
+using WardrobeManager.Api.Features.Combinations;
 using WardrobeManager.Api.Features.Items;
 using WardrobeManager.Api.Features.Outfits;
 
@@ -63,6 +64,30 @@ public class OutfitTests
         await _client.DeleteAsync($"/api/items/{shirt}/forever");
         Assert.That((await GetAsync(both)).Items.Select(i => i.Id), Is.EqualTo(new[] { boots }));
         Assert.That((await _client.GetAsync($"/api/outfits/{alone}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "It had nothing left.");
+    }
+
+    [Test]
+    public async Task ClothesThatGoWellTogetherAreRemembered()
+    {
+        Guid shirt = await AddItemAsync(), jeans = await AddItemAsync(), boots = await AddItemAsync();
+        Task<HttpResponseMessage> Save(params Guid[] itemIds) => _client.PostAsJsonAsync("/api/combinations", new { itemIds });
+        async Task<Combination[]> List() => (await _client.GetFromJsonAsync<Combination[]>("/api/combinations"))!;
+
+        var pair = (await (await Save(shirt, jeans)).Content.ReadFromJsonAsync<Combination>())!;
+        await Save(shirt, jeans, boots);
+        Assert.That((await (await Save(jeans, shirt)).Content.ReadFromJsonAsync<Combination>())!.Id, Is.EqualTo(pair.Id), "It's there already.");
+        Assert.That((await List()).Select(c => c.ItemIds.Length), Is.EquivalentTo(new[] { 2, 3 }));
+
+        Assert.That((await Save(shirt)).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(await TestServer.GetProblemFieldAsync(await Save(shirt, shirt)), Is.EqualTo("ItemIds"));
+        Assert.That(await TestServer.GetProblemFieldAsync(await Save(shirt, Guid.NewGuid())), Is.EqualTo("ItemIds"));
+
+        await _client.DeleteAsync($"/api/items/{jeans}");
+        await _client.DeleteAsync($"/api/items/{jeans}/forever");
+        var left = (await List()).Single();
+        Assert.That(left.ItemIds, Is.EquivalentTo(new[] { shirt, boots }), "The pair had only one item left.");
+        Assert.That((await _client.DeleteAsync($"/api/combinations/{left.Id}")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        Assert.That(await List(), Is.Empty);
     }
 
     [Test]

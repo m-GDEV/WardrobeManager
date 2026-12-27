@@ -75,6 +75,11 @@ export const zColourSummary = z.object({
     itemCount: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
 });
 
+export const zCombination = z.object({
+    id: z.uuid(),
+    itemIds: z.array(z.uuid())
+});
+
 export const zCreated = z.object({
     id: z.uuid()
 });
@@ -196,6 +201,10 @@ export const zRenameCategoryRequest = z.object({
 export const zSaveColourRequest = z.object({
     name: z.string().check(z.maxLength(50), z.regex(/\S/)),
     hex: z.string().check(z.regex(/^(?:#[0-9a-fA-F]{6})?$/))
+});
+
+export const zSaveCombinationRequest = z.object({
+    itemIds: z.array(z.uuid()).check(z.minLength(2), z.maxLength(30))
 });
 
 export const zSavedOutfit = z.object({
@@ -579,6 +588,27 @@ export const zPutApiPlansByIdSkippedPath = z.object({
  * No Content
  */
 export const zPutApiPlansByIdSkippedResponse = z.void();
+
+/**
+ * OK
+ */
+export const zGetApiCombinationsResponse = z.array(zCombination);
+
+export const zPostApiCombinationsBody = zSaveCombinationRequest;
+
+/**
+ * OK
+ */
+export const zPostApiCombinationsResponse = zCombination;
+
+export const zDeleteApiCombinationsByIdPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zDeleteApiCombinationsByIdResponse = z.void();
 
 /**
  * OK

@@ -43,9 +43,10 @@ public static class DeleteItem
         await using var transaction = await db.Database.BeginTransactionAsync();
         db.Items.Remove(item);
         await db.SaveChangesAsync();
-        // The database takes the item out of its outfits and plans. Those without any items are no use.
+        // The database takes the item out of its outfits, plans and combinations. Those with too few items left are no use.
         await db.PlannedOutfits.Where(p => p.UserId == userId && p.Items.Count == 0).ExecuteDeleteAsync();
         await db.Outfits.Where(o => o.UserId == userId && o.Items.Count == 0).ExecuteDeleteAsync();
+        await db.PreferredCombinations.Where(c => c.UserId == userId && c.Items.Count < PreferredCombination.MinItems).ExecuteDeleteAsync();
         await transaction.CommitAsync();
 
         // The files go last. If that fails, they only take up space. The other way around, an item could be left without its photos.

@@ -12,14 +12,14 @@ export type Row = { key: string; kind: Kind; itemId: string };
 export const MAX_ROWS = 30;
 
 let lastKey = 0;
-const row = (kind: Kind, item: ItemSummary): Row => ({ key: String(++lastKey), kind, itemId: item.id });
+export const newRow = (kind: Kind, itemId: string): Row => ({ key: String(++lastKey), kind, itemId });
 
 export function kindFinder(lists: AllLists) {
   const groupOf = new Map(lists.categories.map(({ id, group }) => [id, group]));
   return (item: ItemSummary): Kind => (item.categoryId && groupOf.get(item.categoryId)) || 'none';
 }
 
-const fromHeadToToe = (rows: Row[]) => rows.toSorted((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
+export const sortRows = (rows: Row[]) => rows.toSorted((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
 
 export function sortItems(items: ItemSummary[], lists: AllLists) {
   const kindOf = kindFinder(lists);
@@ -28,7 +28,7 @@ export function sortItems(items: ItemSummary[], lists: AllLists) {
 
 export const rowsOf = (items: ItemSummary[], lists: AllLists) => {
   const kindOf = kindFinder(lists);
-  return fromHeadToToe(items.map((item) => row(kindOf(item), item)));
+  return sortRows(items.map((item) => newRow(kindOf(item), item.id)));
 };
 
 /** A new outfit starts with a top, a bottom and shoes, or a one-piece and shoes. */
@@ -46,7 +46,7 @@ export function addRow(rows: Row[], kind: Kind, closet: ItemSummary[], lists: Al
   const item = closet.find((other) => kindOf(other) === kind && !rows.some(({ itemId }) => itemId === other.id));
   if (!item) return rows;
   const kept = kind === 'onePiece' ? rows.filter((other) => other.kind !== 'top' && other.kind !== 'bottom') : rows;
-  return fromHeadToToe([...kept, row(kind, item)]);
+  return sortRows([...kept, newRow(kind, item.id)]);
 }
 
 /** What the user can swipe to. The chosen item is always there, even when the filters leave it out or it was deleted. */
