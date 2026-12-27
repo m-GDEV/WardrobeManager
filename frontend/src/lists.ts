@@ -1,4 +1,4 @@
-import type { AllLists, ClothingGroup } from '@/server/api/types.gen';
+import type { AllLists, ClothingGroup } from './server/api/types.gen';
 
 export const listKinds = ['types', 'colours', 'seasons'] as const;
 export type ListKind = (typeof listKinds)[number];

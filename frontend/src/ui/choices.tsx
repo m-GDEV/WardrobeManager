@@ -22,10 +22,12 @@ type Props<T extends string> = {
   many?: boolean;
   /** Pressing the chosen one again clears it. */
   optional?: boolean;
+  /** For a row that scrolls sideways. */
+  inOneRow?: boolean;
 };
 
 /** Buttons to choose from, next to each other. A colour shows a dot. */
-export function Choices<T extends string>({ label, options, chosen, onChange, many, optional }: Props<T>) {
+export function Choices<T extends string>({ label, options, chosen, onChange, many, optional, inOneRow }: Props<T>) {
   const t = useTheme();
   const press = (id: T) => {
     if (many) onChange(chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id]);
@@ -33,7 +35,7 @@ export function Choices<T extends string>({ label, options, chosen, onChange, ma
     else if (optional) onChange([]);
   };
   return (
-    <View role={many ? 'group' : 'radiogroup'} aria-label={label} style={styles.choices} {...pickWithSpace}>
+    <View role={many ? 'group' : 'radiogroup'} aria-label={label} style={[styles.choices, inOneRow && { flexWrap: 'nowrap' }]} {...pickWithSpace}>
       {options.map(({ id, label: name, hex }) => {
         const isChosen = chosen.includes(id);
         return (
