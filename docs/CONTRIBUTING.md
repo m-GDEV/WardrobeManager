@@ -115,7 +115,7 @@ This is how people will run it: one container with the server and the website. Y
 1. In the root of the repository, run `docker compose up --build --detach`
 2. Go to `http://localhost:5200`
 
-All data is in the `data` volume, so back up that one. To use a folder instead, replace `data:/data` in `compose.yaml` and run `sudo chown 1654 <folder>` first, because the server doesn't run as root.
+All data is in the `data` volume. To use a folder instead, replace `data:/data` in `compose.yaml` and run `sudo chown 1654 <folder>` first, because the server doesn't run as root.
 
 To try a build next to a server you really use, give it another name and port. It gets its own volume, so it can't touch the real data:
 ```bash
@@ -131,6 +131,34 @@ The login screen shows this command too. Run it in the folder with `compose.yaml
 docker compose exec app reset-password
 ```
 It shows the account's email and a new password, and logs out every device. Without Docker, run `dotnet run --project WardrobeManager.Api -- reset-password` in `backend`.
+
+### Back Up And Restore
+The data folder holds everything: the database, the photos and the keys for logins. Back up the whole folder, and keep a copy on another computer.
+
+With Docker, this writes it to one file. The server has to be stopped, so nothing changes halfway:
+```bash
+docker compose stop
+docker compose run --rm -T --user root --entrypoint tar app cz -C /data . > wardrobe-backup.tar.gz
+docker compose start
+```
+
+To restore it, first check that the file is intact. Then replace all data with it. **This deletes what's there now:**
+```bash
+gzip --test wardrobe-backup.tar.gz
+docker compose stop
+docker compose run --rm -T --user root --entrypoint bash app -c 'rm -rf /data/* && tar xz -C /data' < wardrobe-backup.tar.gz
+docker compose up --detach
+```
+
+**Before an upgrade,** the server copies the database to `backups` in the data folder by itself, and keeps the last 5 copies. Without a good copy, it doesn't upgrade. These copies have no photos, because an upgrade never changes them, so they don't replace your own backup.
+
+If an upgrade fails, the server stops, and its log names the copy to use. Go back to the version you had before, then put the copy back:
+```bash
+docker compose stop
+docker compose run --rm --entrypoint bash app -c 'cp /data/backups/<name of the copy> /data/wardrobe.db && rm -f /data/wardrobe.db-wal /data/wardrobe.db-shm'
+docker compose up --detach
+```
+Anything added after that copy was made is gone. A server refuses a database that a newer server has used, so going back always needs the copy.
 
 ### As An Installed App
 Expo Go is enough for most changes. Some things need the real app, such as your own certificates, or closing the app during an upload.
@@ -148,4 +176,4 @@ Android only updates an app when the new version is signed with the same key. Th
 * Browser tests: build the image with `docker build -f docker/Dockerfile -t wardrobe-manager .`, then in `e2e`, run `npm install`, `npx playwright install chromium` and `npm test`
 
 ### Changing The Database
-In `backend/WardrobeManager.Api`, run `dotnet tool restore` once, then `dotnet ef migrations add <Name> -o Data/Migrations`.
+In `backend/WardrobeManager.Api`, run `dotnet tool restore` once, then `dotnet ef migrations add <Name> -o Data/Migrations`. `UpgradeTests.cs` upgrades a filled database, so add data there for the tables your migration changes.
