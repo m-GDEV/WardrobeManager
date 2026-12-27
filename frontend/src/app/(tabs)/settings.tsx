@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { zChangeNameRequest, zChangePasswordRequest } from '@/server/api/zod.gen';
-import { messageOf, server, useSession } from '@/server/session';
+import { isWeb, messageOf, server, useSession } from '@/server/session';
 import { listKinds, listTitles } from '@/lists';
 import { Choices, Switch } from '@/ui/choices';
 import { Button, Field, Problem, useSubmit } from '@/ui/form';
@@ -36,6 +36,7 @@ export default function Settings() {
         <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Your closet</Text>
         {listKinds.map((kind) => <PageLink key={kind} href={`/lists/${kind}`} label={listTitles[kind]} />)}
         <PageLink href="/deleted" label="Recently deleted" />
+        {isWeb && <Export />}
       </View>
       {state.at === 'home' && (
         <View style={styles.section}>
@@ -67,6 +68,23 @@ export default function Settings() {
         <Button quiet label="Log out" onPress={submit} disabled={busy} />
       </View>
     </Screen>
+  );
+}
+
+/** Only on the website. A phone has no good place for a file this large. */
+function Export() {
+  const t = useTheme();
+  const { busy, problem, submit } = useSubmit(async () => {
+    // Without a login, the browser would show an error page instead of a download.
+    await server.get('/api/me');
+    location.assign(server.urlOf('/api/export'));
+  });
+  return (
+    <View style={{ gap: 10, paddingTop: 8 }}>
+      <Text style={{ color: t.quiet, fontSize: 15, lineHeight: 22 }}>Get one ZIP file with all your data and original photos. You can open it without this app.</Text>
+      <Problem>{problem}</Problem>
+      <Button quiet label="Export everything" onPress={submit} disabled={busy} />
+    </View>
   );
 }
 

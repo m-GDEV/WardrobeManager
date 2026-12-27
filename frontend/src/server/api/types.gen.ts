@@ -962,6 +962,31 @@ export type GetApiListsResponses = {
 
 export type GetApiListsResponse = GetApiListsResponses[keyof GetApiListsResponses];
 
+export type GetApiExportData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/export';
+};
+
+export type GetApiExportErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiExportError = GetApiExportErrors[keyof GetApiExportErrors];
+
+export type GetApiExportResponses = {
+    /**
+     * OK
+     */
+    200: Stream;
+};
+
+export type GetApiExportResponse = GetApiExportResponses[keyof GetApiExportResponses];
+
 export type PostApiCategoriesData = {
     body: AddCategoryRequest;
     path?: never;

@@ -431,6 +431,11 @@ export const zDeleteApiItemsByIdForeverResponse = z.void();
  */
 export const zGetApiListsResponse = zAllLists;
 
+/**
+ * OK
+ */
+export const zGetApiExportResponse = zStream;
+
 export const zPostApiCategoriesBody = zAddCategoryRequest;
 
 /**
