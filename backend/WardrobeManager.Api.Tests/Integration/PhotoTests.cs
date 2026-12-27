@@ -47,7 +47,7 @@ public class PhotoTests
         Assert.That(original.Content.Headers.ContentType!.MediaType, Is.EqualTo(type));
         Assert.That(original.Headers.CacheControl!.Private, Is.True);
 
-        var item = (await _client.GetFromJsonAsync<ItemSummary[]>("/api/items"))!.Single();
+        var item = (await _client.GetFromJsonAsync<ItemSummary[]>("/api/items", TestServer.Json))!.Single();
         Assert.That((item.Id, item.PhotoId, item.Width, item.Height), Is.EqualTo((photo.ItemId, photo.PhotoId, width, height)));
         Assert.That(item.CreatedAt.Kind, Is.EqualTo(DateTimeKind.Utc));
     }
@@ -201,7 +201,7 @@ public class PhotoTests
 
         foreach (var size in new[] { "small", "large", "original" })
             Assert.That((await _client.GetAsync($"/api/photos/{photo.PhotoId}/{size}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-        Assert.That(await _client.GetFromJsonAsync<ItemSummary[]>("/api/items"), Is.Empty);
+        Assert.That(await _client.GetFromJsonAsync<ItemSummary[]>("/api/items", TestServer.Json), Is.Empty);
 
         // The same upload id is free for everyone, and doesn't give away that someone else used it.
         var mine = await UploadAsync(Fixture(Jpeg), uploadId);
@@ -223,7 +223,7 @@ public class PhotoTests
         _server.Clock.Advance(TimeSpan.FromMinutes(1));
         var newer = await UploadAsync(Fixture(Png));
 
-        var items = await _client.GetFromJsonAsync<ItemSummary[]>("/api/items");
+        var items = await _client.GetFromJsonAsync<ItemSummary[]>("/api/items", TestServer.Json);
 
         Assert.That(items!.Select(i => i.Id), Is.EqualTo(new[] { newer.ItemId, older.ItemId }));
     }
@@ -257,7 +257,7 @@ public class PhotoTests
         await AssertStoredAsync(3);
 
         // Once every copy is in Recently deleted, it isn't in the closet any more.
-        foreach (var item in (await _client.GetFromJsonAsync<ItemSummary[]>("/api/items"))!) await _client.DeleteAsync($"/api/items/{item.Id}");
+        foreach (var item in (await _client.GetFromJsonAsync<ItemSummary[]>("/api/items", TestServer.Json))!) await _client.DeleteAsync($"/api/items/{item.Id}");
         Assert.That((await SendAsync(_client, Guid.NewGuid(), Fixture(Png), allowDuplicate: false)).StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 

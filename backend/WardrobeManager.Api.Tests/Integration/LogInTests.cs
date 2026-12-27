@@ -30,13 +30,13 @@ public class LogInTests
         Assert.That((await TestServer.GetMeAsync(_client)).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
 
     [Test]
-    public async Task OnlyTheNameAndEmailAreReturned()
+    public async Task OnlyWhatTheAppNeedsIsReturned()
     {
         var tokens = await TestServer.GetTokensAsync(_client);
 
         var me = await (await TestServer.GetMeAsync(_client, tokens.AccessToken)).Content.ReadAsStringAsync();
 
-        Assert.That(me, Is.EqualTo("""{"name":"Sam","email":"sam@example.com"}"""));
+        Assert.That(me, Is.EqualTo("""{"name":"Sam","email":"sam@example.com","removeBackgroundsByDefault":false}"""));
     }
 
     [TestCase(TestServer.Email, "wrong password")]

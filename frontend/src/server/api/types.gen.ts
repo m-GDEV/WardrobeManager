@@ -26,12 +26,22 @@ export type ArrangePhotosRequest = {
     photoIds: Array<string>;
 };
 
+export type BackgroundRemovalStatus = 'notRequested' | 'pending' | 'done' | 'failed';
+
+export type BackgroundSettingRequest = {
+    removeByDefault: null | boolean;
+};
+
 export type CategorySummary = {
     id: string;
     group: ClothingGroup;
     name: string;
     isDefaultForGroup: boolean;
     itemCount: number;
+};
+
+export type ChangeBackgroundRequest = {
+    isRemoved: null | boolean;
 };
 
 export type ChangeNameRequest = {
@@ -99,6 +109,7 @@ export type ItemSummary = {
     isFavourite: boolean;
     deletedAt: null | string;
     needsReview: boolean;
+    background: BackgroundRemovalStatus;
 };
 
 export type LogInRequest = {
@@ -115,12 +126,14 @@ export type MarkCompleteRequest = {
 export type Me = {
     name: string;
     email: string;
+    removeBackgroundsByDefault: boolean;
 };
 
 export type PhotoSummary = {
     id: string;
     width: number;
     height: number;
+    background: BackgroundRemovalStatus;
 };
 
 export type ProblemDetails = {
@@ -414,6 +427,7 @@ export type PutApiUploadsByUploadIdData = {
     query?: {
         itemId?: string;
         allowDuplicate?: boolean;
+        removeBackground?: boolean;
     };
     url: '/api/uploads/{uploadId}';
 };
@@ -545,6 +559,66 @@ export type DeleteApiPhotosByPhotoIdResponses = {
 };
 
 export type DeleteApiPhotosByPhotoIdResponse = DeleteApiPhotosByPhotoIdResponses[keyof DeleteApiPhotosByPhotoIdResponses];
+
+export type PutApiPhotosByPhotoIdBackgroundData = {
+    body: ChangeBackgroundRequest;
+    path: {
+        photoId: string;
+    };
+    query?: never;
+    url: '/api/photos/{photoId}/background';
+};
+
+export type PutApiPhotosByPhotoIdBackgroundErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiPhotosByPhotoIdBackgroundError = PutApiPhotosByPhotoIdBackgroundErrors[keyof PutApiPhotosByPhotoIdBackgroundErrors];
+
+export type PutApiPhotosByPhotoIdBackgroundResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiPhotosByPhotoIdBackgroundResponse = PutApiPhotosByPhotoIdBackgroundResponses[keyof PutApiPhotosByPhotoIdBackgroundResponses];
+
+export type PutApiMeBackgroundsData = {
+    body: BackgroundSettingRequest;
+    path?: never;
+    query?: never;
+    url: '/api/me/backgrounds';
+};
+
+export type PutApiMeBackgroundsErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PutApiMeBackgroundsError = PutApiMeBackgroundsErrors[keyof PutApiMeBackgroundsErrors];
+
+export type PutApiMeBackgroundsResponses = {
+    /**
+     * OK
+     */
+    200: Me;
+};
+
+export type PutApiMeBackgroundsResponse = PutApiMeBackgroundsResponses[keyof PutApiMeBackgroundsResponses];
 
 export type GetApiItemsData = {
     body?: never;

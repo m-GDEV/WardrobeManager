@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225103601_AddReview";
+    public override string LastMigrationId => "20261225104110_AddBackgroundRemoval";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -224,6 +224,13 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("Background")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("NotRequested")
+                    .HasColumnName("BackgroundRemovalStatus");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("TEXT");
 
@@ -266,6 +273,8 @@ partial class AppDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("ItemPhoto", t =>
                     {
+                        t.HasCheckConstraint("CK_ItemPhoto_BackgroundRemovalStatus", "BackgroundRemovalStatus IN ('NotRequested', 'Pending', 'Done', 'Failed')");
+
                         t.HasCheckConstraint("CK_ItemPhoto_FileHash", "length(FileHash) = 64");
 
                         t.HasCheckConstraint("CK_ItemPhoto_Format", "Format IN ('Jpeg', 'Png', 'Heic')");
@@ -369,6 +378,9 @@ partial class AppDbModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<bool>("PhoneNumberConfirmed")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("RemoveBackgroundsByDefault")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("SecurityStamp")

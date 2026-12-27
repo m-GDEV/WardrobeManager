@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WardrobeManager.Api.Data;
@@ -12,8 +11,6 @@ namespace WardrobeManager.Api.Tests.Integration;
 
 public class ListTests
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) } };
-
     private TestServer _server = null!;
     private HttpClient _client = null!;
 
@@ -189,9 +186,9 @@ public class ListTests
         return item;
     }
 
-    private async Task<AllLists> GetListsAsync() => (await _client.GetFromJsonAsync<AllLists>("/api/lists", Json))!;
+    private async Task<AllLists> GetListsAsync() => (await _client.GetFromJsonAsync<AllLists>("/api/lists", TestServer.Json))!;
 
-    private async Task<ItemSummary> GetItemAsync(Guid id) => (await _client.GetFromJsonAsync<ItemSummary[]>("/api/items"))!.Single(i => i.Id == id);
+    private async Task<ItemSummary> GetItemAsync(Guid id) => (await _client.GetFromJsonAsync<ItemSummary[]>("/api/items", TestServer.Json))!.Single(i => i.Id == id);
 
     private async Task<Guid> AddAsync(string list, object body)
     {

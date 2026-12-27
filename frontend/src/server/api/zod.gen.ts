@@ -13,6 +13,21 @@ export const zArrangePhotosRequest = z.object({
     photoIds: z.array(z.uuid()).check(z.minLength(1), z.maxLength(20))
 });
 
+export const zBackgroundRemovalStatus = z.enum([
+    'notRequested',
+    'pending',
+    'done',
+    'failed'
+]);
+
+export const zBackgroundSettingRequest = z.object({
+    removeByDefault: z.nullable(z.boolean())
+});
+
+export const zChangeBackgroundRequest = z.object({
+    isRemoved: z.nullable(z.boolean())
+});
+
 export const zChangeNameRequest = z.object({
     name: z.string().check(z.maxLength(100), z.regex(/\S/))
 });
@@ -86,7 +101,8 @@ export const zItemSummary = z.object({
     seasonIds: z.array(z.uuid()),
     isFavourite: z.boolean(),
     deletedAt: z.nullable(z.iso.datetime()),
-    needsReview: z.boolean()
+    needsReview: z.boolean(),
+    background: zBackgroundRemovalStatus
 });
 
 export const zLogInRequest = z.object({
@@ -102,13 +118,15 @@ export const zMarkCompleteRequest = z.object({
 
 export const zMe = z.object({
     name: z.string(),
-    email: z.string()
+    email: z.string(),
+    removeBackgroundsByDefault: z.boolean()
 });
 
 export const zPhotoSummary = z.object({
     id: z.uuid(),
     width: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
-    height: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+    height: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    background: zBackgroundRemovalStatus
 });
 
 export const zItemDetails = z.object({
@@ -256,7 +274,8 @@ export const zPutApiUploadsByUploadIdPath = z.object({
 
 export const zPutApiUploadsByUploadIdQuery = z.object({
     itemId: z.optional(z.uuid()),
-    allowDuplicate: z.optional(z.boolean())
+    allowDuplicate: z.optional(z.boolean()),
+    removeBackground: z.optional(z.boolean())
 });
 
 /**
@@ -266,7 +285,7 @@ export const zPutApiUploadsByUploadIdResponse = zUploadedPhoto;
 
 export const zGetApiPhotosByPhotoIdBySizePath = z.object({
     photoId: z.uuid(),
-    size: z.string().check(z.regex(/^(small|large|original)$/))
+    size: z.string()
 });
 
 /**
@@ -293,6 +312,24 @@ export const zDeleteApiPhotosByPhotoIdPath = z.object({
  * No Content
  */
 export const zDeleteApiPhotosByPhotoIdResponse = z.void();
+
+export const zPutApiPhotosByPhotoIdBackgroundBody = zChangeBackgroundRequest;
+
+export const zPutApiPhotosByPhotoIdBackgroundPath = z.object({
+    photoId: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zPutApiPhotosByPhotoIdBackgroundResponse = z.void();
+
+export const zPutApiMeBackgroundsBody = zBackgroundSettingRequest;
+
+/**
+ * OK
+ */
+export const zPutApiMeBackgroundsResponse = zMe;
 
 /**
  * OK

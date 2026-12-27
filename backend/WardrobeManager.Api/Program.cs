@@ -1,4 +1,5 @@
 using WardrobeManager.Api.Features.Account;
+using WardrobeManager.Api.Features.Backgrounds;
 using WardrobeManager.Api.Features.Items;
 using WardrobeManager.Api.Features.Lists;
 using WardrobeManager.Api.Features.Photos;
@@ -56,6 +57,7 @@ ChangePassword.Map(api);
 UploadPhoto.Map(api);
 GetPhoto.Map(api);
 ArrangePhotos.Map(api);
+ChangeBackground.Map(api);
 GetItems.Map(api);
 GetItem.Map(api);
 UpdateItem.Map(api);

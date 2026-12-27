@@ -8,4 +8,7 @@ public class User : IdentityUser<Guid>
 
     public required string Name { get; set; }
     public DateTime CreatedAt { get; init; }
+
+    /// <summary>What the switch for new photos starts with.</summary>
+    public bool RemoveBackgroundsByDefault { get; set; }
 }

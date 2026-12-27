@@ -2,6 +2,8 @@ namespace WardrobeManager.Api.Data;
 
 public enum PhotoFormat { Jpeg, Png, Heic }
 
+public enum BackgroundRemovalStatus { NotRequested, Pending, Done, Failed }
+
 public class ItemPhoto
 {
     public Guid Id { get; init; }
@@ -26,4 +28,6 @@ public class ItemPhoto
     public required int Height { get; init; }
 
     public DateTime CreatedAt { get; init; }
+
+    public BackgroundRemovalStatus Background { get; set; }
 }

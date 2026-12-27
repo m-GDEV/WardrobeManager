@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { zChangeNameRequest, zChangePasswordRequest } from '@/server/api/zod.gen';
-import { server, useSession } from '@/server/session';
+import { messageOf, server, useSession } from '@/server/session';
 import { listKinds, listTitles } from '@/lists';
-import { Choices } from '@/ui/choices';
+import { Choices, Switch } from '@/ui/choices';
 import { Button, Field, Problem, useSubmit } from '@/ui/form';
 import { PageLink } from '@/ui/pageLink';
 import { Screen } from '@/ui/screen';
@@ -15,7 +15,12 @@ const labels = { auto: 'Same as device', light: 'Light', dark: 'Dark' };
 export default function Settings() {
   const t = useTheme();
   const look = useLook();
-  const { state, logOut } = useSession();
+  const { state, logOut, removeBackgroundsByDefault } = useSession();
+  const [backgroundProblem, setBackgroundProblem] = useState('');
+  const changeBackgrounds = async (isOn: boolean) => {
+    setBackgroundProblem('');
+    await removeBackgroundsByDefault(isOn).catch((error) => setBackgroundProblem(messageOf(error)));
+  };
   const { busy, problem, submit } = useSubmit(logOut);
   const [open, setOpen] = useState<'name' | 'password'>();
   const [done, setDone] = useState('');
@@ -32,6 +37,18 @@ export default function Settings() {
         {listKinds.map((kind) => <PageLink key={kind} href={`/lists/${kind}`} label={listTitles[kind]} />)}
         <PageLink href="/deleted" label="Recently deleted" />
       </View>
+      {state.at === 'home' && (
+        <View style={styles.section}>
+          <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Photos</Text>
+          <Switch
+            label="Remove the background of new photos"
+            hint="You can still change it for each photo. The original always stays."
+            isOn={state.me.removeBackgroundsByDefault}
+            onChange={(isOn) => { void changeBackgrounds(isOn); }}
+          />
+          <Problem>{backgroundProblem}</Problem>
+        </View>
+      )}
       <View style={styles.section}>
         <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Account</Text>
         {state.at === 'home' && (

@@ -34,7 +34,7 @@ public class UpgradeTests
     public async Task AnUpgradeKeepsAllDataAndACopyOfTheOldDatabase()
     {
         await CreateOldDatabaseAsync();
-        var before = await ReadAsync(Database, "SELECT * FROM User");
+        var before = await ReadAsync(Database, "SELECT Id, Name, Email, PasswordHash, CreatedAt FROM User");
 
         await StartAsync(async client =>
         {
@@ -43,10 +43,10 @@ public class UpgradeTests
         });
 
         // Logging in doesn't change the account.
-        Assert.That(await ReadAsync(Database, "SELECT * FROM User"), Is.EqualTo(before));
+        Assert.That(await ReadAsync(Database, "SELECT Id, Name, Email, PasswordHash, CreatedAt FROM User"), Is.EqualTo(before));
         Assert.That(Copies, Has.Length.EqualTo(1));
         Assert.That(Copies[0], Does.EndWith($"-{OldVersion}.db"));
-        Assert.That(await ReadAsync(Copies[0], "SELECT * FROM User"), Is.EqualTo(before));
+        Assert.That(await ReadAsync(Copies[0], "SELECT Id, Name, Email, PasswordHash, CreatedAt FROM User"), Is.EqualTo(before));
         Assert.That(await ReadAsync(Copies[0], "SELECT MigrationId FROM __EFMigrationsHistory"), Is.EqualTo(OldVersion));
         Assert.That(Directory.GetFiles(Backups), Has.Length.EqualTo(1), "Nothing unfinished stays behind.");
     }
@@ -68,7 +68,7 @@ public class UpgradeTests
             await StartAsync(async client =>
             {
                 await LogInAsync(client);
-                var item = (await client.GetFromJsonAsync<ItemSummary[]>("/api/items"))!.Single();
+                var item = (await client.GetFromJsonAsync<ItemSummary[]>("/api/items", TestServer.Json))!.Single();
                 Assert.That((item.Id, item.PhotoId, item.CategoryId, item.Name), Is.EqualTo((photo.ItemId, photo.PhotoId, (Guid?)null, (string?)null)));
                 Assert.That((await client.GetByteArrayAsync($"/api/photos/{photo.PhotoId}/original")), Is.Not.Empty);
                 Assert.That((await client.GetFromJsonAsync<JsonObject>("/api/lists"))!["seasons"]!.AsArray(), Has.Count.EqualTo(4));
@@ -95,7 +95,7 @@ public class UpgradeTests
         await StartAsync(async client =>
         {
             await LogInAsync(client);
-            Assert.That((await client.GetFromJsonAsync<ItemSummary[]>("/api/items"))!.Single().Id, Is.EqualTo(photo.ItemId));
+            Assert.That((await client.GetFromJsonAsync<ItemSummary[]>("/api/items", TestServer.Json))!.Single().Id, Is.EqualTo(photo.ItemId));
             foreach (var size in new[] { "small", "large", "original" })
                 Assert.That(await client.GetByteArrayAsync($"/api/photos/{photo.PhotoId}/{size}"), Is.Not.Empty);
         });

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using WardrobeManager.Api.Data;
+using WardrobeManager.Api.Features.Backgrounds;
 
 namespace WardrobeManager.Api.Infrastructure;
 
@@ -16,6 +17,9 @@ public static class Database
 
         builder.Services.AddSingleton(_ => new PhotoStore(folder));
         builder.Services.AddSingleton<PhotoReader>();
+        builder.Services.AddSingleton<ClothesFinder>();
+        builder.Services.AddSingleton<BackgroundRemover>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<BackgroundRemover>());
 
         // Logins are encrypted with these keys. Without a fixed place, every restart or new container logs everyone out.
         builder.Services.AddDataProtection()

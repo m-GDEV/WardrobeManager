@@ -61,3 +61,27 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11 },
 });
+
+/** Something that is on or off. */
+export function Switch({ label, hint, isOn, onChange, disabled }: { label: string; hint?: string; isOn: boolean; onChange: (isOn: boolean) => void; disabled?: boolean }) {
+  const t = useTheme();
+  return (
+    <View {...pickWithSpace}>
+      <Pressable role="switch" aria-checked={isOn} aria-label={label} disabled={disabled} onPress={() => onChange(!isOn)} style={switchStyles.row}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: t.text, fontSize: 16 }}>{label}</Text>
+          {!!hint && <Text style={{ color: t.quiet, fontSize: 14, lineHeight: 20 }}>{hint}</Text>}
+        </View>
+        <View style={[switchStyles.track, { borderColor: isOn ? t.accent : t.fieldLine, backgroundColor: isOn ? t.accent : 'transparent', alignItems: isOn ? 'flex-end' : 'flex-start' }]}>
+          <View style={[switchStyles.knob, { backgroundColor: isOn ? t.onAccent : t.fieldLine }]} />
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
+const switchStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 48 },
+  track: { width: 46, height: 26, borderWidth: 1, padding: 4 },
+  knob: { width: 16, height: 16 },
+});

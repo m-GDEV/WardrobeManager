@@ -7,6 +7,17 @@ public record PhotoFolder(string Path)
     public string Large => System.IO.Path.Combine(Path, "large.webp");
     public string Small => System.IO.Path.Combine(Path, "small.webp");
 
+    // Only there once the background is removed.
+    public string LargeCutOut => System.IO.Path.Combine(Path, "large-cutout.webp");
+    public string SmallCutOut => System.IO.Path.Combine(Path, "small-cutout.webp");
+
+    public void DeleteCutOut()
+    {
+        if (!Directory.Exists(Path)) return;
+        File.Delete(LargeCutOut);
+        File.Delete(SmallCutOut);
+    }
+
     public void Delete()
     {
         if (Directory.Exists(Path)) Directory.Delete(Path, recursive: true);

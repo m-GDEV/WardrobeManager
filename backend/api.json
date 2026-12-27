@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Wardrobe Manager",
-    "version": "7"
+    "version": "8"
   },
   "paths": {
     "/api/version": {
@@ -349,6 +349,13 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "removeBackground",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "requestBody": {
@@ -450,7 +457,6 @@
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^(small|large|original)$",
               "type": "string"
             }
           }
@@ -589,6 +595,108 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photos/{photoId}/background": {
+      "put": {
+        "tags": [
+          "ChangeBackground"
+        ],
+        "parameters": [
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeBackgroundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/backgrounds": {
+      "put": {
+        "tags": [
+          "ChangeBackground"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackgroundSettingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1546,6 +1654,28 @@
           }
         }
       },
+      "BackgroundRemovalStatus": {
+        "enum": [
+          "notRequested",
+          "pending",
+          "done",
+          "failed"
+        ]
+      },
+      "BackgroundSettingRequest": {
+        "required": [
+          "removeByDefault"
+        ],
+        "type": "object",
+        "properties": {
+          "removeByDefault": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "CategorySummary": {
         "required": [
           "id",
@@ -1572,6 +1702,20 @@
           "itemCount": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ChangeBackgroundRequest": {
+        "required": [
+          "isRemoved"
+        ],
+        "type": "object",
+        "properties": {
+          "isRemoved": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -1814,7 +1958,8 @@
           "seasonIds",
           "isFavourite",
           "deletedAt",
-          "needsReview"
+          "needsReview",
+          "background"
         ],
         "type": "object",
         "properties": {
@@ -1883,6 +2028,9 @@
           },
           "needsReview": {
             "type": "boolean"
+          },
+          "background": {
+            "$ref": "#/components/schemas/BackgroundRemovalStatus"
           }
         }
       },
@@ -1936,7 +2084,8 @@
       "Me": {
         "required": [
           "name",
-          "email"
+          "email",
+          "removeBackgroundsByDefault"
         ],
         "type": "object",
         "properties": {
@@ -1945,6 +2094,9 @@
           },
           "email": {
             "type": "string"
+          },
+          "removeBackgroundsByDefault": {
+            "type": "boolean"
           }
         }
       },
@@ -1952,7 +2104,8 @@
         "required": [
           "id",
           "width",
-          "height"
+          "height",
+          "background"
         ],
         "type": "object",
         "properties": {
@@ -1967,6 +2120,9 @@
           "height": {
             "type": "integer",
             "format": "int32"
+          },
+          "background": {
+            "$ref": "#/components/schemas/BackgroundRemovalStatus"
           }
         }
       },
@@ -2250,6 +2406,9 @@
     },
     {
       "name": "Categories"
+    },
+    {
+      "name": "ChangeBackground"
     },
     {
       "name": "ChangeName"

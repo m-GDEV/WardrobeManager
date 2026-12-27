@@ -37,3 +37,12 @@ export function useLoad<T>(path: string, version = 0) {
 
   return { data, problem, load };
 }
+
+/** Loads again every few seconds, for something the server is still working on. */
+export function useReloadWhile(isBusy: boolean, load: () => Promise<void>) {
+  useFocusEffect(useCallback(() => {
+    if (!isBusy) return;
+    const timer = setInterval(() => void load(), 2500);
+    return () => clearInterval(timer);
+  }, [isBusy, load]));
+}
