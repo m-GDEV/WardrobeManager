@@ -53,6 +53,10 @@ export type ChangePasswordRequest = {
     newPassword: string;
 };
 
+export type ChangePlanItemsRequest = {
+    itemIds: Array<string>;
+};
+
 export type ClothingGroup = 'hat' | 'outerwear' | 'top' | 'bottom' | 'onePiece' | 'socksAndUnderwear' | 'shoe' | 'bag' | 'accessory' | 'sleepAndSwim' | 'sportswear';
 
 export type ColourSummary = {
@@ -94,6 +98,9 @@ export type ItemDetails = {
     seasonIds: Array<string>;
     photos: Array<PhotoSummary>;
     outfits: number;
+    days: number;
+    timesWorn: number;
+    lastWorn: null | string;
 };
 
 export type ItemSummary = {
@@ -142,6 +149,25 @@ export type PhotoSummary = {
     width: number;
     height: number;
     background: BackgroundRemovalStatus;
+};
+
+export type PlanDetails = {
+    id: string;
+    date: string;
+    copiedFromOutfitId: null | string;
+    name: null | string;
+    isSkipped: boolean;
+    items: Array<ItemSummary>;
+};
+
+export type PlannedOutfitId = {
+    id: string;
+};
+
+export type PlanOutfitRequest = {
+    date: null | string;
+    outfitId: null | string;
+    itemIds: null | Array<string>;
 };
 
 export type ProblemDetails = {
@@ -202,6 +228,10 @@ export type SetUpRequest = {
 
 export type SetUpStatus = {
     isNeeded: boolean;
+};
+
+export type SkipPlanRequest = {
+    isSkipped: null | boolean;
 };
 
 export type Stream = Blob | File;
@@ -754,7 +784,9 @@ export type GetApiItemsByIdData = {
     path: {
         id: string;
     };
-    query?: never;
+    query?: {
+        today?: string;
+    };
     url: '/api/items/{id}';
 };
 
@@ -1129,6 +1161,195 @@ export type PutApiOutfitsByIdResponses = {
 };
 
 export type PutApiOutfitsByIdResponse = PutApiOutfitsByIdResponses[keyof PutApiOutfitsByIdResponses];
+
+export type GetApiPlansData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/api/plans';
+};
+
+export type GetApiPlansErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiPlansError = GetApiPlansErrors[keyof GetApiPlansErrors];
+
+export type GetApiPlansResponses = {
+    /**
+     * OK
+     */
+    200: Array<PlanDetails>;
+};
+
+export type GetApiPlansResponse = GetApiPlansResponses[keyof GetApiPlansResponses];
+
+export type PostApiPlansData = {
+    body: PlanOutfitRequest;
+    path?: never;
+    query?: never;
+    url: '/api/plans';
+};
+
+export type PostApiPlansErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PostApiPlansError = PostApiPlansErrors[keyof PostApiPlansErrors];
+
+export type PostApiPlansResponses = {
+    /**
+     * OK
+     */
+    200: PlannedOutfitId;
+};
+
+export type PostApiPlansResponse = PostApiPlansResponses[keyof PostApiPlansResponses];
+
+export type DeleteApiPlansByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/plans/{id}';
+};
+
+export type DeleteApiPlansByIdErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteApiPlansByIdError = DeleteApiPlansByIdErrors[keyof DeleteApiPlansByIdErrors];
+
+export type DeleteApiPlansByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiPlansByIdResponse = DeleteApiPlansByIdResponses[keyof DeleteApiPlansByIdResponses];
+
+export type GetApiPlansByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/plans/{id}';
+};
+
+export type GetApiPlansByIdErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetApiPlansByIdError = GetApiPlansByIdErrors[keyof GetApiPlansByIdErrors];
+
+export type GetApiPlansByIdResponses = {
+    /**
+     * OK
+     */
+    200: PlanDetails;
+};
+
+export type GetApiPlansByIdResponse = GetApiPlansByIdResponses[keyof GetApiPlansByIdResponses];
+
+export type PutApiPlansByIdItemsData = {
+    body: ChangePlanItemsRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/plans/{id}/items';
+};
+
+export type PutApiPlansByIdItemsErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiPlansByIdItemsError = PutApiPlansByIdItemsErrors[keyof PutApiPlansByIdItemsErrors];
+
+export type PutApiPlansByIdItemsResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiPlansByIdItemsResponse = PutApiPlansByIdItemsResponses[keyof PutApiPlansByIdItemsResponses];
+
+export type PutApiPlansByIdSkippedData = {
+    body: SkipPlanRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/plans/{id}/skipped';
+};
+
+export type PutApiPlansByIdSkippedErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiPlansByIdSkippedError = PutApiPlansByIdSkippedErrors[keyof PutApiPlansByIdSkippedErrors];
+
+export type PutApiPlansByIdSkippedResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiPlansByIdSkippedResponse = PutApiPlansByIdSkippedResponses[keyof PutApiPlansByIdSkippedResponses];
 
 export type GetApiExportData = {
     body?: never;

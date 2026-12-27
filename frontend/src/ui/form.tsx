@@ -62,15 +62,15 @@ export function Button({ label, onPress, quiet, disabled }: { label: string; onP
 }
 
 /** Runs one action at a time and keeps the message when it fails. */
-export function useSubmit(action: () => Promise<void>) {
+export function useSubmit<Given extends unknown[]>(action: (...given: Given) => Promise<void>) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const submit = async () => {
+  const submit = async (...given: Given) => {
     if (busy) return;
     setBusy(true);
     setProblem('');
     try {
-      await action();
+      await action(...given);
     } catch (error) {
       setProblem(messageOf(error));
     } finally {

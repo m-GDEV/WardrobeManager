@@ -1,15 +1,15 @@
-import { Link } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { View } from 'react-native';
 import type { AllLists, ItemSummary, OutfitDetails } from '@/server/api/types.gen';
 import { useLoad } from '@/server/useLoad';
+import { Button } from '@/ui/form';
 import { GAP, useColumns } from '@/ui/itemGrid';
-import { OutfitPicture } from '@/ui/itemPicture';
+import { OutfitGrid } from '@/ui/outfitGrid';
 import { Screen } from '@/ui/screen';
 import { Empty, Failed, PhotoPlaceholders, ProblemBar } from '@/ui/states';
-import { useTheme } from '@/ui/theme';
 
 export default function Outfits() {
-  const t = useTheme();
+  const router = useRouter();
   const { columns, size } = useColumns(false);
   const { data: outfits, problem, load } = useLoad<OutfitDetails[]>('/api/outfits');
   const { data: lists } = useLoad<AllLists>('/api/lists');
@@ -23,17 +23,8 @@ export default function Outfits() {
         : <Empty drawing="outfit" title="No outfits yet" text="Swipe through your clothes and see what goes together." action={{ label: 'Build an outfit', href: '/outfit/new' }} />)}
       {!!outfits?.length && lists && (
         <>
-          <Link href="/outfit/new" style={{ backgroundColor: t.accent, color: t.onAccent, fontSize: 16, textAlign: 'center', paddingVertical: 15, paddingHorizontal: 28, alignSelf: 'stretch', maxWidth: 460 }}>Build an outfit</Link>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: 20 }}>
-            {outfits.map(({ id, name, items }) => (
-              <Link key={id} href={`/outfit/${id}`} asChild>
-                <Pressable role="link" aria-label={name ?? `Outfit with ${items.length === 1 ? 'one item' : `${items.length} items`}`} style={{ width: size, gap: 6 }}>
-                  <OutfitPicture items={items} lists={lists} width={size} />
-                  {!!name && <Text numberOfLines={1} style={{ color: t.text, fontSize: 15 }}>{name}</Text>}
-                </Pressable>
-              </Link>
-            ))}
-          </View>
+          <View style={{ maxWidth: 460, width: '100%' }}><Button label="Build an outfit" onPress={() => router.push('/outfit/new')} /></View>
+          <OutfitGrid outfits={outfits} lists={lists} size={size} onPress={(id) => router.push(`/outfit/${id}`)} />
         </>
       )}
     </Screen>

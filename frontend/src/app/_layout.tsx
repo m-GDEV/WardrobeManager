@@ -62,6 +62,11 @@ function Screens() {
           <Stack.Screen name="outfit/new" />
           <Stack.Screen name="outfit/[id]/index" />
           <Stack.Screen name="outfit/[id]/edit" />
+          <Stack.Screen name="week" />
+          <Stack.Screen name="day/[date]/index" />
+          <Stack.Screen name="day/[date]/build" />
+          <Stack.Screen name="planned/[id]/index" />
+          <Stack.Screen name="planned/[id]/edit" />
           <Stack.Screen name="review/index" />
           <Stack.Screen name="review/details" />
           <Stack.Screen name="deleted" />

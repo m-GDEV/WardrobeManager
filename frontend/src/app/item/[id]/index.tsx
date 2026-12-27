@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { nameOfDay, type Day } from '@/days';
 import { chosenIn } from '@/lists';
 import type { AllLists, ItemDetails, PhotoSummary } from '@/server/api/types.gen';
 import { server } from '@/server/session';
 import { useLoad, useReloadWhile } from '@/server/useLoad';
+import { useToday } from '@/server/useToday';
 import { Dot } from '@/ui/choices';
 import { Icon } from '@/ui/drawings';
 import { Button, Problem, useSubmit } from '@/ui/form';
@@ -19,7 +21,8 @@ import { choosePhotos } from '@/uploads/device';
 export default function Item() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { added } = useUploads();
-  const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}`, added);
+  const today = useToday();
+  const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}?today=${today}`, added);
   const { data: lists } = useLoad<AllLists>('/api/lists');
   const isWide = useIsWide();
   useReloadWhile(!!item?.photos.some((photo) => photo.background === 'pending'), load);
@@ -37,7 +40,7 @@ export default function Item() {
         <View style={[styles.page, isWide && styles.sideBySide]}>
           <Photos item={item} label={title} changed={load} />
           <View style={styles.text}>
-            <Details item={item} lists={lists} type={type} />
+            <Details item={item} lists={lists} type={type} today={today} />
             {item.deletedAt ? <DeletedActions item={item} changed={load} /> : <Actions item={item} />}
           </View>
         </View>
@@ -163,7 +166,7 @@ function Small({ label, onPress }: { label: string; onPress: () => void }) {
   return <Pressable role="button" onPress={onPress} style={styles.small}><Text style={{ color: t.accent, fontSize: 15 }}>{label}</Text></Pressable>;
 }
 
-function Details({ item, lists, type }: { item: ItemDetails; lists: AllLists; type?: string }) {
+function Details({ item, lists, type, today }: { today: Day; item: ItemDetails; lists: AllLists; type?: string }) {
   const t = useTheme();
   const colours = chosenIn(lists.colours, item.colourIds);
   const seasons = chosenIn(lists.seasons, item.seasonIds);
@@ -172,6 +175,7 @@ function Details({ item, lists, type }: { item: ItemDetails; lists: AllLists; ty
     { label: 'Size', value: item.size },
     { label: 'Seasons', value: seasons.map((season) => season.name).join(', ') },
     { label: 'Notes', value: item.notes },
+    { label: 'Worn', value: wornText(item, today) },
     { label: 'Added', value: new Date(item.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) },
   ];
   return (
@@ -195,6 +199,9 @@ function Details({ item, lists, type }: { item: ItemDetails; lists: AllLists; ty
     </View>
   );
 }
+
+const wornText = ({ timesWorn, lastWorn }: ItemDetails, today: Day) =>
+  (lastWorn ? `${timesWorn === 1 ? 'Once' : `${timesWorn} times`}, last ${nameOfDay(lastWorn, today).replace('Yesterday', 'yesterday')}` : 'Not yet');
 
 function Actions({ item }: { item: ItemDetails }) {
   const router = useRouter();
@@ -221,11 +228,15 @@ function DeletedActions({ item, changed }: { item: ItemDetails; changed: () => P
     await server.remove(`/api/items/${item.id}/forever`);
     router.dismissTo('/deleted');
   });
-  const outfits = item.outfits === 0 ? '' : ` It also disappears from ${item.outfits === 1 ? 'one outfit' : `${item.outfits} outfits`}.`;
+  const places = [
+    item.outfits > 0 && (item.outfits === 1 ? 'one outfit' : `${item.outfits} outfits`),
+    item.days > 0 && (item.days === 1 ? 'one day in your plan and history' : `${item.days} days in your plan and history`),
+  ].filter(Boolean);
+  const alsoGone = places.length === 0 ? '' : ` It also disappears from ${places.join(' and ')}.`;
   if (isAsking) {
     return (
       <View style={{ gap: 12 }}>
-        <Text role="alert" style={{ color: t.text, fontSize: 16, lineHeight: 24 }}>{`This deletes the item and its original ${item.photos.length === 1 ? 'photo' : 'photos'}.${outfits} It can't be undone.`}</Text>
+        <Text role="alert" style={{ color: t.text, fontSize: 16, lineHeight: 24 }}>{`This deletes the item and its original ${item.photos.length === 1 ? 'photo' : 'photos'}.${alsoGone} It can't be undone.`}</Text>
         <Button label="Delete forever" onPress={deleteForever.submit} disabled={deleteForever.busy} />
         <Button quiet label="Keep it" onPress={() => setIsAsking(false)} />
         <Problem>{deleteForever.problem}</Problem>

@@ -25,7 +25,7 @@ public static class ExportCloset
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// <summary>Outfits use the number to say which items they have. It's also in the names of the photos.</summary>
+    /// <summary>Outfits and days use the number to say which items they have. It's also in the names of the photos.</summary>
     private record ExportedItem(
         int Number, string? Name, string? Type, string? Size, string[] Colours, string[] Seasons, string? Notes, bool IsFavourite,
         DateTime CreatedAt, DateTime? DeletedAt, string[] Photos);
@@ -59,6 +59,8 @@ public static class ExportCloset
 
         var numbers = items.Index().ToDictionary(i => i.Item.Id, i => i.Index + 1);
         var outfits = await db.Outfits.AsNoTracking().Include(o => o.Items).Where(o => o.UserId == userId).OrderBy(o => o.CreatedAt).ThenBy(o => o.Id).ToArrayAsync(stop);
+        var plans = await db.PlannedOutfits.AsNoTracking().Include(p => p.Items).Include(p => p.CopiedFromOutfit).Where(p => p.UserId == userId)
+            .OrderBy(p => p.Date).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id).ToArrayAsync(stop);
 
         var data = new
         {
@@ -69,6 +71,7 @@ public static class ExportCloset
             Seasons = seasons.Values.Select(s => s.Name),
             Items = exportedItems,
             Outfits = outfits.Select(o => new { o.Name, o.CreatedAt, ItemNumbers = o.Items.Select(i => numbers[i.ItemId]).Order() }),
+            Days = plans.Select(p => new { p.Date, Outfit = p.CopiedFromOutfit?.Name, p.IsSkipped, ItemNumbers = p.Items.Select(i => numbers[i.ItemId]).Order() }),
         };
 
         await transaction.CommitAsync(stop);
