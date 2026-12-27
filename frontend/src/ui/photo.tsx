@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { offline } from '@/server/offline';
 import { isWeb, server } from '@/server/session';
 import { useTheme } from './theme';
@@ -16,17 +17,22 @@ export function Photo({ id, size, width, height = width * 1.25, label, whole, cu
     server.loginHeaders().then((headers) => { if (current) setLogin({ headers }); }, () => {});
     return () => { current = false; };
   }, []);
-  // Without a connection, the small photo on this phone is better than nothing.
-  const [failed, setFailed] = useState('');
-  const saved = size === 'small' || failed === id ? offline.photo(id, cutOut ? 'small-cutout' : 'small') : undefined;
+  const saved = offline.photo(id, cutOut ? 'small-cutout' : 'small');
+  const cacheKey = `${id}-${version}`;
+  const [loaded, setLoaded] = useState('');
+  const contentFit = whole || cutOut ? 'contain' : 'cover';
   return (
-    <Image
-      source={saved ? { uri: saved } : login && { uri: server.urlOf(`/api/photos/${id}/${version}`), ...login, cacheKey: `${id}-${version}` }}
-      onError={() => setFailed(id)}
-      accessibilityLabel={label}
-      contentFit={whole || cutOut ? 'contain' : 'cover'}
-      transition={150}
-      style={{ width, height, backgroundColor: cutOut ? t.cutOut : t.placeholder }}
-    />
+    <View style={{ width, height, backgroundColor: cutOut ? t.cutOut : t.placeholder }}>
+      {/* The small photo on this phone shows until the large one is there. Without a connection, it stays. */}
+      {size === 'large' && !!saved && loaded !== cacheKey && <Image source={{ uri: saved }} aria-hidden contentFit={contentFit} style={StyleSheet.absoluteFill} />}
+      <Image
+        source={size === 'small' && saved ? { uri: saved } : login && { uri: server.urlOf(`/api/photos/${id}/${version}`), ...login, cacheKey }}
+        onLoad={() => setLoaded(cacheKey)}
+        accessibilityLabel={label}
+        contentFit={contentFit}
+        transition={150}
+        style={StyleSheet.absoluteFill}
+      />
+    </View>
   );
 }

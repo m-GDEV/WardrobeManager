@@ -5,7 +5,7 @@ import { chosenIn, groupNames } from './lists';
 export function similarItems({ categoryId, colourIds }: Pick<ItemDetails, 'categoryId' | 'colourIds'>, closet: ItemSummary[]) {
   const shared = (item: ItemSummary) => item.colourIds.filter((id) => colourIds.includes(id)).length;
   const sameType = categoryId ? closet.filter((item) => item.categoryId === categoryId) : [];
-  return { items: sameType.toSorted((a, b) => shared(b) - shared(a)), sameColour: sameType.filter((item) => shared(item) > 0).length };
+  return { items: [...sameType].sort((a, b) => shared(b) - shared(a)), sameColour: sameType.filter((item) => shared(item) > 0).length };
 }
 
 /** For example: You own 4 of this type (T-shirt), and 2 of them share a colour (Navy). */

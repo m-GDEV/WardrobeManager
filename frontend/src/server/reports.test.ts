@@ -51,13 +51,21 @@ it('drops a report that the server refuses, and goes on', async () => {
   expect(kept.size).toBe(0);
 });
 
-it('sends the same problem once, and never more than 20', async () => {
+it('sends every occurrence, but one error only once', async () => {
   const reports = open();
   reports.start();
-  for (let i = 0; i < 50; i++) { reports.add(new Error('Again')); reports.add(new Error(`Problem ${i}`)); }
+  const error = new Error('Again');
+  for (const each of [error, error, new Error('Again'), new Error('Again')]) reports.add(each);
   await settle();
-  expect(sent).toHaveLength(20);
-  expect(sent.filter((message) => message === 'Again')).toHaveLength(1);
+  expect(sent).toEqual(['Again', 'Again', 'Again']);
+});
+
+it('keeps the newest 100 while there is no connection', async () => {
+  const reports = open();
+  for (let i = 1; i <= 120; i++) reports.add(new Error(`Problem ${i}`));
+  reports.start();
+  await settle();
+  expect([sent.length, sent[0], sent.at(-1)]).toEqual([100, 'Problem 21', 'Problem 120']);
 });
 
 it('leaves out what is not a mistake in the app', async () => {

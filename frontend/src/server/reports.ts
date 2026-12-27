@@ -3,15 +3,16 @@ import { zReportProblemRequest } from './api/zod.gen';
 import { NoConnection, ServerError, type Store } from './client';
 
 const WAITING = 'waitingProblems';
-/** Something that keeps failing must not fill the log. */
-const MAX = 20;
+/** How many wait on the device at most. The oldest go first. */
+const MAX = 100;
 
 /**
  * Collects what goes wrong in the app and sends it to the server's log. It waits on the device until there is a login and a connection,
  * and after a crash until the app opens again.
  */
 export function createReports(store: Store, send: (report: ReportProblemRequest) => Promise<unknown>) {
-  const seen = new Set<string>();
+  /** One error can arrive here in two ways, and that's still one problem. */
+  const seen = new WeakSet<object>();
   let isReady = false;
   let isBusy = false;
 
@@ -44,13 +45,16 @@ export function createReports(store: Store, send: (report: ReportProblemRequest)
   }
 
   return {
-    /** Only for mistakes in the app. The user already sees answers from the server, which keeps its own log. */
+    /** Keeps every occurrence, also when the same thing went wrong before. Only for mistakes in the app: the user already sees answers from the server, which keeps its own log. */
     add(error: unknown) {
       if (error instanceof ServerError || error instanceof NoConnection) return;
+      if (error instanceof Object) {
+        if (seen.has(error)) return;
+        seen.add(error);
+      }
       const { message, stack } = error instanceof Error ? error : { message: String(error), stack: undefined };
       const report = { severity: 'error', message: message.trim().slice(0, 500) || 'Something went wrong.', details: stack?.slice(0, 8000) || null } as const;
-      if (seen.has(report.message) || seen.size >= MAX || !zReportProblemRequest.safeParse(report).success) return;
-      seen.add(report.message);
+      if (!zReportProblemRequest.safeParse(report).success) return;
       write([...read(), report].slice(-MAX));
       void sendAll();
     },
