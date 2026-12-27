@@ -8,6 +8,7 @@ using WardrobeManager.Api.Features.Outfits;
 using WardrobeManager.Api.Features.Photos;
 using WardrobeManager.Api.Features.Plans;
 using WardrobeManager.Api.Features.Problems;
+using WardrobeManager.Api.Features.Updates;
 using WardrobeManager.Api.Features.Versions;
 using WardrobeManager.Api.Infrastructure;
 
@@ -25,6 +26,15 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ProblemLog>();
 builder.Services.AddSingleton<ILoggerProvider>(services => services.GetRequiredService<ProblemLog>());
 builder.Services.AddHostedService<ProblemWriter>();
+builder.Services.AddSingleton<UpdateCheck>();
+builder.Services.AddHostedService(services => services.GetRequiredService<UpdateCheck>());
+builder.Services.AddHttpClient(UpdateCheck.Client, client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["UpdateAddress"] ?? UpdateCheck.DefaultAddress);
+    client.Timeout = TimeSpan.FromSeconds(15);
+    // GitHub refuses requests without a name.
+    client.DefaultRequestHeaders.Add("User-Agent", "WardrobeManager");
+});
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
@@ -86,6 +96,7 @@ Categories.Map(api);
 Colours.Map(api);
 Seasons.Map(api);
 Problems.Map(api);
+Updates.Map(api);
 
 await app.RunAsync();
 return 0;

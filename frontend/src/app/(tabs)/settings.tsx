@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ServerUpdate } from '@/server/api/types.gen';
 import { zChangeNameRequest, zChangePasswordRequest } from '@/server/api/zod.gen';
 import { isWeb, messageOf, server, useSession } from '@/server/session';
+import { useLoad } from '@/server/useLoad';
 import { listKinds, listTitles } from '@/lists';
 import { Choices, Switch } from '@/ui/choices';
 import { Button, Field, Problem, useSubmit } from '@/ui/form';
@@ -15,7 +17,13 @@ const labels = { auto: 'Same as device', light: 'Light', dark: 'Dark' };
 export default function Settings() {
   const t = useTheme();
   const look = useLook();
-  const { state, logOut, removeBackgroundsByDefault } = useSession();
+  const { state, logOut, removeBackgroundsByDefault, checkForUpdates } = useSession();
+  const { data: update } = useLoad<ServerUpdate>('/api/updates');
+  const [updateProblem, setUpdateProblem] = useState('');
+  const changeUpdates = async (isOn: boolean) => {
+    setUpdateProblem('');
+    await checkForUpdates(isOn).catch((error) => setUpdateProblem(messageOf(error)));
+  };
   const [backgroundProblem, setBackgroundProblem] = useState('');
   const changeBackgrounds = async (isOn: boolean) => {
     setBackgroundProblem('');
@@ -50,12 +58,20 @@ export default function Settings() {
           <Problem>{backgroundProblem}</Problem>
         </View>
       )}
-      {isWeb && (
-        <View style={styles.section}>
-          <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Your server</Text>
-          <PageLink href="/problems" label="Problems" />
-        </View>
-      )}
+      <View style={styles.section}>
+        <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Your server</Text>
+        {update && <Detail label="Version" value={update.newer ? `${update.version} (${update.newer.version} is available)` : update.version} />}
+        {state.at === 'home' && (
+          <Switch
+            label="Check for updates"
+            hint="Your server asks GitHub for the newest version each time it starts."
+            isOn={state.me.checksForUpdates}
+            onChange={(isOn) => { void changeUpdates(isOn); }}
+          />
+        )}
+        <Problem>{updateProblem}</Problem>
+        {isWeb && <PageLink href="/problems" label="Problems" />}
+      </View>
       <View style={styles.section}>
         <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Account</Text>
         {state.at === 'home' && (

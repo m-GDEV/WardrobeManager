@@ -4,9 +4,9 @@ using WardrobeManager.Api.Data;
 
 namespace WardrobeManager.Api.Features.Account;
 
-public record Me(string Name, string Email, bool RemoveBackgroundsByDefault)
+public record Me(string Name, string Email, bool RemoveBackgroundsByDefault, bool ChecksForUpdates)
 {
-    public static Me From(User user) => new(user.Name, user.Email!, user.RemoveBackgroundsByDefault);
+    public static Me From(User user) => new(user.Name, user.Email!, user.RemoveBackgroundsByDefault, user.ChecksForUpdates);
 }
 
 public static class GetMe
