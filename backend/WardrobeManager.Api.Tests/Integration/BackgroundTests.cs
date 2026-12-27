@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WardrobeManager.Api.Data;
 using WardrobeManager.Api.Features.Account;
 using WardrobeManager.Api.Features.Items;
+using WardrobeManager.Api.Features.Lists;
 using WardrobeManager.Api.Features.Photos;
 
 namespace WardrobeManager.Api.Tests.Integration;
@@ -93,6 +94,32 @@ public class BackgroundTests
         Assert.That(await WaitAsync(photo), Is.EqualTo(BackgroundRemovalStatus.Done));
     }
 
+    [TestCase("#1f2a44", "Navy")]
+    [TestCase("#b3262e", "Red")]
+    [TestCase("#2f6b3a", "Green")]
+    public async Task ColoursComeFromTheClothesAndNotTheFloor(string shirt, string colour)
+    {
+        var photo = await UploadAsync(DrawShirt(shirt));
+
+        var suggested = (await _client.GetFromJsonAsync<SuggestedColours>($"/api/photos/{photo.PhotoId}/colours"))!.ColourIds;
+
+        var colours = (await _client.GetFromJsonAsync<AllLists>("/api/lists", TestServer.Json))!.Colours;
+        Assert.That(suggested.Select(id => colours.Single(c => c.Id == id).Name), Is.EqualTo(new[] { colour }));
+        Assert.That((await _client.GetFromJsonAsync<ItemSummary[]>("/api/items", TestServer.Json))!.Single().ColourIds, Is.Empty, "A suggestion isn't saved.");
+    }
+
+    [Test]
+    public async Task WithoutClothesOrColoursThereIsNoSuggestion()
+    {
+        using var empty = new MagickImage(MagickColors.Gray, 300, 300) { Format = MagickFormat.Png };
+        var nothing = await UploadAsync(empty.ToByteArray());
+        Assert.That((await _client.GetFromJsonAsync<SuggestedColours>($"/api/photos/{nothing.PhotoId}/colours"))!.ColourIds, Is.Empty);
+
+        var shirt = await UploadAsync(DrawShirt());
+        foreach (var colour in (await _client.GetFromJsonAsync<AllLists>("/api/lists", TestServer.Json))!.Colours) await _client.DeleteAsync($"/api/colours/{colour.Id}");
+        Assert.That((await _client.GetFromJsonAsync<SuggestedColours>($"/api/photos/{shirt.PhotoId}/colours"))!.ColourIds, Is.Empty);
+    }
+
     [Test]
     public async Task SomeoneElsesPhotoDoesNotExist()
     {
@@ -105,6 +132,7 @@ public class BackgroundTests
         await db.Database.ExecuteSqlAsync($"PRAGMA foreign_keys = OFF; UPDATE Item SET UserId = {other.Id}; UPDATE ItemPhoto SET UserId = {other.Id}; PRAGMA foreign_keys = ON;");
 
         Assert.That((await _client.PutAsJsonAsync($"/api/photos/{photo.PhotoId}/background", new { isRemoved = true })).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That((await _client.GetAsync($"/api/photos/{photo.PhotoId}/colours")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     /// <summary>A dark T-shirt in the middle of a light floor.</summary>

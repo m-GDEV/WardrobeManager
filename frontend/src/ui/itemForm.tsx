@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { groupNames, groups } from '@/lists';
-import type { AllLists, ClothingGroup, ItemDetails, UpdateItemRequest } from '@/server/api/types.gen';
+import type { AllLists, ClothingGroup, ItemDetails, SuggestedColours, UpdateItemRequest } from '@/server/api/types.gen';
 import { zUpdateItemRequest } from '@/server/api/zod.gen';
 import { server } from '@/server/session';
-import { Choices } from './choices';
+import { useLoad } from '@/server/useLoad';
+import { Choices, Dot } from './choices';
 import { Button, Field, Problem } from './form';
 import { useTheme } from './theme';
 import { useForm } from './useForm';
@@ -36,6 +37,7 @@ export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel, extra
       <TypePicker lists={lists} chosen={values.categoryId} onChange={(id) => change('categoryId', id)} />
       <Problem>{problemWith('categoryId') ?? ''}</Problem>
       <Section title="Colours">
+        {item.colourIds.length === 0 && <ColourSuggestion photoId={item.photos[0]!.id} lists={lists} chosen={values.colourIds} accept={(ids) => change('colourIds', ids)} />}
         <Choices many label="Colours" options={lists.colours.map(({ id, name, hex }) => ({ id, label: name, hex }))} chosen={values.colourIds} onChange={(ids) => change('colourIds', ids)} />
       </Section>
       <Problem>{problemWith('colourIds') ?? ''}</Problem>
@@ -51,6 +53,23 @@ export function ItemForm({ item, lists, saved, saveLabel = 'Save', cancel, extra
       {extra && <Button quiet label={extra.label} onPress={extra.onPress} disabled={busy} />}
       <Button quiet label={cancel.label} onPress={cancel.onPress} disabled={busy} />
     </View>
+  );
+}
+
+/** A guess from the photo. It only counts once the user accepts it, and disappears when they choose something else. */
+function ColourSuggestion({ photoId, lists, chosen, accept }: { photoId: string; lists: AllLists; chosen: string[]; accept: (ids: string[]) => void }) {
+  const t = useTheme();
+  // Without an answer there is simply no suggestion. The user can choose anyway.
+  const { data } = useLoad<SuggestedColours>(`/api/photos/${photoId}/colours`);
+  const colours = (data?.colourIds ?? []).flatMap((id) => lists.colours.filter((colour) => colour.id === id));
+  if (colours.length === 0 || chosen.length > 0) return null;
+  const names = colours.map(({ name }) => name).join(', ');
+  return (
+    <Pressable role="button" aria-label={`Use ${names}`} onPress={() => accept(colours.map(({ id }) => id))} style={[styles.suggestion, { borderColor: t.accent }]}>
+      {colours.map(({ id, hex }) => <Dot key={id} hex={hex} />)}
+      <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>From the photo: {names}</Text>
+      <Text style={{ color: t.accent, fontSize: 15 }}>Use</Text>
+    </Pressable>
   );
 }
 
@@ -84,4 +103,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const styles = StyleSheet.create({ form: { gap: 22, maxWidth: 560, width: '100%' } });
+const styles = StyleSheet.create({
+  form: { gap: 22, maxWidth: 560, width: '100%' },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderStyle: 'dashed', paddingHorizontal: 14, paddingVertical: 12 },
+});
