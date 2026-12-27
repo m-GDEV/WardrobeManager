@@ -9,6 +9,10 @@ export const zAccessTokenResponse = z.object({
     refreshToken: z.string()
 });
 
+export const zArrangePhotosRequest = z.object({
+    photoIds: z.array(z.uuid()).check(z.minLength(1), z.maxLength(20))
+});
+
 export const zChangeNameRequest = z.object({
     name: z.string().check(z.maxLength(100), z.regex(/\S/))
 });
@@ -56,6 +60,10 @@ export const zCreated = z.object({
     id: z.uuid()
 });
 
+export const zFavouriteItemRequest = z.object({
+    isFavourite: z.nullable(z.boolean())
+});
+
 export const zHttpValidationProblemDetails = z.object({
     type: z.nullish(z.string()),
     title: z.nullish(z.string()),
@@ -75,7 +83,9 @@ export const zItemSummary = z.object({
     categoryId: z.nullable(z.uuid()),
     size: z.nullable(z.string()),
     colourIds: z.array(z.uuid()),
-    seasonIds: z.array(z.uuid())
+    seasonIds: z.array(z.uuid()),
+    isFavourite: z.boolean(),
+    deletedAt: z.nullable(z.iso.datetime())
 });
 
 export const zLogInRequest = z.object({
@@ -87,6 +97,26 @@ export const zLogInRequest = z.object({
 export const zMe = z.object({
     name: z.string(),
     email: z.string()
+});
+
+export const zPhotoSummary = z.object({
+    id: z.uuid(),
+    width: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })),
+    height: z.int().check(z.minimum(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }), z.maximum(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }))
+});
+
+export const zItemDetails = z.object({
+    id: z.uuid(),
+    createdAt: z.iso.datetime(),
+    deletedAt: z.nullable(z.iso.datetime()),
+    isFavourite: z.boolean(),
+    name: z.nullable(z.string()),
+    categoryId: z.nullable(z.uuid()),
+    size: z.nullable(z.string()),
+    notes: z.nullable(z.string()),
+    colourIds: z.array(z.uuid()),
+    seasonIds: z.array(z.uuid()),
+    photos: z.array(zPhotoSummary)
 });
 
 export const zProblemDetails = z.object({
@@ -213,6 +243,10 @@ export const zPutApiUploadsByUploadIdPath = z.object({
     uploadId: z.uuid()
 });
 
+export const zPutApiUploadsByUploadIdQuery = z.object({
+    itemId: z.optional(z.uuid())
+});
+
 /**
  * OK
  */
@@ -228,10 +262,53 @@ export const zGetApiPhotosByPhotoIdBySizePath = z.object({
  */
 export const zGetApiPhotosByPhotoIdBySizeResponse = zStream;
 
+export const zPutApiItemsByIdPhotosBody = zArrangePhotosRequest;
+
+export const zPutApiItemsByIdPhotosPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zPutApiItemsByIdPhotosResponse = z.void();
+
+export const zDeleteApiPhotosByPhotoIdPath = z.object({
+    photoId: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zDeleteApiPhotosByPhotoIdResponse = z.void();
+
 /**
  * OK
  */
 export const zGetApiItemsResponse = z.array(zItemSummary);
+
+/**
+ * OK
+ */
+export const zGetApiItemsDeletedResponse = z.array(zItemSummary);
+
+export const zDeleteApiItemsByIdPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zDeleteApiItemsByIdResponse = z.void();
+
+export const zGetApiItemsByIdPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * OK
+ */
+export const zGetApiItemsByIdResponse = zItemDetails;
 
 export const zPutApiItemsByIdBody = zUpdateItemRequest;
 
@@ -243,6 +320,35 @@ export const zPutApiItemsByIdPath = z.object({
  * No Content
  */
 export const zPutApiItemsByIdResponse = z.void();
+
+export const zPutApiItemsByIdFavouriteBody = zFavouriteItemRequest;
+
+export const zPutApiItemsByIdFavouritePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zPutApiItemsByIdFavouriteResponse = z.void();
+
+export const zPostApiItemsByIdRestorePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zPostApiItemsByIdRestoreResponse = z.void();
+
+export const zDeleteApiItemsByIdForeverPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * No Content
+ */
+export const zDeleteApiItemsByIdForeverResponse = z.void();
 
 /**
  * OK

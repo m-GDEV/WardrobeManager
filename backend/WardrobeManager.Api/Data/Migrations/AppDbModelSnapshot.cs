@@ -15,7 +15,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225102517_AddTypesColoursAndSeasons";
+    public override string LastMigrationId => "20261225103154_AddFavouritesAndDeleting";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -161,6 +161,12 @@ partial class AppDbModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsFavourite")
+                    .HasColumnType("INTEGER");
 
                 b.Property<string>("Name")
                     .HasColumnType("TEXT");

@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { zChangeNameRequest, zChangePasswordRequest } from '@/server/api/zod.gen';
@@ -29,15 +29,9 @@ export default function Settings() {
         <Choices label="Look" options={looks.map((id) => ({ id, label: labels[id] }))} chosen={[look]} onChange={([next]) => { if (next) setLook(next); }} />
       </View>
       <View style={styles.section}>
-        <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Your lists</Text>
-        {listKinds.map((kind) => (
-          <Link key={kind} href={`/lists/${kind}`} asChild>
-            <Pressable role="link" style={{ ...styles.list, borderColor: t.line }}>
-              <Text style={{ color: t.text, fontSize: 16 }}>{listTitles[kind]}</Text>
-              <Icon name="open" colour={t.quiet} />
-            </Pressable>
-          </Link>
-        ))}
+        <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Your closet</Text>
+        {listKinds.map((kind) => <PageLink key={kind} href={`/lists/${kind}`} label={listTitles[kind]} />)}
+        <PageLink href="/deleted" label="Recently deleted" />
       </View>
       <View style={styles.section}>
         <Text role="heading" aria-level={2} style={[styles.heading, { color: t.text }]}>Account</Text>
@@ -57,6 +51,18 @@ export default function Settings() {
         <Button quiet label="Log out" onPress={submit} disabled={busy} />
       </View>
     </Screen>
+  );
+}
+
+function PageLink({ href, label }: { href: Href; label: string }) {
+  const t = useTheme();
+  return (
+    <Link href={href} asChild>
+      <Pressable role="link" style={{ ...styles.list, borderColor: t.line }}>
+        <Text style={{ color: t.text, fontSize: 16 }}>{label}</Text>
+        <Icon name="open" colour={t.quiet} />
+      </Pressable>
+    </Link>
   );
 }
 

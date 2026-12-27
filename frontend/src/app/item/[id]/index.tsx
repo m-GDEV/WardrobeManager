@@ -1,0 +1,231 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { chosenIn } from '@/lists';
+import type { AllLists, ItemDetails, PhotoSummary } from '@/server/api/types.gen';
+import { server } from '@/server/session';
+import { useLoad } from '@/server/useLoad';
+import { Dot } from '@/ui/choices';
+import { Icon } from '@/ui/drawings';
+import { Button, Problem, useSubmit } from '@/ui/form';
+import { useIsWide } from '@/ui/layout';
+import { Photo } from '@/ui/photo';
+import { Screen } from '@/ui/screen';
+import { Failed, ProblemBar } from '@/ui/states';
+import { useTheme } from '@/ui/theme';
+import { uploads, useUploads } from '@/uploads';
+import { choosePhotos } from '@/uploads/device';
+
+export default function Item() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { added } = useUploads();
+  const { data: item, problem, load } = useLoad<ItemDetails>(`/api/items/${id}`, added);
+  const { data: lists } = useLoad<AllLists>('/api/lists');
+  const isWide = useIsWide();
+
+  const type = lists?.categories.find((category) => category.id === item?.categoryId)?.name;
+  const title = item && lists ? (item.name ?? type ?? 'No name yet') : ' ';
+  return (
+    <Screen
+      title={title}
+      back={item?.deletedAt ? '/deleted' : '/closet'}
+      bar={!!problem && !!item && <ProblemBar message={problem} retry={load} />}
+      action={!!item && !item.deletedAt && <Favourite key={String(item.isFavourite)} item={item} />}>
+      {!item && !!problem && <Failed message={problem} retry={load} />}
+      {item && lists && (
+        <View style={[styles.page, isWide && styles.sideBySide]}>
+          <Photos item={item} label={title} changed={load} />
+          <View style={styles.text}>
+            <Details item={item} lists={lists} type={type} />
+            {item.deletedAt ? <DeletedActions item={item} changed={load} /> : <Actions item={item} />}
+          </View>
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+function Favourite({ item }: { item: ItemDetails }) {
+  const t = useTheme();
+  // Shows the change right away, and takes it back if the server says no.
+  const [isFavourite, setIsFavourite] = useState(item.isFavourite);
+  const { submit } = useSubmit(async () => {
+    const next = !isFavourite;
+    setIsFavourite(next);
+    try {
+      await server.put(`/api/items/${item.id}/favourite`, { isFavourite: next });
+    } catch (error) {
+      setIsFavourite(!next);
+      throw error;
+    }
+  });
+  return (
+    <Pressable role="button" aria-label="Favourite" aria-pressed={isFavourite} onPress={submit} style={styles.icon}>
+      <Icon name="heart" colour={t.accent} filled={isFavourite} />
+    </Pressable>
+  );
+}
+
+function Photos({ item, label, changed }: { item: ItemDetails; label: string; changed: () => Promise<void> }) {
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const isWide = useIsWide();
+  const [chosen, setChosen] = useState('');
+  const shown = item.photos.find((photo) => photo.id === chosen) ?? item.photos[0];
+  const { uploads: all } = useUploads();
+  const waiting = all.filter((upload) => upload.itemId === item.id);
+  const add = useSubmit(async () => uploads.add((await choosePhotos()).map((upload) => ({ ...upload, itemId: item.id }))));
+  const makeMain = useSubmit(async () => {
+    const others = item.photos.filter((photo) => photo !== shown);
+    await server.put(`/api/items/${item.id}/photos`, { photoIds: [shown, ...others].map((photo) => photo!.id) });
+    await changed();
+  });
+  if (!shown) return null;
+
+  const size = Math.min(isWide ? 340 : width - 40, 480);
+  const problem = add.problem || makeMain.problem;
+  return (
+    <View style={{ gap: 12, width: size }}>
+      <Photo key={shown.id} id={shown.id} size="large" width={size} label={label} whole />
+      {item.photos.length > 1 && (
+        <View role="group" aria-label="Photos" style={styles.row}>
+          {item.photos.map((photo, i) => (
+            <Pressable
+              key={photo.id}
+              role="button"
+              aria-label={i === 0 ? 'Main photo' : `Photo ${i + 1}`}
+              aria-pressed={photo === shown}
+              onPress={() => setChosen(photo.id)}
+              style={{ borderWidth: 2, borderColor: photo === shown ? t.accent : 'transparent' }}>
+              <Photo id={photo.id} size="small" width={52} label="" />
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {waiting.map((upload) => (upload.problem
+        ? (
+          <View key={upload.id} style={{ gap: 4 }}>
+            <Problem>{`${upload.name}: ${upload.problem}`}</Problem>
+            <Small label="OK" onPress={() => uploads.remove(upload)} />
+          </View>
+        )
+        : <Text key={upload.id} role="status" style={{ color: t.quiet, fontSize: 15 }}>Adding {upload.name}</Text>))}
+      <Problem>{problem}</Problem>
+      {!item.deletedAt && (
+        <View style={styles.row}>
+          <Small label="Add photos" onPress={add.submit} />
+          {shown !== item.photos[0] && <Small label="Make this the main photo" onPress={makeMain.submit} />}
+          {item.photos.length > 1 && <RemovePhoto key={shown.id} photo={shown} changed={changed} />}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Asks first, because a removed photo is gone. */
+function RemovePhoto({ photo, changed }: { photo: PhotoSummary; changed: () => Promise<void> }) {
+  const [isAsking, setIsAsking] = useState(false);
+  const { problem, submit } = useSubmit(async () => { await server.remove(`/api/photos/${photo.id}`); await changed(); });
+  if (!isAsking) return <Small label="Remove this photo" onPress={() => setIsAsking(true)} />;
+  return (
+    <>
+      <Small label="Yes, remove it forever" onPress={submit} />
+      <Small label="Keep it" onPress={() => setIsAsking(false)} />
+      <Problem>{problem}</Problem>
+    </>
+  );
+}
+
+function Small({ label, onPress }: { label: string; onPress: () => void }) {
+  const t = useTheme();
+  return <Pressable role="button" onPress={onPress} style={styles.small}><Text style={{ color: t.accent, fontSize: 15 }}>{label}</Text></Pressable>;
+}
+
+function Details({ item, lists, type }: { item: ItemDetails; lists: AllLists; type?: string }) {
+  const t = useTheme();
+  const colours = chosenIn(lists.colours, item.colourIds);
+  const seasons = chosenIn(lists.seasons, item.seasonIds);
+  const rows = [
+    { label: 'Type', value: type },
+    { label: 'Size', value: item.size },
+    { label: 'Seasons', value: seasons.map((season) => season.name).join(', ') },
+    { label: 'Notes', value: item.notes },
+    { label: 'Added', value: new Date(item.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) },
+  ];
+  return (
+    <View>
+      {colours.length > 0 && (
+        <View style={[styles.detail, { borderColor: t.line }]}>
+          <Text style={[styles.label, { color: t.quiet }]}>{colours.length === 1 ? 'Colour' : 'Colours'}</Text>
+          <View style={[styles.row, { flex: 1, columnGap: 16 }]}>
+            {colours.map(({ id, name, hex }) => (
+              <View key={id} style={styles.colour}><Dot hex={hex} /><Text style={{ color: t.text, fontSize: 16 }}>{name}</Text></View>
+            ))}
+          </View>
+        </View>
+      )}
+      {rows.filter((row) => row.value).map(({ label, value }) => (
+        <View key={label} style={[styles.detail, { borderColor: t.line }]}>
+          <Text style={[styles.label, { color: t.quiet }]}>{label}</Text>
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 24, flex: 1 }}>{value}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Actions({ item }: { item: ItemDetails }) {
+  const router = useRouter();
+  const { busy, problem, submit } = useSubmit(async () => {
+    await server.remove(`/api/items/${item.id}`);
+    router.dismissTo('/closet');
+  });
+  return (
+    <View style={{ gap: 12 }}>
+      <Button label="Edit" onPress={() => router.push(`/item/${item.id}/edit`)} />
+      <Button quiet label="Delete" onPress={submit} disabled={busy} />
+      <Problem>{problem}</Problem>
+    </View>
+  );
+}
+
+function DeletedActions({ item, changed }: { item: ItemDetails; changed: () => Promise<void> }) {
+  const t = useTheme();
+  const router = useRouter();
+  const [isAsking, setIsAsking] = useState(false);
+  const restore = useSubmit(async () => { await server.post(`/api/items/${item.id}/restore`); await changed(); });
+  const deleteForever = useSubmit(async () => {
+    await server.remove(`/api/items/${item.id}/forever`);
+    router.dismissTo('/deleted');
+  });
+  if (isAsking) {
+    return (
+      <View style={{ gap: 12 }}>
+        <Text role="alert" style={{ color: t.text, fontSize: 16, lineHeight: 24 }}>{`This deletes the item and its original ${item.photos.length === 1 ? 'photo' : 'photos'}. It can't be undone.`}</Text>
+        <Button label="Delete forever" onPress={deleteForever.submit} disabled={deleteForever.busy} />
+        <Button quiet label="Keep it" onPress={() => setIsAsking(false)} />
+        <Problem>{deleteForever.problem}</Problem>
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 24 }}>This item is in Recently deleted.</Text>
+      <Button label="Restore" onPress={restore.submit} disabled={restore.busy} />
+      <Button quiet label="Delete forever" onPress={() => setIsAsking(true)} />
+      <Problem>{restore.problem}</Problem>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { gap: 24, maxWidth: 480, width: '100%' },
+  sideBySide: { flexDirection: 'row', gap: 40, maxWidth: 760 },
+  text: { flex: 1, gap: 24 },
+  icon: { padding: 12, marginRight: -12 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  small: { paddingVertical: 10, paddingRight: 12 },
+  detail: { flexDirection: 'row', gap: 12, borderBottomWidth: 1, paddingVertical: 12 },
+  label: { width: 80, fontSize: 15, lineHeight: 24 },
+  colour: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

@@ -4,11 +4,13 @@ import { ServerError } from '@/server/client';
 import { findProblems } from '@/server/rules';
 import { useSubmit } from './form';
 
+type TextIn<T> = { [K in keyof T]: T[K] extends string ? K : never }[keyof T] & string;
+
 /**
  * Keeps the text of a form and checks it with the generated rules before sending.
  * A field shows its problem once the user leaves it or tries to send the form.
  */
-export function useForm<T extends Record<string, string>>(rules: $ZodType, empty: T, send: (values: T) => Promise<void>) {
+export function useForm<T extends Record<string, unknown>>(rules: $ZodType, empty: T, send: (values: T) => Promise<void>) {
   const [values, setValues] = useState(empty);
   const [checked, setChecked] = useState<Partial<Record<keyof T, boolean>>>({});
   const [refused, setRefused] = useState<Partial<Record<string, string>>>({});
@@ -24,16 +26,22 @@ export function useForm<T extends Record<string, string>>(rules: $ZodType, empty
     }
   });
 
+  const change = <K extends keyof T & string>(name: K, value: T[K]) => {
+    setValues((now) => ({ ...now, [name]: value }));
+    setRefused((now) => ({ ...now, [name]: undefined }));
+  };
+
   return {
     busy,
     problem,
-    field: (name: keyof T & string) => ({
-      value: values[name],
+    values,
+    change,
+    /** For a list of choices, which can only be wrong once the server says so. */
+    problemWith: (name: keyof T & string) => refused[name],
+    field: (name: TextIn<T>) => ({
+      value: values[name] as string,
       problem: refused[name] ?? (checked[name] ? problems[name] : undefined),
-      onChangeText: (text: string) => {
-        setValues((now) => ({ ...now, [name]: text }));
-        setRefused((now) => ({ ...now, [name]: undefined }));
-      },
+      onChangeText: (text: string) => change(name, text as T[typeof name]),
       // Leaving a field empty isn't a mistake yet. The user may only be looking around.
       onBlur: () => { if (values[name]) setChecked((now) => ({ ...now, [name]: true })); },
     }),

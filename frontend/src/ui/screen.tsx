@@ -9,13 +9,15 @@ import { headingFont, useTheme } from './theme';
 type Props = PropsWithChildren<{
   title: string;
   bar?: ReactElement | false;
+  /** Sits next to the title. */
+  action?: ReactElement | false;
   /** For pages that open from another one. It's where Back goes when there is nothing to go back to, for example after a reload. */
   back?: Href;
   refreshControl?: ReactElement<RefreshControlProps>;
 }>;
 
 /** Every page behind the login: a big title on top, and room for a bar above it. */
-export function Screen({ title, bar, back, refreshControl, children }: Props) {
+export function Screen({ title, bar, action, back, refreshControl, children }: Props) {
   const router = useRouter();
   const t = useTheme();
   const isWide = useIsWide();
@@ -32,7 +34,8 @@ export function Screen({ title, bar, back, refreshControl, children }: Props) {
           </Pressable>
         )}
         <View style={styles.top}>
-          <Text role="heading" aria-level={1} style={{ fontFamily: headingFont, fontSize: isWide ? 48 : 40, color: t.text }}>{title}</Text>
+          <Text role="heading" aria-level={1} style={{ fontFamily: headingFont, fontSize: isWide ? 48 : 40, color: t.text, flexShrink: 1 }}>{title}</Text>
+          {action}
           {!isWide && !back && title !== 'Settings' && (
             <Link href="/settings" aria-label="Settings" style={styles.settings}><Icon name="settings" colour={t.text} /></Link>
           )}

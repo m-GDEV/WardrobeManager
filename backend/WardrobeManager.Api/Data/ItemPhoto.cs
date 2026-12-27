@@ -11,7 +11,7 @@ public class ItemPhoto
     public required Guid UserId { get; init; }
 
     /// <summary>The first photo is the main one.</summary>
-    public int SortOrder { get; init; }
+    public int SortOrder { get; set; }
 
     /// <summary>Chosen by the app, so sending an upload again doesn't add the photo twice.</summary>
     public required Guid UploadId { get; init; }

@@ -1,7 +1,9 @@
 import { ServerError } from '../server/client';
 
 /** One photo on its way to the server. Its id goes along, so sending it twice never adds it twice. */
-export type Upload = { id: string; name: string; server: string; problem?: string };
+export type Upload = { id: string; name: string; server: string; problem?: string; /** Set when the photo belongs to an item that already exists. */ itemId?: string };
+
+export const pathOf = ({ id, itemId }: Upload) => `/api/uploads/${id}${itemId ? `?itemId=${itemId}` : ''}`;
 
 /** Where the photos wait. On the phone that's storage, so they survive closing the app. */
 export type Place = {

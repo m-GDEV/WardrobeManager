@@ -57,6 +57,9 @@ function Screens() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.page } }}>
         <Stack.Protected guard={state.at === 'home'}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="item/[id]/index" />
+          <Stack.Screen name="item/[id]/edit" />
+          <Stack.Screen name="deleted" />
           <Stack.Screen name="lists/[kind]" />
         </Stack.Protected>
         <Stack.Protected guard={state.at === 'logIn'}><Stack.Screen name="login" /></Stack.Protected>

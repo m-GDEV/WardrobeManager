@@ -1,5 +1,5 @@
 import { server } from '@/server/session';
-import type { Place, Upload } from './queue';
+import { pathOf, type Place, type Upload } from './queue';
 
 // A browser can't keep the photos after the page closes, so it warns before closing instead.
 const files = new Map<string, File>();
@@ -8,7 +8,7 @@ window.addEventListener('beforeunload', (event) => { if (files.size > 0) event.p
 export const place: Place = {
   read: () => [],
   write: () => {},
-  send: (upload) => server.upload(`/api/uploads/${upload.id}`, (url, headers) => fetch(url, {
+  send: (upload) => server.upload(pathOf(upload), (url, headers) => fetch(url, {
     method: 'PUT',
     body: files.get(upload.id),
     headers: { ...headers, 'Content-Type': 'application/octet-stream' },

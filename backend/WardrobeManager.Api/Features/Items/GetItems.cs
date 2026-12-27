@@ -7,23 +7,30 @@ namespace WardrobeManager.Api.Features.Items;
 
 /// <summary>An item with its main photo. Width and Height are the original's.</summary>
 public record ItemSummary(
-    Guid Id, Guid PhotoId, int Width, int Height, DateTime CreatedAt, string? Name, Guid? CategoryId, string? Size, Guid[] ColourIds, Guid[] SeasonIds);
+    Guid Id, Guid PhotoId, int Width, int Height, DateTime CreatedAt, string? Name, Guid? CategoryId, string? Size, Guid[] ColourIds, Guid[] SeasonIds,
+    bool IsFavourite, DateTime? DeletedAt);
 
 public static class GetItems
 {
-    public static void Map(IEndpointRouteBuilder api) => api.MapGet("/items", Handle)
-        .ProducesProblem(StatusCodes.Status401Unauthorized);
+    public static void Map(IEndpointRouteBuilder api)
+    {
+        api.MapGet("/items", (ClaimsPrincipal login, AppDb db, CancellationToken stop) => FindAsync(login, db, isDeleted: false, stop))
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+        api.MapGet("/items/deleted", (ClaimsPrincipal login, AppDb db, CancellationToken stop) => FindAsync(login, db, isDeleted: true, stop))
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+    }
 
-    private static Task<ItemSummary[]> Handle(ClaimsPrincipal login, AppDb db, CancellationToken stop)
+    private static Task<ItemSummary[]> FindAsync(ClaimsPrincipal login, AppDb db, bool isDeleted, CancellationToken stop)
     {
         var userId = login.GetUserId();
         return (
             from item in db.Items
-            where item.UserId == userId
-            orderby item.CreatedAt descending, item.Id
+            where item.UserId == userId && item.DeletedAt != null == isDeleted
+            // DeletedAt is empty for all items in the closet, so it only sorts the deleted ones.
+            orderby item.DeletedAt descending, item.CreatedAt descending, item.Id
             from photo in item.Photos.OrderBy(p => p.SortOrder).Take(1)
             select new ItemSummary(item.Id, photo.Id, photo.Width, photo.Height, item.CreatedAt, item.Name, item.CategoryId, item.Size,
-                item.Colours.Select(c => c.ColourId).ToArray(), item.Seasons.Select(s => s.SeasonId).ToArray()))
+                item.Colours.Select(c => c.ColourId).ToArray(), item.Seasons.Select(s => s.SeasonId).ToArray(), item.IsFavourite, item.DeletedAt))
             .AsSplitQuery().ToArrayAsync(stop);
     }
 }

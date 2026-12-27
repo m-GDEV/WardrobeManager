@@ -6,6 +6,7 @@ public class Item
     public const int NameMaxLength = 100;
     public const int SizeMaxLength = 30;
     public const int NotesMaxLength = 2000;
+    public const int MaxPhotos = 20;
 
     public Guid Id { get; init; }
     public required Guid UserId { get; init; }
@@ -16,6 +17,10 @@ public class Item
     public string? Name { get; set; }
     public string? Size { get; set; }
     public string? Notes { get; set; }
+    public bool IsFavourite { get; set; }
+
+    /// <summary>Set while the item is in Recently deleted.</summary>
+    public DateTime? DeletedAt { get; set; }
 
     public List<ItemPhoto> Photos { get; } = [];
     public List<ItemColour> Colours { get; } = [];

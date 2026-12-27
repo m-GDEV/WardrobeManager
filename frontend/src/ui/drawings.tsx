@@ -2,9 +2,9 @@ import type { PropsWithChildren } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from './theme';
 
-function Lines({ size, box, width, colour, children }: PropsWithChildren<{ size: number; box: number; width: number; colour: string }>) {
+function Lines({ size, box, width, colour, fill = 'none', children }: PropsWithChildren<{ size: number; box: number; width: number; colour: string; fill?: string }>) {
   return (
-    <Svg width={size} height={size} viewBox={`0 0 ${box} ${box}`} fill="none" stroke={colour} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <Svg width={size} height={size} viewBox={`0 0 ${box} ${box}`} fill={fill} stroke={colour} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {children}
     </Svg>
   );
@@ -31,12 +31,13 @@ const icons = {
   closet: ['M12 8.500V8c0-1 .7-1.300 1.400-1.900A2.200 2.200 0 1 0 9.900 4.500', 'M12 8.500 3 15.500c-1.200 1-.6 2.500 1 2.500h16c1.600 0 2.200-1.500 1-2.500L12 8.500Z'],
   add: ['M12 4v16M4 12h16'],
   outfits: ['M8.500 3.500 4 6.500l2 4 2-1V20h8V9.500l2 1 2-4-4.500-3c-1.500 2-5.500 2-7 0Z'],
+  heart: ['M12 20 4.500 12.500a4.700 4.700 0 0 1 0-6.700 4.700 4.700 0 0 1 6.700 0l.8.8.8-.8a4.700 4.700 0 0 1 6.700 6.700L12 20Z'],
   open: ['M10 6l6 6-6 6'],
   back: ['M14 6l-6 6 6 6'],
   settings: ['M4 7h9M17 7h3M4 17h3M11 17h9', 'M15 9.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400ZM9 19.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400Z'],
 };
 export type IconName = keyof typeof icons;
 
-export function Icon({ name, colour }: { name: IconName; colour: string }) {
-  return <Lines size={24} box={24} width={1.5} colour={colour}>{icons[name].map((d) => <Path key={d} d={d} />)}</Lines>;
+export function Icon({ name, colour, filled }: { name: IconName; colour: string; filled?: boolean }) {
+  return <Lines size={24} box={24} width={1.5} colour={colour} fill={filled ? colour : 'none'}>{icons[name].map((d) => <Path key={d} d={d} />)}</Lines>;
 }

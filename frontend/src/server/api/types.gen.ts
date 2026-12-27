@@ -22,6 +22,10 @@ export type AllLists = {
     seasons: Array<SeasonSummary>;
 };
 
+export type ArrangePhotosRequest = {
+    photoIds: Array<string>;
+};
+
 export type CategorySummary = {
     id: string;
     group: ClothingGroup;
@@ -52,6 +56,10 @@ export type Created = {
     id: string;
 };
 
+export type FavouriteItemRequest = {
+    isFavourite: null | boolean;
+};
+
 export type HttpValidationProblemDetails = {
     type?: null | string;
     title?: null | string;
@@ -61,6 +69,20 @@ export type HttpValidationProblemDetails = {
     errors?: {
         [key: string]: Array<string>;
     };
+};
+
+export type ItemDetails = {
+    id: string;
+    createdAt: string;
+    deletedAt: null | string;
+    isFavourite: boolean;
+    name: null | string;
+    categoryId: null | string;
+    size: null | string;
+    notes: null | string;
+    colourIds: Array<string>;
+    seasonIds: Array<string>;
+    photos: Array<PhotoSummary>;
 };
 
 export type ItemSummary = {
@@ -74,6 +96,8 @@ export type ItemSummary = {
     size: null | string;
     colourIds: Array<string>;
     seasonIds: Array<string>;
+    isFavourite: boolean;
+    deletedAt: null | string;
 };
 
 export type LogInRequest = {
@@ -85,6 +109,12 @@ export type LogInRequest = {
 export type Me = {
     name: string;
     email: string;
+};
+
+export type PhotoSummary = {
+    id: string;
+    width: number;
+    height: number;
 };
 
 export type ProblemDetails = {
@@ -370,7 +400,9 @@ export type PutApiUploadsByUploadIdData = {
     path: {
         uploadId: string;
     };
-    query?: never;
+    query?: {
+        itemId?: string;
+    };
     url: '/api/uploads/{uploadId}';
 };
 
@@ -383,6 +415,10 @@ export type PutApiUploadsByUploadIdErrors = {
      * Unauthorized
      */
     401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
     /**
      * Payload Too Large
      */
@@ -432,6 +468,68 @@ export type GetApiPhotosByPhotoIdBySizeResponses = {
 
 export type GetApiPhotosByPhotoIdBySizeResponse = GetApiPhotosByPhotoIdBySizeResponses[keyof GetApiPhotosByPhotoIdBySizeResponses];
 
+export type PutApiItemsByIdPhotosData = {
+    body: ArrangePhotosRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/items/{id}/photos';
+};
+
+export type PutApiItemsByIdPhotosErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiItemsByIdPhotosError = PutApiItemsByIdPhotosErrors[keyof PutApiItemsByIdPhotosErrors];
+
+export type PutApiItemsByIdPhotosResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiItemsByIdPhotosResponse = PutApiItemsByIdPhotosResponses[keyof PutApiItemsByIdPhotosResponses];
+
+export type DeleteApiPhotosByPhotoIdData = {
+    body?: never;
+    path: {
+        photoId: string;
+    };
+    query?: never;
+    url: '/api/photos/{photoId}';
+};
+
+export type DeleteApiPhotosByPhotoIdErrors = {
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+};
+
+export type DeleteApiPhotosByPhotoIdError = DeleteApiPhotosByPhotoIdErrors[keyof DeleteApiPhotosByPhotoIdErrors];
+
+export type DeleteApiPhotosByPhotoIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiPhotosByPhotoIdResponse = DeleteApiPhotosByPhotoIdResponses[keyof DeleteApiPhotosByPhotoIdResponses];
+
 export type GetApiItemsData = {
     body?: never;
     path?: never;
@@ -456,6 +554,89 @@ export type GetApiItemsResponses = {
 };
 
 export type GetApiItemsResponse = GetApiItemsResponses[keyof GetApiItemsResponses];
+
+export type GetApiItemsDeletedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/items/deleted';
+};
+
+export type GetApiItemsDeletedErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type GetApiItemsDeletedError = GetApiItemsDeletedErrors[keyof GetApiItemsDeletedErrors];
+
+export type GetApiItemsDeletedResponses = {
+    /**
+     * OK
+     */
+    200: Array<ItemSummary>;
+};
+
+export type GetApiItemsDeletedResponse = GetApiItemsDeletedResponses[keyof GetApiItemsDeletedResponses];
+
+export type DeleteApiItemsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/items/{id}';
+};
+
+export type DeleteApiItemsByIdErrors = {
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteApiItemsByIdError = DeleteApiItemsByIdErrors[keyof DeleteApiItemsByIdErrors];
+
+export type DeleteApiItemsByIdResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiItemsByIdResponse = DeleteApiItemsByIdResponses[keyof DeleteApiItemsByIdResponses];
+
+export type GetApiItemsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/items/{id}';
+};
+
+export type GetApiItemsByIdErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetApiItemsByIdError = GetApiItemsByIdErrors[keyof GetApiItemsByIdErrors];
+
+export type GetApiItemsByIdResponses = {
+    /**
+     * OK
+     */
+    200: ItemDetails;
+};
+
+export type GetApiItemsByIdResponse = GetApiItemsByIdResponses[keyof GetApiItemsByIdResponses];
 
 export type PutApiItemsByIdData = {
     body: UpdateItemRequest;
@@ -491,6 +672,95 @@ export type PutApiItemsByIdResponses = {
 };
 
 export type PutApiItemsByIdResponse = PutApiItemsByIdResponses[keyof PutApiItemsByIdResponses];
+
+export type PutApiItemsByIdFavouriteData = {
+    body: FavouriteItemRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/items/{id}/favourite';
+};
+
+export type PutApiItemsByIdFavouriteErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutApiItemsByIdFavouriteError = PutApiItemsByIdFavouriteErrors[keyof PutApiItemsByIdFavouriteErrors];
+
+export type PutApiItemsByIdFavouriteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PutApiItemsByIdFavouriteResponse = PutApiItemsByIdFavouriteResponses[keyof PutApiItemsByIdFavouriteResponses];
+
+export type PostApiItemsByIdRestoreData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/items/{id}/restore';
+};
+
+export type PostApiItemsByIdRestoreErrors = {
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostApiItemsByIdRestoreError = PostApiItemsByIdRestoreErrors[keyof PostApiItemsByIdRestoreErrors];
+
+export type PostApiItemsByIdRestoreResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PostApiItemsByIdRestoreResponse = PostApiItemsByIdRestoreResponses[keyof PostApiItemsByIdRestoreResponses];
+
+export type DeleteApiItemsByIdForeverData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/items/{id}/forever';
+};
+
+export type DeleteApiItemsByIdForeverErrors = {
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+};
+
+export type DeleteApiItemsByIdForeverError = DeleteApiItemsByIdForeverErrors[keyof DeleteApiItemsByIdForeverErrors];
+
+export type DeleteApiItemsByIdForeverResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiItemsByIdForeverResponse = DeleteApiItemsByIdForeverResponses[keyof DeleteApiItemsByIdForeverResponses];
 
 export type GetApiListsData = {
     body?: never;
